@@ -1,10 +1,13 @@
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getClip } from "../app/api/clips/[sceneId]/route";
 import { type Candidate, pickClip } from "./clip-search";
-import { buildFeed, createActor, initials, searchActors, seed } from "./collection";
+import credits from "../../data/portrait-credits.json";
+import { buildFeed, createActor, initials, portraitUrl, regionsOf, searchActors, seed } from "./collection";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
-import { type Log, logSchema } from "./schema";
+import { fitPhoto, photoProblem } from "./photo";
+import { type Log, actorSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
@@ -13,6 +16,38 @@ describe("seed collection", () => {
     expect(actorIds.size).toBe(20);
     expect(new Set(seed.scenes.map((s) => s.id)).size).toBe(45);
     expect(seed.scenes.filter((s) => !actorIds.has(s.actorId))).toEqual([]);
+  });
+});
+
+describe("portraits", () => {
+  it("has a photo file and a full credit for every seed actor", () => {
+    expect(Object.keys(credits).sort()).toEqual(seed.actors.map((a) => a.id).sort());
+    for (const actor of seed.actors) expect(existsSync(`public${actor.portraitPath}`)).toBe(true);
+    for (const c of Object.values(credits)) {
+      expect(c.author && c.license).toBeTruthy();
+      expect(c.source).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+    }
+  });
+  it("serves local photos as they are and other paths from TMDB", () => {
+    expect(portraitUrl({ portraitPath: "/portraits/a.webp" })).toBe("/portraits/a.webp");
+    expect(portraitUrl({ portraitPath: "/a.jpg" })).toBe("https://image.tmdb.org/t/p/w500/a.jpg");
+    expect(portraitUrl({ portraitPath: null })).toBeNull();
+  });
+});
+
+describe("uploaded pictures", () => {
+  const MB = 1024 * 1024;
+  it("takes photos and GIFs, and refuses other files and oversized ones", () => {
+    expect(photoProblem({ type: "image/jpeg", size: 20 * MB })).toBeNull();
+    expect(photoProblem({ type: "image/gif", size: 4 * MB })).toBeNull();
+    expect(photoProblem({ type: "image/gif", size: 4 * MB + 1 })).toMatch(/4 MB/);
+    expect(photoProblem({ type: "image/svg+xml", size: 10 })).toMatch(/JPG/);
+    expect(photoProblem({ type: "video/mp4", size: 10 })).toMatch(/GIF/);
+  });
+  it("shrinks to cover a portrait and never enlarges", () => {
+    expect(fitPhoto(3000, 4000)).toEqual({ width: 720, height: 960 });
+    expect(fitPhoto(4000, 3000)).toEqual({ width: 1280, height: 960 });
+    expect(fitPhoto(300, 300)).toEqual({ width: 300, height: 300 });
   });
 });
 
@@ -44,12 +79,33 @@ describe("actors", () => {
     expect(searchActors(seed, { query: "doubt", region: "Hindi" })).toEqual([]);
     expect(searchActors(seed, { query: " MIFUNE " }).map((a) => a.id)).toEqual(["toshiro-mifune"]);
   });
+  it("lists an actor under each of their cinemas", () => {
+    const actor = createActor({ name: "A B", regions: ["Telugu", "Tamil"], tagline: "" }, []);
+    const scene = { ...seed.scenes[0]!, id: "c1", actorId: actor.id };
+    const own = { actors: [actor], scenes: [scene] };
+    expect(regionsOf(own.actors)).toEqual(["Telugu", "Tamil"]);
+    for (const region of ["Telugu", "Tamil"] as const) {
+      expect(searchActors(own, { region, query: "" })).toEqual([actor]);
+      expect(buildFeed(own, { region })).toEqual([scene]);
+    }
+    expect(buildFeed(own, { region: "Hindi" })).toEqual([]);
+    expect(logStats(loggedScenes(own, { c1: { seen: true, at: 1 } })).regions).toEqual([
+      { region: "Tamil", count: 1 },
+      { region: "Telugu", count: 1 },
+    ]);
+  });
+  it("reads actors saved with a single cinema, and refuses none at all", () => {
+    const { regions, ...rest } = seed.actors[0]!;
+    expect(actorSchema.parse({ ...rest, region: regions[0] })).toEqual({ ...rest, regions });
+    expect(actorSchema.safeParse({ ...rest, regions: [] }).success).toBe(false);
+    expect(actorSchema.safeParse({ ...rest, region: "Nowhere" }).success).toBe(false);
+  });
   it("makes initials", () => {
     expect(["Daniel Day-Lewis", "Mohanlal", "Shah Rukh Khan"].map(initials)).toEqual(["DD", "M", "SK"]);
   });
   it("gives added actors unique, URL-safe slugs", () => {
     const make = (name: string, existing = seed.actors) =>
-      createActor({ name, region: "Other", tagline: "" }, existing);
+      createActor({ name, regions: ["Other"], tagline: "" }, existing);
     const first = make("Penélope Cruz");
     expect(first.id).toBe("penelope-cruz-x");
     expect(make("Penelope Cruz", [...seed.actors, first]).id).toBe("penelope-cruz-2-x");

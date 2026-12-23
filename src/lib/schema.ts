@@ -14,16 +14,25 @@ export const REGIONS = [
 export const regionSchema = z.enum(REGIONS);
 export type Region = z.infer<typeof regionSchema>;
 
-export const actorSchema = z.object({
+/** Actors saved before they could have several cinemas hold a single `region`. */
+function upgradeActor(saved: unknown): unknown {
+  if (typeof saved !== "object" || saved === null || !("region" in saved) || "regions" in saved) return saved;
+  const { region, ...rest } = saved;
+  return { ...rest, regions: [region] };
+}
+
+const currentActorSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  region: regionSchema,
+  /** The cinemas they work in; at least one. */
+  regions: z.array(regionSchema).min(1),
   hue: z.number().min(0).max(360),
   tagline: z.string(),
   tmdbId: z.number().int().nullable(),
-  /** TMDB `profile_path`, for example "/abc.jpg". */
+  /** A photo in `public`, such as "/portraits/abc.webp", or a TMDB `profile_path`, such as "/abc.jpg". */
   portraitPath: z.string().startsWith("/").nullable().default(null),
 });
+export const actorSchema = z.preprocess(upgradeActor, currentActorSchema);
 export type Actor = z.infer<typeof actorSchema>;
 
 export const sceneSchema = z.object({

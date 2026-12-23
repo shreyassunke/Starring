@@ -2,161 +2,221 @@
   {
     "id": "meryl-streep",
     "name": "Meryl Streep",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 345,
     "tagline": "Disappears into accents, eras and egos; the benchmark for screen versatility.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/meryl-streep.webp"
   },
   {
     "id": "denzel-washington",
     "name": "Denzel Washington",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 20,
     "tagline": "Commanding stillness that can flip to menace in a single line.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/denzel-washington.webp"
   },
   {
     "id": "daniel-day-lewis",
     "name": "Daniel Day-Lewis",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 30,
     "tagline": "Total immersion; every role feels lived in for years.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/daniel-day-lewis.webp"
   },
   {
     "id": "heath-ledger",
     "name": "Heath Ledger",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 265,
     "tagline": "A short career with two performances that changed how roles are played.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/heath-ledger.webp"
   },
   {
     "id": "viola-davis",
     "name": "Viola Davis",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 5,
     "tagline": "Raw, unguarded emotion delivered with stage-trained precision.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/viola-davis.webp"
   },
   {
     "id": "al-pacino",
     "name": "Al Pacino",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 0,
     "tagline": "From whisper-quiet Michael Corleone to operatic explosions.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/al-pacino.webp"
   },
   {
     "id": "cate-blanchett",
     "name": "Cate Blanchett",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 200,
     "tagline": "Imperious, fragile and funny, often in the same scene.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/cate-blanchett.webp"
   },
   {
     "id": "leonardo-dicaprio",
     "name": "Leonardo DiCaprio",
-    "region": "Hollywood",
+    "regions": [
+      "Hollywood"
+    ],
     "hue": 35,
     "tagline": "Physical, all-in commitment, from manic comedy to survival epics.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/leonardo-dicaprio.webp"
   },
   {
     "id": "amitabh-bachchan",
     "name": "Amitabh Bachchan",
-    "region": "Hindi",
+    "regions": [
+      "Hindi"
+    ],
     "hue": 15,
     "tagline": "The Angry Young Man who defined 1970s Hindi cinema.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/amitabh-bachchan.webp"
   },
   {
     "id": "shah-rukh-khan",
     "name": "Shah Rukh Khan",
-    "region": "Hindi",
+    "regions": [
+      "Hindi"
+    ],
     "hue": 330,
     "tagline": "Romance as an art form, and a quieter dramatic range than he gets credit for.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/shah-rukh-khan.webp"
   },
   {
     "id": "irrfan-khan",
     "name": "Irrfan Khan",
-    "region": "Hindi",
+    "regions": [
+      "Hindi"
+    ],
     "hue": 45,
     "tagline": "Said more with his eyes than most actors do with a monologue.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/irrfan-khan.webp"
   },
   {
     "id": "madhubala",
     "name": "Madhubala",
-    "region": "Hindi",
+    "regions": [
+      "Hindi"
+    ],
     "hue": 310,
     "tagline": "Luminous presence of Hindi cinema’s golden age.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/madhubala.webp"
   },
   {
     "id": "alia-bhatt",
     "name": "Alia Bhatt",
-    "region": "Hindi",
+    "regions": [
+      "Hindi"
+    ],
     "hue": 285,
     "tagline": "A new generation’s range, from road movies to period epics.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/alia-bhatt.webp"
   },
   {
     "id": "rajinikanth",
     "name": "Rajinikanth",
-    "region": "Tamil",
+    "regions": [
+      "Tamil"
+    ],
     "hue": 25,
     "tagline": "Style, swagger and mass appeal turned into a cinematic language.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/rajinikanth.webp"
   },
   {
     "id": "kamal-haasan",
     "name": "Kamal Haasan",
-    "region": "Tamil",
+    "regions": [
+      "Tamil"
+    ],
     "hue": 190,
     "tagline": "Restless experimenter; a different person in every decade.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/kamal-haasan.webp"
   },
   {
     "id": "mohanlal",
     "name": "Mohanlal",
-    "region": "Malayalam",
+    "regions": [
+      "Malayalam"
+    ],
     "hue": 150,
     "tagline": "Effortless naturalism; makes extraordinary moments look ordinary.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/mohanlal.webp"
   },
   {
     "id": "fahadh-faasil",
     "name": "Fahadh Faasil",
-    "region": "Malayalam",
+    "regions": [
+      "Malayalam"
+    ],
     "hue": 170,
     "tagline": "Microscopic detail and unsettling unpredictability.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/fahadh-faasil.webp"
   },
   {
     "id": "allu-arjun",
     "name": "Allu Arjun",
-    "region": "Telugu",
+    "regions": [
+      "Telugu"
+    ],
     "hue": 10,
     "tagline": "High-energy star whose mannerisms become pop culture.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/allu-arjun.webp"
   },
   {
     "id": "song-kang-ho",
     "name": "Song Kang-ho",
-    "region": "Korean",
+    "regions": [
+      "Korean"
+    ],
     "hue": 130,
     "tagline": "The everyman face of Korean cinema’s golden era.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/song-kang-ho.webp"
   },
   {
     "id": "toshiro-mifune",
     "name": "Toshiro Mifune",
-    "region": "Japanese",
+    "regions": [
+      "Japanese"
+    ],
     "hue": 355,
     "tagline": "Wild, animal energy that powered Kurosawa’s greatest films.",
-    "tmdbId": null
+    "tmdbId": null,
+    "portraitPath": "/portraits/toshiro-mifune.webp"
   }
 ]

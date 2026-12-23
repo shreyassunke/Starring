@@ -9,12 +9,13 @@
   --card: light-dark(#ffffff, #131314);
   --acc: light-dark(#8c1d34, #cf5a71);
   --header: 60px;
+  --feed-bar: 52px;
 }
 
 @theme {
   --breakpoint-*: initial;
   --breakpoint-sm: 480px;
-  /* The feed switches from full-bleed to a framed stage here. */
+  /* From here the feed is a full-width video between a top bar and a caption strip. */
   --breakpoint-md: 760px;
 }
 
@@ -130,6 +131,16 @@
   .portrait-bg {
     background: radial-gradient(70% 55% at 50% 30%, hsl(var(--h) 22% 22%), #0b0b0c 75%);
   }
+  /* Black and white ties photos from many sources together. */
+  .portrait-photo {
+    object-fit: cover;
+    object-position: 50% 20%;
+    filter: grayscale(1) contrast(1.06);
+    transition: filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :is(a, .portrait-bg):hover .portrait-photo {
+    filter: none;
+  }
   .monogram {
     font-family: var(--font-display);
     font-size: clamp(64px, 8vw, 92px);
@@ -139,6 +150,68 @@
     background-clip: text;
     color: transparent;
     animation: shine 7s ease-in-out infinite;
+  }
+
+  .filter-tabs {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-inline: 14px;
+  }
+  .filter-tab {
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px;
+    border-bottom: 1px solid transparent;
+    color: var(--mute);
+    font-size: 15px;
+    transition: color 0.3s;
+  }
+  .filter-tab:hover {
+    color: var(--ink);
+  }
+  .filter-tab[aria-pressed="true"] {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .filter-tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--header);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .site-header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+
+  .feed {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header));
+  }
+  .feed-bar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: var(--feed-bar);
+    border-bottom: 1px solid var(--line);
+  }
+  .feed-steps {
+    display: none;
   }
 
   .stage {
@@ -151,8 +224,60 @@
   .stage-frame {
     position: absolute;
     inset: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     isolation: isolate;
+  }
+  .reel-media {
+    position: relative;
+    flex: none;
+    aspect-ratio: 16 / 9;
+    /* The smallest player YouTube allows. */
+    min-height: 200px;
+    margin-top: 4vh;
+  }
+  .reel-media iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .reel-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 22px;
+    text-align: center;
+    background: radial-gradient(70% 90% at 50% 40%, hsl(var(--h) 26% 20%), #0b0b0c 85%);
+  }
+  .reel-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .reel-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 6px 22px 0;
+    color: rgb(255 255 255 / 0.75);
+    font-size: 14px;
+  }
+  .reel-meta > span {
+    margin-left: auto;
+  }
+  .reel-caption {
+    display: grid;
+    gap: 10px;
+    margin-top: auto;
+    /* Clear of the rail, which sits over the stage on phones. */
+    padding: 0 84px 26px 22px;
   }
   .rail {
     position: absolute;
@@ -188,6 +313,8 @@
     fill: currentColor;
   }
   .rail-avatar {
+    position: relative;
+    overflow: hidden;
     font-family: var(--font-display);
     font-size: 18px;
     color: #fff;
@@ -204,27 +331,143 @@
       height: 40px;
     }
   }
+
+  /*
+   * Laptop: the video takes all the room between the top bar and a caption strip.
+   * YouTube's terms allow nothing in front of its player, so nothing here may overlap .reel-media.
+   */
   @media (width >= 760px) {
-    .stage {
-      width: auto;
-      aspect-ratio: 9 / 16;
-      max-width: calc(100vw - 200px);
+    .feed {
+      --edge: 24px;
     }
-    .stage-frame {
-      border-radius: 14px;
+    body:has(.feed) .site-header-row {
+      max-width: none;
+      padding-inline: 24px;
+    }
+    .feed .reel-media {
+      flex: 1;
+      margin: 0;
+      aspect-ratio: auto;
+      background: #000;
+    }
+    .reel-info {
+      flex: none;
+      flex-direction: row;
+      align-items: center;
+      gap: 32px;
+      min-height: 92px;
+      /* Leaves room for the rail and the arrows. */
+      padding: 8px 316px 8px var(--edge);
+    }
+    .reel-caption {
+      flex: 1;
+      gap: 4px 32px;
+      margin: 0;
+      padding: 0;
+    }
+    .reel-caption h2 {
+      margin: 0;
+      font-size: 25px;
+    }
+    .reel-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      order: 1;
+      gap: 0;
+      min-height: 0;
+      padding: 0;
+      white-space: nowrap;
+    }
+    .reel-meta > span {
+      margin: 0;
     }
     .rail {
-      left: calc(100% + 18px);
-      right: auto;
-      bottom: 10px;
-      color: var(--ink);
+      right: calc(var(--edge) + 112px);
+      bottom: 12px;
+      flex-direction: row;
+      gap: 8px;
     }
-    .rail-icon:not(.rail-avatar) {
-      background: var(--card);
-      border: 1px solid var(--line);
+    .rail-icon {
+      width: 44px;
+      height: 44px;
     }
-    .rail-item[data-on="true"] .rail-icon {
-      border-color: var(--acc);
+    .feed-steps {
+      position: fixed;
+      right: var(--edge);
+      bottom: 24px;
+      z-index: 3;
+      display: flex;
+      gap: 8px;
+      color: #f4f2ee;
+    }
+    .feed-step {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgb(255 255 255 / 0.28);
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .feed-step:hover {
+      background: rgb(255 255 255 / 0.14);
+    }
+  }
+  @media (width >= 1100px) {
+    .reel-caption {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+  @media (width < 760px) and (height < 600px) {
+    .reel-media {
+      margin-top: 0;
+    }
+    .reel-caption > p {
+      display: none;
+    }
+  }
+  /* A phone on its side: one line of caption, so the player keeps its height. */
+  @media (width >= 760px) and (height < 520px) {
+    .reel-info {
+      min-height: 60px;
+      padding-block: 4px;
+    }
+    .reel-caption > p,
+    .reel-caption a,
+    .reel-caption h2 + p {
+      display: none;
+    }
+    .reel-caption h2 {
+      overflow: hidden;
+      font-size: 20px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .reel-meta > span {
+      display: none;
+    }
+    .rail,
+    .feed-steps {
+      bottom: 8px;
+    }
+    /* Screen readers still get the labels. */
+    .rail-item {
+      gap: 0;
+      font-size: 0;
+    }
+  }
+  /* Wide enough for the filter to share the header's row. */
+  @media (width >= 1200px) {
+    .feed-bar {
+      position: fixed;
+      top: 0;
+      /* The middle of the gap between the logo and the wider menu. */
+      left: calc(50% - 98px);
+      z-index: 11;
+      height: calc(var(--header) - 1px);
+      border: 0;
+      transform: translateX(-50%);
     }
   }
 }

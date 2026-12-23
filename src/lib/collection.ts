@@ -10,7 +10,7 @@ export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
 
 /** Regions that have at least one actor, in the order they first appear. */
 export function regionsOf(actors: Actor[]): Region[] {
-  return [...new Set(actors.map((a) => a.region))];
+  return [...new Set(actors.flatMap((a) => a.regions))];
 }
 
 /** A stable shuffle: the main feed mixes actors, but keeps its order between visits. */
@@ -24,9 +24,10 @@ export function buildFeed(
   scope: { actorId?: string; region?: Region },
 ): Scene[] {
   if (scope.actorId) return scenesOf(scenes, scope.actorId);
-  const regionByActor = new Map(actors.map((a) => [a.id, a.region]));
+  const { region } = scope;
+  const inRegion = new Set(actors.filter((a) => !region || a.regions.includes(region)).map((a) => a.id));
   return scenes
-    .filter((s) => !scope.region || regionByActor.get(s.actorId) === scope.region)
+    .filter((s) => inRegion.has(s.actorId))
     .sort(
       (a, b) =>
         Number(!a.youtubeId) - Number(!b.youtubeId) || shuffleKey(a.id) - shuffleKey(b.id),
@@ -40,7 +41,7 @@ export function searchActors(
   const q = query.trim().toLowerCase();
   return actors.filter(
     (a) =>
-      (!region || a.region === region) &&
+      (!region || a.regions.includes(region)) &&
       (!q ||
         a.name.toLowerCase().includes(q) ||
         scenes.some((s) => s.actorId === a.id && s.film.toLowerCase().includes(q))),
@@ -75,15 +76,26 @@ function slugFor(name: string, taken: ReadonlySet<string>): string {
   return slug;
 }
 
+/** Photos kept in `public/portraits`, or else on TMDB. */
+export function portraitUrl({ portraitPath }: Pick<Actor, "portraitPath">): string | null {
+  if (!portraitPath) return null;
+  return portraitPath.startsWith("/portraits/")
+    ? portraitPath
+    : `https://image.tmdb.org/t/p/w500${portraitPath}`;
+}
+
+/** What a person enters about an actor. */
+export type ActorInput = Pick<Actor, "name" | "regions" | "tagline">;
+
 export function createActor(
-  input: { name: string; region: Region; tagline: string },
+  input: ActorInput,
   existing: Actor[],
 ): Actor {
   const name = input.name.trim();
   return {
     id: slugFor(name, new Set(existing.map((a) => a.id))),
     name,
-    region: input.region,
+    regions: input.regions,
     hue: hueFor(name),
     tagline: input.tagline.trim(),
     tmdbId: null,

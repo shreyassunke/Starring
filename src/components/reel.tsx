@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { initials } from "@/lib/collection";
 import { useClip, useLogbook } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { Icon } from "./icons";
+import { Avatar } from "./portrait";
 import { ReelPlayer } from "./reel-player";
 
 type Props = {
@@ -25,71 +25,87 @@ export function Reel({ scene, actor, position, active, near, muted, onToggleMute
     <section
       data-scene={scene.id}
       aria-label={`${scene.title}, ${actor.name}`}
-      className="grid h-full snap-start snap-always place-items-center md:py-3.5"
+      className="grid h-full snap-start snap-always place-items-center"
     >
       <div className="stage" style={{ "--h": actor.hue }}>
         <div className="stage-frame">
           <div className={`art ${near ? "art-drift" : ""}`} />
-          <div className="absolute inset-x-[22px] top-16 flex justify-between text-[13px] text-white/70 tabular-nums">
-            <span>{position}</span>
-            <span>{actor.region}</span>
+
+          <div className="reel-media">
+            {/* Behind the player, so it only shows until YouTube has loaded. */}
+            <Cover
+              year={scene.year}
+              status={
+                clip
+                  ? undefined
+                  : searching
+                    ? "Looking for a clip…"
+                    : "There’s no official clip of this scene yet."
+              }
+            />
+            {clip && near && (
+              <ReelPlayer
+                key={clip.youtubeId}
+                youtubeId={clip.youtubeId}
+                startSeconds={clip.startSeconds}
+                active={active}
+                muted={muted}
+                onUnavailable={() => reportUnavailable(clip.youtubeId)}
+              />
+            )}
           </div>
 
-          {clip ? (
-            <div className="absolute inset-x-0 top-24">
-              {near ? (
-                <ReelPlayer
-                  key={clip.youtubeId}
-                  youtubeId={clip.youtubeId}
-                  startSeconds={clip.startSeconds}
-                  active={active}
-                  muted={muted}
-                  onUnavailable={() => reportUnavailable(clip.youtubeId)}
-                />
-              ) : (
-                <div className="aspect-video w-full bg-black" />
-              )}
+          <div className="reel-info">
+          <div className="reel-meta">
+            {clip && (
               <button
                 type="button"
                 onClick={onToggleMuted}
                 aria-pressed={!muted}
-                className="mt-2 ml-3 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] text-white/80 hover:text-white"
+                className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white"
               >
                 <Icon name={muted ? "muted" : "sound"} size={20} />
                 {muted ? "Turn sound on" : "Turn sound off"}
               </button>
-            </div>
-          ) : (
-            <>
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-[22px] top-[22%] font-display text-[clamp(64px,12vh,96px)] leading-[0.9] text-white/8"
-              >
-                {scene.year}
-              </div>
-              <p role="status" className="absolute inset-x-[22px] top-[42%] text-[15px] text-white/75">
-                {searching ? "Looking for a clip…" : "There’s no official clip of this scene yet."}
-              </p>
-            </>
-          )}
+            )}
+            <span className="flex min-w-0 whitespace-pre tabular-nums md:max-w-52">
+              <span className="truncate">{actor.regions.join(", ")}</span> · {position}
+            </span>
+          </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-b from-transparent to-black/80 pt-[90px] pr-[84px] pb-[26px] pl-[22px] md:pr-[22px]">
-            <Link
-              href={`/actors/${actor.id}`}
-              className="pointer-events-auto text-[15px] text-white/80 hover:text-white"
-            >
-              {actor.name}
-            </Link>
-            <h2 className="my-1 text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
-            <p className="font-display text-[17px] text-white/75 italic">
-              {scene.film}, {scene.year}
-            </p>
-            <p className="mt-2.5 text-[15px] leading-normal text-white/80">{scene.why}</p>
+          <div className="reel-caption">
+            <div>
+              <Link href={`/actors/${actor.id}`} className="text-[15px] text-white/80 hover:text-white">
+                {actor.name}
+              </Link>
+              <h2 className="my-1 text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
+              <p className="font-display text-[17px] text-white/75 italic">
+                {scene.film}, {scene.year}
+              </p>
+            </div>
+            <p className="max-w-[46ch] text-[15px] leading-normal text-white/80">{scene.why}</p>
+          </div>
           </div>
         </div>
         <Rail scene={scene} actor={actor} />
       </div>
     </section>
+  );
+}
+
+/** Fills the video's place while there is nothing to watch. */
+function Cover({ year, status }: { year: number; status?: string }) {
+  return (
+    <div className="reel-cover">
+      <span aria-hidden="true" className="font-display text-[clamp(64px,14vh,128px)] leading-[0.9] text-white/12">
+        {year}
+      </span>
+      {status && (
+        <p role="status" className="text-[15px] text-white/80">
+          {status}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -100,7 +116,7 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
   return (
     <div className="rail">
       <Link href={`/actors/${actor.id}`} aria-label={`Open ${actor.name}'s profile`} className="rail-item">
-        <span className="rail-icon rail-avatar">{initials(actor.name)}</span>
+        <Avatar actor={actor} />
         Profile
       </Link>
       <button

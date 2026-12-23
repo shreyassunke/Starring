@@ -40,6 +40,7 @@ export function loggedScenes({ actors, scenes }: Collection, log: Log): LoggedSc
     .sort((a, b) => b.at - a.at);
 }
 
+/** A scene counts towards every cinema its actor works in. */
 export function logStats(logged: LoggedScene[]): {
   actors: number;
   average: number | null;
@@ -51,7 +52,7 @@ export function logStats(logged: LoggedScene[]): {
     average: ratings.length ? ratings.reduce((t, r) => t + r, 0) / ratings.length : null,
     regions: REGIONS.map((region) => ({
       region,
-      count: logged.filter((l) => l.actor.region === region).length,
+      count: logged.filter((l) => l.actor.regions.includes(region)).length,
     })).filter((r) => r.count > 0),
   };
 }

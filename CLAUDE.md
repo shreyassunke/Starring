@@ -8,8 +8,9 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 - **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
 - **Clips:** 26 of 45 seed scenes have a `youtubeId`. For the rest, `/api/clips/[sceneId]` searches trusted YouTube channels when `YOUTUBE_API_KEY` is set; otherwise the reel says there is no clip yet. The app never links out to YouTube.
-- **Not filled in yet:** every seed `tmdbId` and `portraitPath` is `null`.
-- **Not started:** Phases 3 and 4.
+- **Portraits:** all 20 seed actors have a photo from Wikimedia Commons in `public/portraits/`. Their licences require the credits in `data/portrait-credits.json`, shown on `/about`. Every `tmdbId` is still `null`.
+- **Accounts:** Phase 3 is built with Postgres and Better Auth (email and password). Not built yet: password-reset emails and Google log-in, which need outside services.
+- **Not started:** Phase 4.
 - `prototype/index.html` is a working single-file HTML/JS MVP and the **source of truth for UX and visual design**. Open it in a browser to see the intended behaviour.
 - `data/actors.json` and `data/scenes.json` are the seed collection (20 actors, 45 scenes).
 
@@ -19,7 +20,11 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - `src/components/`: UI. `reels-feed.tsx` owns scrolling, keys and which reel is active; `reel-player.tsx` wraps the YouTube IFrame API; `logo.tsx` holds the logo (the same shapes are in `src/app/icon.svg`).
 - `src/lib/schema.ts`: zod schemas for all data. `collection.ts`, `logbook.ts` and `youtube.ts` are pure functions, tested in `lib.test.ts`.
 - `src/lib/clip-search.ts`: the channel allowlist and clip matching behind `src/app/api/clips/[sceneId]/route.ts`. Server only.
-- `src/lib/hooks.ts`: `useLogbook` and `useCollection`, the only code that touches saved data. Swap their stores for Supabase in Phase 3.
+- `src/lib/hooks.ts`: `useLogbook`, `useCollection`, `usePhoto` and `useAccount`, the only way components reach saved data. Behind them, `account-store.ts` keeps a guest's data in the browser and a logged-in person's in their account, retries failed saves, and moves guest data in at log-in.
+- `src/lib/saved-data.ts`: what gets saved, and the difference between two versions of it, which is all the app sends.
+- `src/server/`: `db.ts` opens Postgres, `auth.ts` sets up Better Auth, `user-data.ts` holds every query for a person's data, `with-user.ts` guards the routes in `src/app/api/me/`. **Every query must name the user**; nothing else keeps accounts apart. Tested in `server.test.ts`.
+- `db/migrations/`: SQL files, run in name order. Add a new file; never edit one that has run.
+- `src/lib/photo.ts` checks and shrinks pictures people upload; `photo-store.ts` keeps a guest's in IndexedDB. The limit is 4 MB, because Vercel refuses bigger uploads. GIF and WebP files are stored untouched so they stay animated.
 - `scripts/enrich-tmdb.ts`: fills in portraits.
 
 ## Commands
@@ -27,6 +32,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - `npm run dev`, `npm run build`
 - `npm test`, `npm run typecheck`, `npm run lint`: run all three before calling work done
 - `npm run enrich:tmdb`: needs `TMDB_API_KEY` in `.env.local`
+- `npm run db:migrate`: brings the database in `DATABASE_URL` up to date. Without `DATABASE_URL`, Postgres runs inside the app, keeps its files in `.data/` and migrates itself; only one copy of the app can use it at a time.
 - `YOUTUBE_API_KEY` in `.env.local` (optional) turns on the clip lookup
 
 ## Product spec
@@ -34,13 +40,16 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ### Views
 1. **Reels (home, `/`)**: a vertical, snap-scrolling feed of scenes, one per screen.
    - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate.
-   - Laptop: a centered 9:16 stage at full viewport height. The action rail sits *outside* the stage on its right. Show ↑/↓ buttons and support the ArrowUp/ArrowDown and j/k keys.
-   - Filter by cinema/region. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
-   - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible and pauses when scrolled away.
-2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, region · reel count · logged count. Region chips and search across actor name and film title.
-3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, region, tagline, a "Play reels" button, and a horizontal snap-scroll strip of 9:16 scene thumbnails. Tapping a thumbnail opens the feed at that scene.
+   - Laptop: the video fills the window between the top bar and a slim strip below it, which holds the caption, sound button, action rail and ↑/↓ buttons. (This replaces the prototype's 9:16 stage.) Support the ArrowUp/ArrowDown and j/k keys.
+   - **Nothing may sit in front of the YouTube player**, on any screen size: no overlays, covers or invisible layers. [YouTube's terms](https://developers.google.com/youtube/terms/required-minimum-functionality) forbid it.
+   - Filter by cinema/region, in the header on wide screens and in a bar under it on smaller ones. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
+   - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible, even with reduced motion on, and pauses when scrolled away.
+2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, cinemas · reel count · logged count. Region chips and search across actor name and film title.
+3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, cinemas, tagline, a "Play reels" button, and a horizontal snap-scroll strip of 9:16 scene thumbnails. Tapping a thumbnail opens the feed at that scene.
 4. **Logbook (`/logbook`)**: stats (scenes logged, actors, average rating, cinemas), per-region bars, and a list of logged scenes with editable notes. Export/copy.
-5. **Add (`/add`)**: forms to add an actor and a scene. Later this becomes a submission and moderation flow.
+5. **Add (`/add`)**: forms to add an actor, with one or more cinemas and an optional profile photo or GIF, and a scene. Actors you added have an Edit button on their profile. Later this becomes a submission and moderation flow.
+
+6. **Log in, sign up and account (`/login`, `/signup`, `/account`)**: the account page has log out, change password and delete account. Browsing and saving work without an account; that data stays in the browser until log-in.
 
 ### Logbook rules
 - Logging a scene stores `{ seen: true, at: timestamp }`. Rating (1–5) is available only after logging. Notes are free text.
@@ -50,34 +59,35 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 - **Palette**: monochrome plus one accent. Light: bg `#fafaf8`, ink `#121212`, mute `#6f6e6a`, line `#e3e2de`, card `#ffffff`, accent bordeaux `#8c1d34`. Dark: bg `#0a0a0b`, ink `#ecebe8`, mute `#8f8e8a`, line `#242426`, card `#131314`, accent `#cf5a71`. Reel stages are always dark.
 - **Type**: display is *Bodoni Moda* (400, italic for film titles and the wordmark); UI/body is *Jost* (400/500). Body 16px; nothing below 13px.
-- **Details**: hairline 1px borders, pill buttons (44px min target), generous whitespace, no shadows or gradients on UI chrome. Reel backgrounds use a slow-drifting radial gradient tinted by the actor's `hue` at low saturation, plus a subtle film-grain overlay. Poster monograms have a slow silver shimmer, shown only when no portrait exists.
-- **Motion**: slow and subtle. Everything respects `prefers-reduced-motion`.
+- **Details**: hairline 1px borders, pill buttons (44px min target), generous whitespace, no shadows or gradients on UI chrome. Reel backgrounds use a slow-drifting radial gradient tinted by the actor's `hue` at low saturation, plus a subtle film-grain overlay. Poster monograms have a slow silver shimmer, shown only when no portrait exists. Portraits are black and white, in color on hover.
+- **Motion**: slow and subtle. Everything respects `prefers-reduced-motion`, except that clips still autoplay.
 - Support light and dark via system preference.
 
 ## Target stack
 
 - **Next.js (App Router) + TypeScript + Tailwind CSS**, deployed on **Vercel**.
-- **Supabase**: Postgres for actors/scenes/logs, Auth (email + Google), Row Level Security.
+- **Postgres** (any host) through Kysely, with **Better Auth** for accounts. Chosen over Supabase so no single company is needed.
 - **TMDB API** for actor metadata and portrait headshots (`profile_path` → `https://image.tmdb.org/t/p/w500{profile_path}`). Use the `next/image` remote pattern for `image.tmdb.org`. TMDB requires attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB") and its logo on an About/credits page.
 - **YouTube IFrame Player API** via `youtube-nocookie.com`, embedding clips from official/licensed channels only (e.g. Rotten Tomatoes Movieclips, studio and music-label channels). **Never host, download or re-encode clips.**
 - Keep the TMDB API key server-side only (route handler / server component). Cache TMDB responses.
 
 ### Data model (Postgres)
+The plan for Phase 4, when added actors and scenes become shared. What exists now is in `db/migrations/`: each person has their own rows, and the seed collection stays in `data/*.json`.
 ```
-actors   (id uuid pk, slug text unique, name text, region text, hue int, tagline text,
+actors   (id uuid pk, slug text unique, name text, regions text[], hue int, tagline text,
           tmdb_id int null, portrait_path text null, created_by uuid null, status text default 'published')
 scenes   (id uuid pk, actor_id uuid fk, film text, year int, title text, why text,
           youtube_id text null, start_seconds int null, created_by uuid null, status text default 'published')
 logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rating int null check 1..5,
           note text null, primary key (user_id, scene_id))
 ```
-`region` is one of: Hollywood, Hindi, Tamil, Telugu, Malayalam, Korean, Japanese, Other (extendable).
+`regions` holds one or more of: Hollywood, Hindi, Tamil, Telugu, Malayalam, Korean, Japanese, Other (extendable).
 
 ## Roadmap
 
 **Phase 1: Port the prototype (no backend)**
 - Scaffold Next.js + TS + Tailwind. Put the design tokens in Tailwind config / CSS variables and load the fonts with `next/font/google`.
-- Build the Reels, Actors, Actor profile and Logbook pages from `data/*.json`. Store the logbook in localStorage behind a small `useLogbook` hook so it can move to Supabase later.
+- Build the Reels, Actors, Actor profile and Logbook pages from `data/*.json`. Store the logbook in localStorage behind a small `useLogbook` hook so it can move to accounts later.
 - Match the prototype's layouts on mobile and desktop.
 
 **Phase 2: Real media**
@@ -85,7 +95,7 @@ logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rat
 - Add `youtubeId` (+ optional start time) per scene, chosen by hand from official channels. Build a `<ReelPlayer>` with IntersectionObserver autoplay/pause, a mute toggle and an in-app message when no clip can play.
 
 **Phase 3: Accounts and persistence**
-- Supabase schema + RLS: logs readable and writable only by their owner; actors and scenes public-read.
+- Postgres schema: everything a person saves is readable and writable only by them.
 - Auth, migrate the local logbook on first sign-in, and add a profile page with the user's stats.
 
 **Phase 4: Growth**

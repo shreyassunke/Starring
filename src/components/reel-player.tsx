@@ -13,6 +13,7 @@ type Props = {
   onUnavailable: () => void;
 };
 
+/** YouTube's terms forbid placing anything in front of the player, even if it is invisible. */
 export function ReelPlayer({ youtubeId, startSeconds, active, muted, onUnavailable }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const [player, setPlayer] = useState<YouTubePlayer | null>(null);
@@ -63,11 +64,11 @@ export function ReelPlayer({ youtubeId, startSeconds, active, muted, onUnavailab
     else player?.unMute();
   }, [player, muted]);
 
+  // Plays even with reduced motion on: the clip is the content, it starts muted, and it can be paused.
   useEffect(() => {
-    if (!player) return;
-    if (!active) player.pauseVideo();
-    else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) player.playVideo();
+    if (active) player?.playVideo();
+    else player?.pauseVideo();
   }, [player, active]);
 
-  return <div ref={mount} className="aspect-video w-full bg-black" />;
+  return <div ref={mount} className="absolute inset-0" />;
 }

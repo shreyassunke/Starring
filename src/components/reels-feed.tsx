@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildFeed, regionsOf } from "@/lib/collection";
 import { useCollection, useHydrated } from "@/lib/hooks";
-import { type Region, regionSchema } from "@/lib/schema";
+import type { Region } from "@/lib/schema";
 import { Icon } from "./icons";
 import { Reel } from "./reel";
 
@@ -68,37 +68,42 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   const activeIndex = feed.findIndex((s) => s.id === activeId);
 
   return (
-    <main className="relative h-[calc(100dvh-var(--header))]">
+    <main className="feed">
       <h1 className="sr-only">{scopedActor ? `${scopedActor.name} reels` : "Reels"}</h1>
-      <div className="absolute top-3 left-1/2 z-3 -translate-x-1/2 whitespace-nowrap">
+      <div className="feed-bar">
         {actorId ? (
           <Link
             href="/"
             aria-label="Show reels from all actors"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#0a0a0b]/80 px-4 text-[15px] text-white"
+            className="inline-flex min-h-11 items-center gap-2 px-4 text-[15px]"
           >
             {scopedActor?.name ?? "All reels"}
             <Icon name="close" size={16} />
           </Link>
         ) : (
-          <select
-            aria-label="Filter reels by cinema"
-            value={region ?? ""}
-            onChange={(e) => setRegion(regionSchema.safeParse(e.target.value).data)}
-            className="min-h-11 rounded-full border border-white/25 bg-[#0a0a0b]/80 px-4 text-[16px] text-white [&>option]:bg-[#0a0a0b]"
-          >
-            <option value="">All cinemas</option>
-            {regionsOf(collection.actors).map((r) => (
-              <option key={r}>{r}</option>
+          <div role="group" aria-label="Filter reels by cinema" className="filter-tabs no-scrollbar">
+            {[undefined, ...regionsOf(collection.actors)].map((r) => (
+              <button
+                key={r ?? "all"}
+                type="button"
+                aria-pressed={region === r}
+                onClick={(e) => {
+                  setRegion(r);
+                  e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
+                }}
+                className="filter-tab"
+              >
+                {r ?? "All cinemas"}
+              </button>
             ))}
-          </select>
+          </div>
         )}
       </div>
 
       <div
         ref={scroller}
         tabIndex={-1}
-        className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none"
+        className="no-scrollbar relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none"
       >
         {feed.map((scene, i) => {
           const actor = actorById.get(scene.actorId);
@@ -127,12 +132,12 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
         )}
       </div>
 
-      <div className="absolute top-1/2 right-6 z-3 hidden -translate-y-1/2 flex-col gap-2.5 md:flex">
+      <div className="feed-steps">
         <button
           type="button"
           aria-label="Previous reel"
           onClick={() => step(scroller.current, -1)}
-          className="pill pill-icon bg-card"
+          className="feed-step"
         >
           <Icon name="up" size={18} />
         </button>
@@ -140,14 +145,11 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
           type="button"
           aria-label="Next reel"
           onClick={() => step(scroller.current, 1)}
-          className="pill pill-icon bg-card"
+          className="feed-step"
         >
           <Icon name="down" size={18} />
         </button>
       </div>
-      <p className="absolute bottom-5 left-6 hidden text-[13px] text-mute md:block">
-        Scroll, swipe or use the arrow keys
-      </p>
     </main>
   );
 }

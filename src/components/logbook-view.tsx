@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { plural } from "@/lib/collection";
 import { useCollection, useHydrated, useLogbook } from "@/lib/hooks";
+import { MAX_NOTE } from "@/lib/saved-data";
 import { type LoggedScene, logbookText, loggedScenes, logStats } from "@/lib/logbook";
+import { WhereSaved } from "./save-status";
 
 export function LogbookView() {
   const { collection } = useCollection();
@@ -29,6 +31,7 @@ export function LogbookView() {
         </p>
       )}
 
+      <WhereSaved className="mt-3" />
       <dl className="my-7 grid grid-cols-2 border-y border-line md:grid-cols-4">
         <Stat value={logged.length} label={`of ${collection.scenes.length} scenes`} />
         <Stat value={stats.actors} label="actors" />
@@ -73,6 +76,7 @@ export function LogbookView() {
             </div>
             <textarea
               value={note ?? ""}
+              maxLength={MAX_NOTE}
               onChange={(e) => setNote(scene.id, e.target.value)}
               aria-label={`Notes on ${scene.title}`}
               placeholder="What stayed with you?"

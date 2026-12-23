@@ -1,23 +1,28 @@
+"use client";
+
 import Image from "next/image";
-import { initials } from "@/lib/collection";
+import { initials, portraitUrl } from "@/lib/collection";
+import { usePhoto } from "@/lib/hooks";
 import type { Actor } from "@/lib/schema";
+
+function usePortrait(actor: Actor): string | null {
+  const { photo } = usePhoto(actor.id);
+  return photo ?? portraitUrl(actor);
+}
+
+/** Pictures from an account are private, so the image optimizer can't fetch them. */
+const isOwn = (src: string) => src.startsWith("/api/") || src.startsWith("blob:");
 
 /** A 3:4 portrait, or the actor's monogram until there is one. */
 export function Portrait({ actor, sizes, priority }: { actor: Actor; sizes: string; priority?: boolean }) {
+  const src = usePortrait(actor);
   return (
     <div
       className="portrait-bg relative grid aspect-3/4 place-items-center overflow-hidden rounded-sm"
       style={{ "--h": actor.hue }}
     >
-      {actor.portraitPath ? (
-        <Image
-          src={`https://image.tmdb.org/t/p/w500${actor.portraitPath}`}
-          alt=""
-          fill
-          sizes={sizes}
-          preload={priority}
-          className="object-cover"
-        />
+      {src ? (
+        <Image src={src} alt="" fill sizes={sizes} preload={priority} unoptimized={isOwn(src)} className="portrait-photo" />
       ) : (
         <span className="monogram" aria-hidden="true">
           {initials(actor.name)}
@@ -25,5 +30,15 @@ export function Portrait({ actor, sizes, priority }: { actor: Actor; sizes: stri
       )}
       <span className="pointer-events-none absolute inset-2.5 rounded-[2px] border border-white/12" />
     </div>
+  );
+}
+
+/** The round portrait in the reel's action rail. */
+export function Avatar({ actor }: { actor: Actor }) {
+  const src = usePortrait(actor);
+  return (
+    <span className="rail-icon rail-avatar">
+      {src ? <Image src={src} alt="" fill sizes="48px" unoptimized={isOwn(src)} className="portrait-photo" /> : initials(actor.name)}
+    </span>
   );
 }

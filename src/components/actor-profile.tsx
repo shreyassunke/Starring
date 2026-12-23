@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { plural, scenesOf } from "@/lib/collection";
-import { useCollection, useHydrated, useLogbook } from "@/lib/hooks";
+import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
+import { ActorFields, readActorFields } from "./actor-fields";
 import { ConfirmButton } from "./confirm-button";
 import { Icon } from "./icons";
+import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
 
-/** Client-side because added actors exist only in this browser's storage. */
+/** Client-side because added actors belong to the viewer, not the site. */
 export function ActorProfile({ slug }: { slug: string }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const { collection, additions, removeActor, removeScene } = useCollection();
+  const [editing, setEditing] = useState(false);
   const actor = collection.actors.find((a) => a.id === slug);
 
   if (!actor) {
@@ -22,7 +25,7 @@ export function ActorProfile({ slug }: { slug: string }) {
     return (
       <>
         <h1 className="text-[clamp(36px,6vw,56px)]">Actor not found</h1>
-        <p className="mt-3 text-mute">Actors you add are saved only in the browser you added them in.</p>
+        <p className="mt-3 text-mute">If you added this actor, log in to the account you used.</p>
         <Link href="/actors" className="pill mt-6">
           See all actors
         </Link>
@@ -42,7 +45,7 @@ export function ActorProfile({ slug }: { slug: string }) {
         <div>
           <h1 className="text-[clamp(42px,7vw,76px)]">{actor.name}</h1>
           <p className="mt-2.5 text-mute">
-            {actor.region === "Other" ? "World" : actor.region} cinema · {plural(scenes.length, "reel")}
+            {actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema · {plural(scenes.length, "reel")}
           </p>
           {actor.tagline && (
             <p className="mt-[18px] max-w-[34ch] font-display text-[21px] leading-[1.4] italic">
@@ -58,26 +61,105 @@ export function ActorProfile({ slug }: { slug: string }) {
             <Link href={`/add?actor=${actor.id}`} className="pill">
               Add a scene
             </Link>
-            {added && (
-              <ConfirmButton
-                className="pill"
-                onConfirm={() => {
-                  removeActor(actor.id);
-                  router.push("/actors");
-                }}
-              >
-                Remove actor
-              </ConfirmButton>
+            {added && !editing && (
+              <button type="button" onClick={() => setEditing(true)} className="pill">
+                Edit
+              </button>
             )}
           </div>
         </div>
       </div>
+      {added && editing && (
+        <EditActor
+          actor={actor}
+          onClose={() => setEditing(false)}
+          onRemove={() => {
+            removeActor(actor.id);
+            router.push("/actors");
+          }}
+        />
+      )}
       <SceneStrip
         actor={actor}
         scenes={scenes}
         addedIds={new Set(additions.scenes.map((s) => s.id))}
         onRemove={removeScene}
       />
+    </>
+  );
+}
+
+function EditActor({
+  actor,
+  onClose,
+  onRemove,
+}: {
+  actor: Actor;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
+  const { updateActor } = useCollection();
+  const [error, setError] = useState("");
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const input = readActorFields(e.currentTarget);
+    if (typeof input === "string") return setError(input);
+    updateActor(actor.id, input);
+    onClose();
+  }
+
+  return (
+    <form onSubmit={save} className="max-w-[640px] border-b border-line py-8">
+      <h2 className="text-[30px]">Edit actor</h2>
+      <ActorFields actor={actor} autoFocus />
+      <p className="mt-4 text-[14px] text-mute">Picture (changes straight away)</p>
+      <div className="mt-2 flex flex-wrap gap-2.5">
+        <PhotoButtons actorId={actor.id} />
+      </div>
+      <div className="mt-8 flex flex-wrap gap-2.5">
+        <button type="submit" className="pill pill-solid">
+          Save changes
+        </button>
+        <button type="button" onClick={onClose} className="pill">
+          Cancel
+        </button>
+        <ConfirmButton className="pill sm:ml-auto" onConfirm={onRemove}>
+          Remove actor
+        </ConfirmButton>
+      </div>
+      <p role="status" className="mt-2.5 text-[14px] text-acc empty:hidden">
+        {error}
+      </p>
+    </form>
+  );
+}
+
+function PhotoButtons({ actorId }: { actorId: string }) {
+  const { photo, savePhoto, removePhoto } = usePhoto(actorId);
+  const [error, setError] = useState("");
+
+  return (
+    <>
+      <PhotoInput
+        onError={setError}
+        onPhoto={(blob) =>
+          savePhoto(actorId, blob).catch(() => setError("The picture couldn’t be saved. Try again."))
+        }
+      >
+        {photo ? "Change photo" : "Add photo or GIF"}
+      </PhotoInput>
+      {photo && (
+        <ConfirmButton
+          className="pill"
+          onConfirm={() => removePhoto(actorId).catch(() => setError("The picture couldn’t be removed."))}
+        >
+          Remove photo
+        </ConfirmButton>
+      )}
+      <p role="status" className="order-last basis-full text-[14px] text-acc empty:hidden">
+        {error}
+      </p>
     </>
   );
 }

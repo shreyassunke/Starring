@@ -53,7 +53,7 @@ export function ActorsGallery() {
                   </div>
                   <h2 className="mt-3 text-[22px] leading-[1.15]">{actor.name}</h2>
                   <p className="text-[14px] text-mute">
-                    {actor.region} · {plural(scenes.length, "reel")}
+                    {actor.regions.join(", ")} · {plural(scenes.length, "reel")}
                     {logged > 0 && <span className="font-medium text-acc"> · {logged} logged</span>}
                   </p>
                 </Link>

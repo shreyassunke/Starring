@@ -1,77 +1,81 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { createActor, seed } from "./collection";
-import { createLocalStore } from "./local-store";
+import { accountStore } from "./account-store";
+import { type ActorInput, createActor, seed } from "./collection";
 import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
+import { NOTHING_SAVED } from "./saved-data";
 import {
   type Actor,
   type Clip,
   type Collection,
-  type Log,
-  type Region,
   type Scene,
   clipResponseSchema,
-  collectionSchema,
-  logSchema,
 } from "./schema";
 
-const NO_LOG: Log = {};
-const NO_ADDITIONS: Collection = { actors: [], scenes: [] };
-
-// The app used to be called Marquee; the old keys keep earlier logbooks.
-const logStore = createLocalStore<Log>("cinemax.log.v1", logSchema, NO_LOG, "marquee.log.v1");
-const additionsStore = createLocalStore(
-  "cinemax.custom.v1",
-  collectionSchema,
-  NO_ADDITIONS,
-  "marquee.custom.v1",
-);
-
 const logActions = {
-  toggleSeen: (sceneId: string) => logStore.update((l) => toggleSeen(l, sceneId, Date.now())),
-  cycleRating: (sceneId: string) => logStore.update((l) => cycleRating(l, sceneId)),
-  setNote: (sceneId: string, note: string) => logStore.update((l) => setNote(l, sceneId, note)),
+  toggleSeen: (sceneId: string) => accountStore.updateLog((l) => toggleSeen(l, sceneId, Date.now())),
+  cycleRating: (sceneId: string) => accountStore.updateLog((l) => cycleRating(l, sceneId)),
+  setNote: (sceneId: string, note: string) => accountStore.updateLog((l) => setNote(l, sceneId, note)),
 };
 
-/** The viewer's logbook. Swap the store for Supabase here; callers don't change. */
+const nothing = () => null;
+
+/** Who is logged in, and whether their changes are reaching the account. */
+export function useAccount() {
+  const { subscribe } = accountStore;
+  const account = useSyncExternalStore(subscribe, accountStore.getAccount, accountStore.getServerAccount);
+  const problem = useSyncExternalStore(subscribe, accountStore.getProblem, nothing);
+  const notice = useSyncExternalStore(subscribe, accountStore.getNotice, nothing);
+  return { account, problem, notice, readyToLeave: accountStore.readyToLeave };
+}
+
+/** The viewer's logbook. */
 export function useLogbook() {
-  const log = useSyncExternalStore(logStore.subscribe, logStore.get, logStore.getServer);
+  const log = useSyncExternalStore(accountStore.subscribe, accountStore.getLog, () => NOTHING_SAVED.log);
   return { log, ...logActions };
 }
 
 const collectionActions = {
-  addActor(input: { name: string; region: Region; tagline: string }): Actor {
-    const actor = createActor(input, [...seed.actors, ...additionsStore.get().actors]);
-    additionsStore.update((c) => ({ ...c, actors: [...c.actors, actor] }));
+  addActor(input: ActorInput): Actor {
+    const actor = createActor(input, [...seed.actors, ...accountStore.getAdditions().actors]);
+    accountStore.updateAdditions((c) => ({ ...c, actors: [...c.actors, actor] }));
     return actor;
+  },
+  /** The id stays, so links, scenes and the picture still belong to the actor after a rename. */
+  updateActor(actorId: string, input: ActorInput) {
+    accountStore.updateAdditions((c) => ({
+      ...c,
+      actors: c.actors.map((a) => (a.id === actorId ? { ...a, ...input } : a)),
+    }));
   },
   addScene(input: Omit<Scene, "id">): Scene {
     const scene = { ...input, id: `c${Date.now().toString(36)}` };
-    additionsStore.update((c) => ({ ...c, scenes: [...c.scenes, scene] }));
+    accountStore.updateAdditions((c) => ({ ...c, scenes: [...c.scenes, scene] }));
     return scene;
   },
   removeScene(sceneId: string) {
-    additionsStore.update((c) => ({ ...c, scenes: c.scenes.filter((s) => s.id !== sceneId) }));
-    logStore.update((l) => removeEntries(l, [sceneId]));
+    accountStore.updateAdditions((c) => ({ ...c, scenes: c.scenes.filter((s) => s.id !== sceneId) }));
+    accountStore.updateLog((l) => removeEntries(l, [sceneId]));
   },
   removeActor(actorId: string) {
-    const { scenes } = additionsStore.get();
+    const { scenes } = accountStore.getAdditions();
     const orphaned = scenes.filter((s) => s.actorId === actorId).map((s) => s.id);
-    additionsStore.update((c) => ({
+    accountStore.updateAdditions((c) => ({
       actors: c.actors.filter((a) => a.id !== actorId),
       scenes: c.scenes.filter((s) => s.actorId !== actorId),
     }));
-    logStore.update((l) => removeEntries(l, orphaned));
+    accountStore.updateLog((l) => removeEntries(l, orphaned));
+    accountStore.removePhoto(actorId).catch(() => {});
   },
 };
 
-/** The seed collection plus whatever this browser has added. */
+/** The seed collection plus whatever the viewer has added. */
 export function useCollection() {
   const additions = useSyncExternalStore(
-    additionsStore.subscribe,
-    additionsStore.get,
-    additionsStore.getServer,
+    accountStore.subscribe,
+    accountStore.getAdditions,
+    () => NOTHING_SAVED.additions,
   );
   const collection = useMemo<Collection>(
     () => ({
@@ -81,6 +85,16 @@ export function useCollection() {
     [additions],
   );
   return { collection, additions, ...collectionActions };
+}
+
+/** The picture the viewer chose for an actor, if any, and the means to change it. */
+export function usePhoto(actorId: string) {
+  const photo = useSyncExternalStore(
+    accountStore.subscribe,
+    () => accountStore.getPhoto(actorId),
+    () => undefined,
+  );
+  return { photo, savePhoto: accountStore.savePhoto, removePhoto: accountStore.removePhoto };
 }
 
 async function lookUpClip(sceneId: string, signal: AbortSignal): Promise<Clip | null> {
@@ -121,9 +135,7 @@ export function useClip(scene: Scene, near: boolean) {
   };
 }
 
-const never = () => () => {};
-
-/** False on the server and during hydration, when saved data isn't readable yet. */
+/** False until saved data has loaded, including on the server and during hydration. */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(never, () => true, () => false);
+  return useAccount().account.status !== "loading";
 }

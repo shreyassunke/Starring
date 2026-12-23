@@ -58,7 +58,8 @@ for (const actor of actors) {
     continue;
   }
   actor.tmdbId = match.tmdbId;
-  actor.portraitPath = match.portraitPath;
+  // Photos chosen by hand stay.
+  actor.portraitPath ??= match.portraitPath;
   console.log(`${actor.name}: ${match.tmdbId}${match.portraitPath ? "" : " (no portrait on TMDB)"}`);
 }
 

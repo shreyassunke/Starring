@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { SaveProblem } from "./save-status";
 
 /** The shared frame for every page except the full-screen feed. */
 export function Page({ children }: { children: React.ReactNode }) {
   return (
     <>
       <main className="mx-auto min-h-[calc(100dvh-var(--header)-90px)] max-w-[1240px] px-5 pt-11 pb-[72px]">
+        <SaveProblem />
         {children}
       </main>
       <footer className="mx-auto max-w-[1240px] px-5 pb-6 text-[14px] text-mute">

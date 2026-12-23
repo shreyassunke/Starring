@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
-import { useCollection } from "@/lib/hooks";
-import { REGIONS, regionSchema } from "@/lib/schema";
+import { useState } from "react";
+import { useCollection, usePhoto } from "@/lib/hooks";
 import { parseYouTubeUrl } from "@/lib/youtube";
+import { ActorFields, Field, readActorFields } from "./actor-fields";
+import { PhotoInput } from "./photo-input";
 
 const text = (data: FormData, name: string) => {
   const value = data.get(name);
@@ -14,26 +15,36 @@ const text = (data: FormData, name: string) => {
 export function AddForms({ initialActorId }: { initialActorId?: string }) {
   const { collection, addActor, addScene } = useCollection();
   const [chosenActorId, setChosenActorId] = useState(initialActorId);
+  const { savePhoto } = usePhoto("");
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [photoError, setPhotoError] = useState("");
   const [actorMessage, setActorMessage] = useState("");
   const [sceneMessage, setSceneMessage] = useState<React.ReactNode>("");
 
   const actors = [...collection.actors].sort((a, b) => a.name.localeCompare(b.name));
   const actorId = actors.find((a) => a.id === chosenActorId)?.id ?? actors[0]?.id ?? "";
 
-  function submitActor(e: React.FormEvent<HTMLFormElement>) {
+  function choosePhoto(blob: Blob | null) {
+    if (photo) URL.revokeObjectURL(photo.url);
+    setPhoto(blob && { blob, url: URL.createObjectURL(blob) });
+    setPhotoError("");
+  }
+
+  async function submitActor(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const data = new FormData(form);
-    const name = text(data, "name");
-    if (!name) return setActorMessage("Enter a name.");
-    const actor = addActor({
-      name,
-      region: regionSchema.parse(data.get("region")),
-      tagline: text(data, "tagline"),
-    });
+    const input = readActorFields(form);
+    if (typeof input === "string") return setActorMessage(input);
+    const actor = addActor(input);
     form.reset();
+    choosePhoto(null);
     setChosenActorId(actor.id);
-    setActorMessage(`${actor.name} added. Now add a scene.`);
+    try {
+      if (photo) await savePhoto(actor.id, photo.blob);
+      setActorMessage(`${actor.name} added. Now add a scene.`);
+    } catch {
+      setActorMessage(`${actor.name} added, but the picture couldn’t be saved. Try again from their profile.`);
+    }
   }
 
   function submitScene(e: React.FormEvent<HTMLFormElement>) {
@@ -67,20 +78,33 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
     <div className="mt-7 grid gap-10 md:grid-cols-2">
       <form onSubmit={submitActor}>
         <h2 className="text-[30px]">New actor</h2>
-        <Field label="Name">
-          {(id) => <input id={id} name="name" required maxLength={60} autoComplete="off" className="field" />}
-        </Field>
-        <Field label="Cinema">
+        <ActorFields />
+        <Field label="Profile photo or GIF (optional)">
           {(id) => (
-            <select id={id} name="region" className="field">
-              {REGIONS.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
+            <div className="mt-2 flex items-center gap-4">
+              <div className="portrait-bg relative aspect-3/4 w-20 flex-none overflow-hidden rounded-sm border border-line">
+                {photo && (
+                  // eslint-disable-next-line @next/next/no-img-element -- a local file has nothing to optimize
+                  <img src={photo.url} alt="Chosen picture" className="portrait-photo size-full" />
+                )}
+              </div>
+              <div>
+                <div className="flex flex-wrap gap-2.5">
+                  <PhotoInput id={id} onPhoto={choosePhoto} onError={setPhotoError}>
+                    {photo ? "Change" : "Choose a file"}
+                  </PhotoInput>
+                  {photo && (
+                    <button type="button" onClick={() => choosePhoto(null)} className="pill">
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p role="status" className={`mt-2 text-[14px] ${photoError ? "text-acc" : "text-mute"}`}>
+                  {photoError || "Upright pictures fit best. GIFs up to 4 MB."}
+                </p>
+              </div>
+            </div>
           )}
-        </Field>
-        <Field label="What makes them great (optional)">
-          {(id) => <textarea id={id} name="tagline" maxLength={240} className="field min-h-20 resize-y" />}
         </Field>
         <button type="submit" className="pill pill-solid mt-6">
           Add actor
@@ -133,18 +157,6 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
           {sceneMessage}
         </p>
       </form>
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: (id: string) => React.ReactNode }) {
-  const id = useId();
-  return (
-    <div className="mt-4">
-      <label htmlFor={id} className="text-[14px] text-mute">
-        {label}
-      </label>
-      {children(id)}
     </div>
   );
 }
