@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { LOGO_PLAY, LOGO_RING } from "@/components/logo";
+import { LOGO_PLAY, LOGO_STAR } from "@/components/logo";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
@@ -18,7 +18,7 @@ export default function AppleIcon() {
         }}
       >
         <svg viewBox="0 0 24 24" width="124" height="124">
-          <path d={LOGO_RING} fill="none" stroke="#ecebe8" strokeWidth={2} />
+          <path d={LOGO_STAR} fill="none" stroke="#ecebe8" strokeWidth={1.6} strokeLinejoin="round" />
           <path d={LOGO_PLAY} fill="#cf5a71" />
         </svg>
       </div>

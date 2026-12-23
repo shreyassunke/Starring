@@ -10,6 +10,7 @@ let loading: Promise<void> | null = null;
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    // The app's earlier name. Renaming it would lose saved pictures.
     const request = indexedDB.open("cinemax", 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);

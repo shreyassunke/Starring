@@ -18,7 +18,7 @@ import { type Collection, type Log, collectionSchema, logSchema } from "./schema
  * goes to their account. What a guest saved moves into the account when they log in.
  */
 
-// The app used to be called Marquee; the old keys keep earlier logbooks.
+// Named after the app's earlier names, Cinemax and Marquee. Renaming the keys would lose people's data.
 const guestLog = createLocalStore<Log>("cinemax.log.v1", logSchema, NOTHING_SAVED.log, "marquee.log.v1");
 const guestAdditions = createLocalStore<Collection>(
   "cinemax.custom.v1",

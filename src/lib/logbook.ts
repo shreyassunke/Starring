@@ -63,5 +63,5 @@ export function logbookText(logged: LoggedScene[]): string {
     const comment = note?.trim() ? `\n  ${note.trim()}` : "";
     return `${actor.name} — ${scene.title} (${scene.film}, ${scene.year})${score}${comment}`;
   });
-  return `My Cinemax logbook\n\n${lines.join("\n")}\n`;
+  return `My Stardom logbook\n\n${lines.join("\n")}\n`;
 }

@@ -22,9 +22,9 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="site-header-row">
-        <Link href="/" aria-label="Cinemax" className="mr-auto flex items-center gap-2 font-display text-[23px] italic sm:text-[27px]">
+        <Link href="/" aria-label="Stardom" className="mr-auto flex items-center gap-2 font-display text-[23px] italic sm:text-[27px]">
           <LogoMark className="size-6 sm:size-7" />
-          <span className="max-[560px]:hidden">Cinemax</span>
+          <span className="max-[560px]:hidden">Stardom</span>
         </Link>
         <nav aria-label="Main" className="flex sm:gap-0.5">
           {LINKS.map(({ href, label }) => {

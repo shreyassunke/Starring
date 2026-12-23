@@ -18,7 +18,7 @@ function baseURL(): BetterAuthOptions["baseURL"] {
 
 export function createAuth(db: Db, secret: string) {
   return betterAuth({
-    appName: "Cinemax",
+    appName: "Stardom",
     baseURL: baseURL(),
     secret,
     database: { db, type: "postgres" },
