@@ -18,18 +18,26 @@ export default function AboutPage() {
           stay in your browser.</p>
         <h2 className="pt-6 text-[30px]">Credits</h2>
         <p>
-          Film lists and awards come from{" "}
+          Film lists, awards and the facts in biographies come from{" "}
           <a href="https://www.wikidata.org/" className="underline underline-offset-4">
             Wikidata
           </a>
-          , which anyone can correct. Starring adds only the scenes.
+          , which anyone can correct. Summaries are shortened from{" "}
+          <a href="https://en.wikipedia.org/" className="underline underline-offset-4">
+            Wikipedia
+          </a>{" "}
+          under{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" className="underline underline-offset-4">
+            CC BY-SA 4.0
+          </a>
+          . Each profile links to its sources. Starring adds only the scenes.
         </p>
         <a href="https://www.themoviedb.org/" className="inline-flex min-h-11 items-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- a vector file has nothing to optimize */}
           <img src="/tmdb.svg" alt="The Movie Database (TMDB)" width={110} height={14} className="h-3.5 w-auto" />
         </a>
         <p>
-          Posters and some character names come from TMDB. This product uses the TMDB API but is not endorsed or
+          Posters, some character names and some headshots come from TMDB. This product uses the TMDB API but is not endorsed or
           certified by TMDB.
         </p>
         <p>

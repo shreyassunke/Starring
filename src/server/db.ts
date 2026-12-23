@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { Photo } from "@/lib/catalogue";
+import type { Bio, Photo } from "@/lib/catalogue";
 import type { Media, Region } from "@/lib/schema";
 import { type Generated, Kysely, PGliteDialect, PostgresDialect } from "kysely";
 import pg from "pg";
@@ -46,12 +46,12 @@ export type Database = {
     slug: string;
     name: string;
     regions: Region[];
-    born: string | null;
-    died: string | null;
     tmdb_id: number | null;
     imdb_id: string | null;
     fame: number;
     photo: Photo | null;
+    /** Empty for anyone imported before there were bios. */
+    bio: Partial<Bio>;
     imported_at: Date;
   };
   films: { id: string; title: string; year: number | null; fame: number; kind: "film" | "tv"; tmdb_id: number | null };

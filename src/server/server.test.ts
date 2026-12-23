@@ -101,7 +101,7 @@ describe("saved data", () => {
     expect(await load(ann)).toEqual({ saved: NOTHING_SAVED, photos: {} });
   });
   it("keeps a logged scene of a catalogue actor in the logbook", async () => {
-    const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], photoFile: "A.jpg" };
+    const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], tmdbId: null, portraitPath: "/commons/A.jpg" };
     const own = { ...scene, id: "c9", actorId: person.slug };
     await save(ann, NOTHING_SAVED, {
       log: { c9: { seen: true, at: 1 } },

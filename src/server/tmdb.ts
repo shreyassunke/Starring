@@ -1,9 +1,9 @@
 import { z } from "zod";
-import type { FilmCredit } from "@/lib/catalogue";
+import type { Film, FilmCredit, PersonSummary } from "@/lib/catalogue";
 
 /**
- * Posters and character names from TMDB. Optional: without a key, or when TMDB fails, pages show
- * less. Nothing is stored; Next keeps each answer for 30 days, inside TMDB's six-month limit.
+ * Posters, character names, clips and missing headshots from TMDB. Optional: without a key, or when
+ * TMDB fails, pages show less. Nothing is stored; Next keeps each answer for 30 days, inside TMDB's six-month limit.
  */
 
 const MONTH = 60 * 60 * 24 * 30;
@@ -52,13 +52,33 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
   }
 }
 
+const personSchema = z.object({ profile_path: z.string().nullish() });
+
+/** The same people, with TMDB's headshot for anyone who has no photo we can credit. Never throws. */
+export async function withPortraits<T extends Pick<PersonSummary, "tmdbId" | "portraitPath">>(people: T[]): Promise<T[]> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return people;
+  return Promise.all(
+    people.map(async (person) => {
+      if (person.portraitPath || !person.tmdbId) return person;
+      try {
+        const { profile_path } = await ask(`/person/${person.tmdbId}`, personSchema, key);
+        return { ...person, portraitPath: profile_path ?? null };
+      } catch (error) {
+        console.error("A TMDB headshot is missing:", error instanceof Error ? error.message : "unknown error");
+        return person;
+      }
+    }),
+  );
+}
+
 const videosSchema = z.object({
   results: z.array(z.object({ key: z.string(), site: z.string(), type: z.string(), official: z.boolean() })),
 });
 
-/** The YouTube ids of a film's official clips. */
-export async function findOfficialClips(filmTmdbId: number, key: string): Promise<string[]> {
-  const { results } = await ask(`/movie/${filmTmdbId}/videos`, videosSchema, key, {
+/** The YouTube ids of a film's or series' official clips. */
+export async function findOfficialClips({ kind, tmdbId }: Pick<Film, "kind"> & { tmdbId: number }, key: string): Promise<string[]> {
+  const { results } = await ask(`/${kind === "tv" ? "tv" : "movie"}/${tmdbId}/videos`, videosSchema, key, {
     include_video_language: "en,hi,ta,te,ml,ko,ja,null",
   });
   return results.flatMap((v) => (v.site === "YouTube" && v.type === "Clip" && v.official ? [v.key] : []));

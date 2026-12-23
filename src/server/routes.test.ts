@@ -3,7 +3,7 @@ import { GET as searchActors } from "@/app/api/actors/route";
 import { POST as review } from "@/app/api/review/route";
 import ReviewPage from "@/app/review/page";
 import type { FilmCredit } from "@/lib/catalogue";
-import { findOfficialClips, withTmdb } from "./tmdb";
+import { findOfficialClips, withPortraits, withTmdb } from "./tmdb";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -66,6 +66,36 @@ describe("TMDB", () => {
     const clip = { key: "aaaaaaaaaaa", site: "YouTube", type: "Clip", official: true };
     const results = [clip, { ...clip, type: "Trailer" }, { ...clip, official: false }, { ...clip, site: "Vimeo" }];
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ results })));
-    expect(await findOfficialClips(5, "k")).toEqual(["aaaaaaaaaaa"]);
+    expect(await findOfficialClips({ kind: "film", tmdbId: 5 }, "k")).toEqual(["aaaaaaaaaaa"]);
+  });
+  it("looks for a series' clips among series, because films use the same numbers", async () => {
+    const fetch = vi.fn<(url: URL) => Promise<Response>>(async () => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", fetch);
+    await findOfficialClips({ kind: "tv", tmdbId: 5 }, "k");
+    expect(fetch.mock.calls[0]?.[0].pathname).toBe("/3/tv/5/videos");
+  });
+
+  describe("headshots", () => {
+    const withPhoto = { name: "A", tmdbId: 1, portraitPath: "/commons/A.jpg" };
+    const without = { name: "B", tmdbId: 2, portraitPath: null };
+    const unknown = { name: "C", tmdbId: null, portraitPath: null };
+
+    it("fills in only the ones that are missing", async () => {
+      vi.stubEnv("TMDB_API_KEY", "k");
+      const fetch = vi.fn<(url: URL) => Promise<Response>>(async () => Response.json({ profile_path: "/b.jpg" }));
+      vi.stubGlobal("fetch", fetch);
+      expect(await withPortraits([withPhoto, without, unknown])).toEqual([withPhoto, { ...without, portraitPath: "/b.jpg" }, unknown]);
+      expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(["/3/person/2"]);
+    });
+    it("leaves people as they are when TMDB is off, fails or has no picture", async () => {
+      vi.stubEnv("TMDB_API_KEY", "");
+      expect(await withPortraits([without])).toEqual([without]);
+      vi.stubEnv("TMDB_API_KEY", "k");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+      expect(await withPortraits([without])).toEqual([without]);
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ profile_path: null })));
+      expect(await withPortraits([without])).toEqual([without]);
+    });
   });
 });

@@ -5,7 +5,7 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { firstFilms, groupByDecade, scenesInFilm, toActor } from "./catalogue";
+import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withScene } from "./collection";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
@@ -25,7 +25,7 @@ describe("seed collection", () => {
 });
 
 describe("catalogue", () => {
-  const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], photoFile: "Tovino & co.jpg" };
+  const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], tmdbId: null, portraitPath: "/commons/Tovino & co.jpg" };
   const scene = { ...seed.scenes[0]!, id: "c1", actorId: person.slug };
   const nothing = { actors: [], scenes: [] };
 
@@ -52,7 +52,7 @@ describe("catalogue", () => {
     expect(portraitUrl(toActor(person))).toBe(
       "https://commons.wikimedia.org/wiki/Special:FilePath/Tovino%20%26%20co.jpg?width=500",
     );
-    expect(portraitUrl(toActor({ ...person, photoFile: null }))).toBeNull();
+    expect(portraitUrl(toActor({ ...person, portraitPath: null }))).toBeNull();
   });
   it("groups films by decade, newest first, with unreleased and undated ones apart", () => {
     const films = [["A", 1999], ["B", 2001], ["C", null], ["D", 2027], ["E", 2009]] as const;
@@ -69,6 +69,30 @@ describe("catalogue", () => {
     );
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 1973 })).toEqual([own]);
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 2005 })).toEqual([]);
+  });
+});
+
+describe("bios", () => {
+  const fact = (value: string | null) => (value ? { value, source: "https://example.org" } : null);
+  const age = (born: string | null, died: string | null, today: string) => ageOf({ ...NO_BIO, born: fact(born), died: fact(died) }, today);
+
+  it("works out an age, which stops at death", () => {
+    expect(age("1960-05-21", null, "2026-05-20")).toBe(65);
+    expect(age("1960-05-21", null, "2026-05-21")).toBe(66);
+    expect(age("1979-04-04", "2008-01-22", "2026-01-01")).toBe(28);
+  });
+  it("gives no age unless the dates are known to the day", () => {
+    expect(age(null, null, "2026-01-01")).toBeNull();
+    expect(age("1960", null, "2026-01-01")).toBeNull();
+    expect(age("1920-04-01", "1997", "2026-01-01")).toBeNull();
+  });
+  it("hides the height of someone who died before 18", () => {
+    const bio = { ...NO_BIO, height: { value: 150, source: "https://example.org" }, born: fact("1950-05-01") };
+    expect(withoutMinorsBody(bio, "2026-01-01").height).toEqual(bio.height);
+    expect(withoutMinorsBody({ ...bio, died: fact("1962-05-01") }, "2026-01-01").height).toBeNull();
+  });
+  it("writes dates as precisely as they are known", () => {
+    expect(["1960-05-21", "1960-05", "1960"].map(dateInWords)).toEqual(["21 May 1960", "May 1960", "1960"]);
   });
 });
 

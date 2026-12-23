@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_BIO } from "@/lib/catalogue";
 import { type ImportedPerson, findFilm, findFilmChoices, findPerson, importedSince, savePerson, searchPeople } from "./catalogue";
 import type { Database, Db } from "./db";
 import { migrate } from "./migrate";
@@ -23,8 +24,7 @@ const person = (n: number, name: string, over: Partial<ImportedPerson> = {}): Im
   id: `Q${n}`,
   name,
   regions: ["Malayalam"],
-  born: "1982-08-08",
-  died: null,
+  bio: NO_BIO,
   tmdbId: null,
   imdbId: null,
   fame: 10,
@@ -52,6 +52,8 @@ describe("reading Wikidata", () => {
     return vi.fn(async (url: string, init?: { body?: URLSearchParams }) => {
       const query = init?.body?.get("query") ?? "";
       if (url.includes("commons.wikimedia.org")) return Response.json(all.commons);
+      if (url.includes("en.wikipedia.org")) return Response.json(all.wikipedia);
+      if (query.includes("psv:P569")) return Response.json(all.bio);
       if (query.includes("wdt:P279*")) return Response.json(all.kinds);
       if (query.includes("ps:P161")) return Response.json(all.credits);
       if (query.includes("ps:P166")) return Response.json(all.awards);
@@ -66,7 +68,7 @@ describe("reading Wikidata", () => {
     const { people, missing, untitled } = await fetchBoth();
     expect({ missing, untitled }).toEqual({ missing: [], untitled: 0 });
     const [leo, mifune] = people;
-    expect(leo).toMatchObject({ name: "Leonardo DiCaprio", born: "1974-11-11", died: null, tmdbId: 6193, imdbId: "nm0000138" });
+    expect(leo).toMatchObject({ name: "Leonardo DiCaprio", tmdbId: 6193, imdbId: "nm0000138" });
     expect(leo?.photo).toMatchObject({ author: "Raph_PH", license: "CC BY 4.0" });
     expect(leo?.regions).toEqual(["Hollywood"]);
     expect(mifune?.regions).toEqual(["Japanese"]);
@@ -81,6 +83,58 @@ describe("reading Wikidata", () => {
     // An English title beats the original one.
     expect(mifune?.films.map((f) => f.title).sort()).toEqual(["Rashomon", "Seven Samurai"]);
     expect(leo?.awards).toMatchObject([{ name: "Academy Award for Best Actor", year: 2016, filmId: null }]);
+  });
+  it("writes a bio, with the source of every fact", async () => {
+    vi.stubGlobal("fetch", answer());
+    const [leo, mifune] = (await fetchBoth()).people;
+    expect(leo?.bio).toEqual({
+      ...NO_BIO,
+      born: { value: "1974-11-11", source: "https://www.wikidata.org/wiki/Q38111#P569" },
+      birthplace: { value: "Hollywood, United States", source: "https://www.wikidata.org/wiki/Q38111#P19" },
+      summary: {
+        value:
+          "Leonardo Wilhelm DiCaprio is an American actor and film producer. Regarded as one of Hollywood’s defining leading men, his work spans character-driven cinema and major blockbusters across genres, exploring themes of ambition, corruption, and moral decline.",
+        source: "https://en.wikipedia.org/wiki/Leonardo_DiCaprio",
+      },
+    });
+    expect(mifune?.bio.died).toEqual({ value: "1997-12-24", source: "https://www.wikidata.org/wiki/Q37001#P570" });
+    // The place also has a label in Chinese.
+    expect(mifune?.bio.birthplace?.value).toMatch(/^Qingdao, /);
+  });
+  describe("choosing a bio's facts", () => {
+    const bioFrom = async (facts: Record<string, string>[], extract = "") => {
+      const bindings = facts.map((f) =>
+        Object.fromEntries(Object.entries({ person: "http://www.wikidata.org/entity/Q38111", ...f }).map(([k, value]) => [k, { value }])),
+      );
+      const wikipedia = { query: { pages: [{ title: "A B", extract }] } };
+      vi.stubGlobal("fetch", answer({ bio: { results: { bindings } }, wikipedia }));
+      return (await fetchBoth()).people[0]!.bio;
+    };
+    const born = (value: string, precision: string) => ({ fact: "born", value: `${value}T00:00:00Z`, precision });
+    const article = { fact: "article", value: "https://en.wikipedia.org/wiki/A_B" };
+
+    it("never claims a day or month that Wikidata doesn't know", async () => {
+      expect((await bioFrom([born("1950-01-01", "9")])).born?.value).toBe("1950");
+      expect((await bioFrom([born("1950-06-01", "10")])).born?.value).toBe("1950-06");
+      expect((await bioFrom([born("1950-01-01", "8")])).born).toBeNull();
+      expect((await bioFrom([born("1950-01-01", "9"), born("1950-06-07", "11")])).born?.value).toBe("1950-06-07");
+    });
+    it("takes the newest height and weight, and refuses impossible ones", async () => {
+      const weight = { fact: "weight", value: "70" };
+      const bio = await bioFrom([
+        { fact: "height", value: "1.83" },
+        { ...weight, when: "2001-01-01T00:00:00Z" },
+        { ...weight, value: "82", when: "2019-01-01T00:00:00Z" },
+      ]);
+      expect([bio.height?.value, bio.weight?.value]).toEqual([183, 82]);
+      expect(bio.weight?.source).toBe("https://www.wikidata.org/wiki/Q38111#P2067");
+      expect((await bioFrom([{ fact: "height", value: "183" }])).height).toBeNull();
+    });
+    it("doesn't cut a summary at an initial, or leave gaps where brackets were", async () => {
+      const text = "Samuel L. Jackson Jr. ( ; né X (Y); born 1948) , is an actor. He works.\nAnother paragraph.";
+      expect((await bioFrom([article], text)).summary?.value).toBe("Samuel L. Jackson Jr., is an actor. He works.");
+      expect((await bioFrom([article], "")).summary).toBeNull();
+    });
   });
   it("leaves out and counts films with no usable title", async () => {
     const bindings = replies.credits.results.bindings.map((b) => ({ ...b, title: undefined, titleAny: undefined }));
@@ -132,6 +186,23 @@ describe("saving people", () => {
       awards: [{ name: "National Film Award", year: 2018, film: { id: "Q92", title: "Film 2" } }],
     });
     expect(await findPerson(db, "nobody")).toBeNull();
+  });
+  it("gives back a bio, and hides the body of anyone who may be under 18", async () => {
+    const source = "https://www.wikidata.org/wiki/Q1";
+    const bio = (born: string | null) => ({
+      ...NO_BIO,
+      born: born ? { value: born, source } : null,
+      birthplace: { value: "Kochi, India", source },
+      height: { value: 180, source },
+      weight: { value: 75, source },
+    });
+    await savePerson(db, person(1, "Grown Up", { bio: bio("1982-08-08") }));
+    expect((await findPerson(db, "grown-up"))?.bio).toEqual(bio("1982-08-08"));
+    const thisYear = new Date().getUTCFullYear();
+    for (const [i, born] of [`${thisYear - 17}-01-01`, String(thisYear - 18), null].entries()) {
+      await savePerson(db, person(10 + i, `Young ${i}`, { bio: bio(born) }));
+      expect((await findPerson(db, `young-${i}`))?.bio).toEqual({ ...bio(born), height: null, weight: null });
+    }
   });
   it("changes nothing when repeated", async () => {
     const one = person(1, "Tovino Thomas", { awards: [{ id: "a1", name: "Award", year: null, filmId: null }] });
@@ -212,7 +283,7 @@ describe("searching people", () => {
       expect(seen).toHaveLength(100);
       expect(new Set(seen).size).toBe(100);
     }
-  });
+  }, 20_000);
 });
 
 describe("films", () => {

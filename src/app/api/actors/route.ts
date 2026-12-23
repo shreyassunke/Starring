@@ -3,6 +3,7 @@ import { type ActorsPage, MAX_QUERY } from "@/lib/catalogue";
 import { regionSchema } from "@/lib/schema";
 import { isCursor, searchPeople } from "@/server/catalogue";
 import { getDb } from "@/server/db";
+import { withPortraits } from "@/server/tmdb";
 
 const searchSchema = z.object({
   query: z.string().max(MAX_QUERY),
@@ -20,7 +21,8 @@ export async function GET(request: Request) {
   });
   if (!search.success) return Response.json({ error: "That search isn’t valid." }, { status: 400 });
   try {
-    return Response.json((await searchPeople(await getDb(), search.data)) satisfies ActorsPage, {
+    const { people, after } = await searchPeople(await getDb(), search.data);
+    return Response.json({ people: await withPortraits(people), after } satisfies ActorsPage, {
       headers: { "Cache-Control": "public, max-age=300, s-maxage=3600" },
     });
   } catch (error) {

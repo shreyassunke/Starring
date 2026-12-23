@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { ActorProfile } from "@/components/actor-profile";
+import { Biography } from "@/components/bio";
 import { Awards, Filmography } from "@/components/filmography";
 import { Page } from "@/components/page";
 import { seed } from "@/lib/collection";
 import { findPerson } from "@/server/catalogue";
 import { getDb } from "@/server/db";
-import { withTmdb } from "@/server/tmdb";
+import { withPortraits, withTmdb } from "@/server/tmdb";
 
 /** A day. New imports reach pages that have already been made once this passes. */
 export const revalidate = 86400;
@@ -33,11 +34,16 @@ export async function generateMetadata({ params }: PageProps<"/actors/[slug]">):
 
 export default async function ActorPage({ params }: PageProps<"/actors/[slug]">) {
   const { slug } = await params;
-  const person = await loadPerson(slug);
-  const films = person && (await withTmdb(person.films, person.tmdbId));
+  const found = await loadPerson(slug);
+  const [[person = null], films] = await Promise.all([
+    withPortraits(found ? [found] : []),
+    found && withTmdb(found.films, found.tmdbId),
+  ]);
   return (
     <Page>
-      <ActorProfile slug={slug} person={person} />
+      <ActorProfile slug={slug} person={person}>
+        {person && <Biography bio={person.bio} today={new Date().toISOString().slice(0, 10)} />}
+      </ActorProfile>
       {films && <Filmography films={films} thisYear={new Date().getFullYear()} />}
       {person && <Awards awards={person.awards} />}
     </Page>

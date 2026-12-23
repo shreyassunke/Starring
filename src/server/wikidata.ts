@@ -1,12 +1,13 @@
 import { z } from "zod";
-import type { Photo } from "@/lib/catalogue";
+import type { Bio, Fact, Photo } from "@/lib/catalogue";
 import type { Region } from "@/lib/schema";
 import type { ImportedPerson } from "./catalogue";
 
-/** The only file that knows how Wikidata and Wikimedia Commons answer. */
+/** The only file that knows how Wikidata, Wikimedia Commons and Wikipedia answer. */
 
 const SPARQL = "https://query.wikidata.org/sparql";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
+const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 
 /** Languages by the codes Wikidata gives them, and the cinema each stands for. */
 const CINEMAS: Record<string, { region: Region; item: string }> = {
@@ -44,9 +45,12 @@ const commonsSchema = z.object({
   }),
 });
 
+const wikipediaSchema = z.object({
+  query: z.object({ pages: z.array(z.object({ title: z.string(), extract: z.string().optional() })) }),
+});
+
 const idOf = (url: string | undefined) => url?.match(/\/entity\/(Q\d+)$/)?.[1];
 const yearOf = (date: string | undefined) => (/^\d{4}-/.test(date ?? "") ? Number(date!.slice(0, 4)) : null);
-const dayOf = (date: string | undefined) => date?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
 const numberOf = (text: string | undefined) => (/^\d{1,9}$/.test(text ?? "") ? Number(text) : null);
 const values = (ids: string[]) => ids.map((id) => `wd:${id}`).join(" ");
 /** Many famous names and titles exist only under "mul", Wikidata's label for all languages. */
@@ -59,14 +63,32 @@ const kindsQuery = `SELECT DISTINCT ?type ?kind WHERE {
 }`;
 
 const peopleQuery = (ids: string[]) => `SELECT ?person (SAMPLE(?nameEn) AS ?name) (SAMPLE(?nameMul) AS ?nameAny)
-  (MIN(?birth) AS ?born) (MIN(?death) AS ?died) (SAMPLE(?image) AS ?photo) (SAMPLE(?tmdbId) AS ?tmdb)
+  (SAMPLE(?image) AS ?photo) (SAMPLE(?tmdbId) AS ?tmdb)
   (SAMPLE(?imdbId) AS ?imdb) (SAMPLE(?links) AS ?fame)
 WHERE {
   VALUES ?person { ${values(ids)} }
   ?person wdt:P31 wd:Q5 ; wikibase:sitelinks ?links . ${label("?person", "name")}
-  OPTIONAL { ?person wdt:P569 ?birth } OPTIONAL { ?person wdt:P570 ?death } OPTIONAL { ?person wdt:P18 ?image }
+  OPTIONAL { ?person wdt:P18 ?image }
   OPTIONAL { ?person wdt:P4985 ?tmdbId } OPTIONAL { ?person wdt:P345 ?imdbId }
 } GROUP BY ?person`;
+
+const dateFact = (property: string, fact: string) => `{
+  ?person p:${property} ?s . ?s a wikibase:BestRank ; psv:${property} ?v .
+  ?v wikibase:timeValue ?value ; wikibase:timePrecision ?precision . BIND("${fact}" AS ?fact) }`;
+/** `psn` gives metres and kilograms, whatever unit the fact was written in. */
+const sizeFact = (property: string, fact: string) => `{
+  ?person p:${property} ?s . ?s a wikibase:BestRank ; psn:${property} ?v . ?v wikibase:quantityAmount ?value .
+  BIND("${fact}" AS ?fact) OPTIONAL { ?s pq:P585 ?when } }`;
+
+/** One row per fact. Each property is spelled out because Wikidata times out when it is a variable. */
+const bioQuery = (ids: string[]) => `SELECT ?person ?fact ?value (LANG(?value) AS ?language) ?precision ?when ?country WHERE {
+  VALUES ?person { ${values(ids)} }
+  ${dateFact("P569", "born")} UNION ${dateFact("P570", "died")}
+  UNION ${sizeFact("P2048", "height")} UNION ${sizeFact("P2067", "weight")}
+  UNION { ?person wdt:P19 ?place . BIND("birthplace" AS ?fact) ?place rdfs:label ?value FILTER(LANG(?value) IN ("en", "mul"))
+    OPTIONAL { ?place wdt:P17 ?land . ?land rdfs:label ?country FILTER(LANG(?country) = "en") } }
+  UNION { ?value schema:about ?person ; schema:isPartOf <https://en.wikipedia.org/> . BIND("article" AS ?fact) }
+}`;
 
 const creditsQuery = (ids: string[]) => `SELECT ?person ?film (SAMPLE(?titleEn) AS ?title) (SAMPLE(?titleMul) AS ?titleAny)
   (MIN(?date) AS ?released) (MIN(?start) AS ?began) (GROUP_CONCAT(DISTINCT ?code; separator=" ") AS ?languages)
@@ -106,6 +128,37 @@ function plainText(html: string): string {
     .trim();
 }
 
+const SUMMARY_LENGTH = 300;
+
+/**
+ * The first sentence or two of a Wikipedia article, without what is in brackets: pronunciations,
+ * and dates that the bio gives already.
+ */
+function summaryFrom(extract: string): string | null {
+  const [opening = ""] = extract.trim().split("\n");
+  const sentences: string[] = [];
+  for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(withoutBrackets(opening))) {
+    const last = sentences.at(-1);
+    // "Samuel L." isn't a sentence.
+    if (last && /(^|\s)(\p{Lu}|Jr|Sr|Dr|Mr|Mrs|Ms|St)\.\s*$/u.test(last)) sentences[sentences.length - 1] = last + segment;
+    else sentences.push(segment);
+  }
+  const [first = "", second = ""] = sentences;
+  const both = (first + second).trim();
+  return (both.length <= SUMMARY_LENGTH ? both : first.trim()) || null;
+}
+
+function withoutBrackets(text: string): string {
+  let depth = 0;
+  const kept = [...text].filter((c) => {
+    if (c === "(") depth++;
+    const inside = depth > 0;
+    if (c === ")" && depth) depth--;
+    return !inside;
+  });
+  return kept.join("").replace(/\s+/g, " ").replace(/ ([,.;])/g, "$1");
+}
+
 /** The cinemas of the languages someone mostly works in, busiest first. */
 function regionsFrom(languages: string[][]): Region[] {
   const counts = new Map<Region, number>();
@@ -120,6 +173,45 @@ function regionsFrom(languages: string[][]): Region[] {
   const main = [...counts].filter(([, n]) => n >= 10 || n >= known / 4).sort((a, b) => b[1] - a[1]);
   return main.length ? main.map(([region]) => region) : ["Other"];
 }
+
+/** Wikidata counts 9 for a year, 10 for a month and 11 for a day. Anything vaguer is no use. */
+const DATE_LENGTH: Record<string, number> = { "9": 4, "10": 7, "11": 10 };
+const POSSIBLE = { height: [50, 260], weight: [20, 400] } as const;
+
+/** What the rows of `bioQuery` say about one person. */
+function bioFrom(id: string, rows: Row[], summary: string | null): Bio {
+  const about = (fact: string) => rows.filter((r) => r.fact === fact);
+  const fact = <T>(value: T | null | undefined, property: string): Fact<T> | null =>
+    value ? { value, source: `https://www.wikidata.org/wiki/${id}#${property}` } : null;
+  /** The most exact date, and then the earliest. */
+  const date = (name: string) =>
+    about(name)
+      .flatMap((r) => (/^\d{4}-/.test(r.value ?? "") ? r.value!.slice(0, DATE_LENGTH[r.precision ?? ""] ?? 0) || [] : []))
+      .sort((a, b) => b.length - a.length || (a < b ? -1 : 1))[0];
+  /** The newest measurement, and then the largest, so that repeating an import changes nothing. */
+  const size = (name: keyof typeof POSSIBLE, scale: number) => {
+    const [least, most] = POSSIBLE[name];
+    return about(name)
+      .map((r) => ({ when: r.when ?? "", value: Math.round(Number(r.value) * scale) }))
+      .filter(({ value }) => value >= least && value <= most)
+      .sort((a, b) => (a.when === b.when ? b.value - a.value : a.when < b.when ? 1 : -1))[0]?.value;
+  };
+  const place = about("birthplace").toSorted((a, b) => Number(b.language === "en") - Number(a.language === "en"))[0];
+  const article = about("article")[0]?.value;
+  return {
+    born: fact(date("born"), "P569"),
+    died: fact(date("died"), "P570"),
+    birthplace: fact(place && [...new Set([place.value, place.country])].filter(Boolean).join(", "), "P19"),
+    summary: summary && article ? { value: summary, source: article } : null,
+    height: fact(size("height", 100), "P2048"),
+    weight: fact(size("weight", 1), "P2067"),
+    // Wikidata has no property for these. They can be entered by hand.
+    measurements: null,
+  };
+}
+
+/** The title in a Wikipedia address. */
+const titleOf = (address: string) => decodeURIComponent(address.split("/wiki/")[1] ?? "").replaceAll("_", " ");
 
 /** Wikimedia refused or failed. `wait` is how long it asked for, in milliseconds. */
 class Unavailable extends Error {
@@ -208,6 +300,24 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
     return photos;
   }
 
+  /** Short summaries, by the address of the Wikipedia article they are from. */
+  async function loadSummaries(articles: string[]): Promise<Map<string, string | null>> {
+    if (!articles.length) return new Map();
+    const params = new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      prop: "extracts",
+      exintro: "1",
+      explaintext: "1",
+      exlimit: "20",
+      titles: articles.map(titleOf).join("|"),
+    });
+    const { query } = wikipediaSchema.parse(await request(`${WIKIPEDIA}?${params}`));
+    const extracts = new Map(query.pages.map((page) => [page.title, page.extract ?? ""]));
+    return new Map(articles.map((article) => [article, summaryFrom(extracts.get(titleOf(article)) ?? "")]));
+  }
+
   return {
     /** Everything about these people, in the order asked for. Keep to 5 or so, or Wikidata gives up. */
     async fetchPeople(ids: string[]): Promise<{ people: ImportedPerson[]; missing: string[]; untitled: number }> {
@@ -221,6 +331,8 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
       const details = await ask(peopleQuery(ids));
       const credits = await ask(creditsQuery(ids));
       const awards = await ask(awardsQuery(ids));
+      const facts = await ask(bioQuery(ids));
+      const summaries = await loadSummaries(facts.flatMap((f) => (f.fact === "article" && f.value ? [f.value] : [])));
       const fileOf = (row: Row) => {
         const name = row.photo?.split("/Special:FilePath/")[1];
         return name && decodeURIComponent(name).replaceAll("_", " ");
@@ -259,17 +371,18 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
           ];
         });
         const filmIds = new Set(films.map((f) => f.id));
+        const own = facts.filter((f) => idOf(f.person) === id);
+        const article = own.find((f) => f.fact === "article")?.value;
         return [
           {
             id,
             name,
             regions: regionsFrom(languages),
-            born: dayOf(row.born),
-            died: dayOf(row.died),
             tmdbId: numberOf(row.tmdb),
             imdbId: row.imdb ?? null,
             fame: numberOf(row.fame) ?? 0,
             photo: photos.get(fileOf(row) ?? "") ?? null,
+            bio: bioFrom(id, own, summaries.get(article ?? "") ?? null),
             films,
             awards: awards.flatMap((a) => {
               const awardId = a.won?.split("/statement/")[1];

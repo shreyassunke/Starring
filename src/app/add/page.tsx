@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { AddForms } from "@/components/add-forms";
 import { Page } from "@/components/page";
 import { WhereSaved } from "@/components/save-status";
-import { summaryOf, toActor } from "@/lib/catalogue";
+import { toActor } from "@/lib/catalogue";
 import { seed } from "@/lib/collection";
 import type { Actor } from "@/lib/schema";
 import { findPerson } from "@/server/catalogue";
 import { getDb } from "@/server/db";
+import { withPortraits } from "@/server/tmdb";
 
 export const metadata: Metadata = { title: "Add" };
 
@@ -14,8 +15,9 @@ export const metadata: Metadata = { title: "Add" };
 async function loadActor(slug: string): Promise<Actor | undefined> {
   if (slug.endsWith("-x") || seed.actors.some((a) => a.id === slug)) return undefined;
   try {
-    const person = await findPerson(await getDb(), slug);
-    return person ? toActor(summaryOf(person)) : undefined;
+    const found = await findPerson(await getDb(), slug);
+    const [person] = await withPortraits(found ? [found] : []);
+    return person && toActor(person);
   } catch (error) {
     console.error(`Loading ${slug} for the Add page failed:`, error);
   }

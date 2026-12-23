@@ -600,5 +600,237 @@
     }
    ]
   }
+ },
+ "bio": {
+  "head": {
+   "vars": [
+    "person",
+    "fact",
+    "value",
+    "language",
+    "precision",
+    "when",
+    "country"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "value": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1920-04-01T00:00:00Z"
+     },
+     "precision": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "11"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "born"
+     },
+     "language": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "value": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1974-11-11T00:00:00Z"
+     },
+     "precision": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "11"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "born"
+     },
+     "language": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "value": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1997-12-24T00:00:00Z"
+     },
+     "precision": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "11"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "died"
+     },
+     "language": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "value": {
+      "type": "uri",
+      "value": "https://en.wikipedia.org/wiki/Toshiro_Mifune"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "article"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "value": {
+      "type": "uri",
+      "value": "https://en.wikipedia.org/wiki/Leonardo_DiCaprio"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "article"
+     }
+    },
+    {
+     "country": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "United States"
+     },
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "value": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Hollywood"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "birthplace"
+     },
+     "language": {
+      "type": "literal",
+      "value": "mul"
+     }
+    },
+    {
+     "country": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "United States"
+     },
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "value": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Hollywood"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "birthplace"
+     },
+     "language": {
+      "type": "literal",
+      "value": "en"
+     }
+    },
+    {
+     "country": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "China"
+     },
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "value": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Qingdao"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "birthplace"
+     },
+     "language": {
+      "type": "literal",
+      "value": "en"
+     }
+    },
+    {
+     "country": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "China"
+     },
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "value": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "青岛"
+     },
+     "fact": {
+      "type": "literal",
+      "value": "birthplace"
+     },
+     "language": {
+      "type": "literal",
+      "value": "mul"
+     }
+    }
+   ]
+  }
+ },
+ "wikipedia": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 52711,
+     "ns": 0,
+     "title": "Leonardo DiCaprio",
+     "extract": "Leonardo Wilhelm DiCaprio ( ; Italian: [diˈkaːprjo]; born November 11, 1974) is an American actor and film producer. Regarded as one of Hollywood’s defining leading men, his work spans character-driven cinema and major blockbusters across genres, exploring themes of ambition, corruption, and moral decline. He is the recipient of numerous accolades, including an Academy Award, an Actor Award, a BAFTA Award, an Emmy Award, a Silver Bear and three Golden Globes. With his starring films grossing $7 billion worldwide, he has placed eight times in annual rankings of the world's highest-paid actors. \nBorn in Los Angeles, DiCaprio began his career in the late 1980s by appearing in television commercials. He had a starri"
+    },
+    {
+     "pageid": 139098,
+     "ns": 0,
+     "title": "Toshiro Mifune",
+     "extract": "Toshiro Mifune (三船 敏郎, Mifune Toshirō; 1 April 1920 – 24 December 1997) was a Japanese actor and producer. The recipient of numerous awards and accolades over a lengthy career, he is widely recognised as one of the greatest actors in the history of cinema. Noted for his commanding screen presence in the Japanese film industry, he typically played stoic or heroic characters.\nAlthough he amassed more than 180 screen credits, Mifune is best known for his 16 collaborations with director Akira Kur"
+    }
+   ]
+  }
  }
 }

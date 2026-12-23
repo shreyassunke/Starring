@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { type Person, summaryOf, toActor } from "@/lib/catalogue";
+import { type Person, toActor } from "@/lib/catalogue";
 import { type Actor, actorSchema, FORMATS, type Scene, sceneSchema } from "@/lib/schema";
 import { type Candidate, candidateSchema } from "./clip-finder";
 
@@ -149,7 +149,7 @@ export function approveClip(files: SharedFiles, candidate: Candidate, lead: Pers
   const next = { ...files };
   if (!files.actors.some((a) => a.id === lead.slug)) {
     if (!approval.tagline) throw new CannotApprove(`Write a tagline for ${lead.name}, who is new to the collection.`);
-    next.actors = [...files.actors, { ...toActor(summaryOf(lead)), tagline: approval.tagline }];
+    next.actors = [...files.actors, { ...toActor(lead), tagline: approval.tagline }];
     next["seed-people"] = { ...files["seed-people"], [lead.slug]: lead.id };
     if (lead.photo) {
       const { author, license, licenseUrl, source } = lead.photo;

@@ -8,17 +8,84 @@ import { type Actor, type Region, type Scene, regionSchema } from "./schema";
 /** A picture on Wikimedia Commons. Its licence requires the credit to be shown with it. */
 export type Photo = { file: string; author: string; license: string; licenseUrl: string | null; source: string };
 
+/** Something we say about a person, and the page it came from. */
+const factSchema = <T extends z.ZodType>(value: T) => z.object({ value, source: z.url({ protocol: /^https$/ }) });
+export type Fact<T> = { value: T; source: string };
+
+export type Bio = {
+  /** "1960-05-21", or "1960-05" or "1960" when that is all anyone knows. */
+  born: Fact<string> | null;
+  died: Fact<string> | null;
+  birthplace: Fact<string> | null;
+  /** Shortened from Wikipedia, whose licence requires that to be said. */
+  summary: Fact<string> | null;
+  /** In centimetres. */
+  height: Fact<number> | null;
+  /** In kilograms. */
+  weight: Fact<number> | null;
+  measurements: Fact<string> | null;
+};
+export const NO_BIO: Bio = {
+  born: null,
+  died: null,
+  birthplace: null,
+  summary: null,
+  height: null,
+  weight: null,
+  measurements: null,
+};
+
+/** `data/bio-facts.json`: facts entered by hand, by the actor's slug. They win over imported ones. */
+export const handFactsSchema = z.record(
+  z.string(),
+  z
+    .strictObject({
+      height: factSchema(z.number().min(50).max(260)),
+      weight: factSchema(z.number().min(20).max(400)),
+      measurements: factSchema(z.string().min(1).max(80)),
+    })
+    .partial(),
+);
+
+/** Whole years between two dates written like "1960-05-21". */
+const yearsBetween = (from: string, to: string) =>
+  Number(to.slice(0, 4)) - Number(from.slice(0, 4)) - (to.slice(5) < from.slice(5) ? 1 : 0);
+const isExact = (date: string) => date.length === 10;
+
+/** Their age today, or when they died. Null unless the dates are known to the day. */
+export function ageOf({ born, died }: Bio, today: string): number | null {
+  const until = died?.value ?? today;
+  return born && isExact(born.value) && isExact(until) ? yearsBetween(born.value, until) : null;
+}
+
+/** Hides height, weight and measurements unless the person certainly reached 18. */
+export function withoutMinorsBody(bio: Bio, today: string): Bio {
+  const born = bio.born?.value ?? "";
+  // The latest day a partly known date could mean.
+  const latest = born.length === 7 ? `${born}-31` : born.padEnd(10, "-12-31");
+  return born && yearsBetween(latest, bio.died?.value ?? today) >= 18 ? bio : { ...bio, height: null, weight: null, measurements: null };
+}
+
+/** "21 May 1960", or as much of it as is known. */
+export function dateInWords(date: string): string {
+  const [year, month, day] = date.split("-");
+  const monthName =
+    month && new Date(`${year}-${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  return [day && Number(day), monthName, year].filter(Boolean).join(" ");
+}
+
 export type Film = { id: string; title: string; year: number | null; kind: "film" | "tv"; tmdbId: number | null };
 /** `posterPath` is from TMDB, and null when TMDB is off or doesn't know the film. */
 export type FilmCredit = Film & { role: string | null; posterPath: string | null };
 export type Award = { id: string; name: string; year: number | null; film: { id: string; title: string } | null };
 
-/** Someone in the catalogue, as lists show them. */
-export type PersonSummary = { slug: string; name: string; regions: Region[]; photoFile: string | null };
-export type Person = Omit<PersonSummary, "photoFile"> & {
+/** Someone in the catalogue, as lists show them. `portraitPath` is like an actor's in the collection. */
+export type PersonSummary = { slug: string; name: string; regions: Region[]; tmdbId: number | null; portraitPath: string | null };
+export type Person = PersonSummary & {
   id: string;
-  tmdbId: number | null;
+  /** The Wikimedia Commons photo, which needs its credit. */
   photo: Photo | null;
+  bio: Bio;
   films: FilmCredit[];
   awards: Award[];
 };
@@ -26,7 +93,13 @@ export type Person = Omit<PersonSummary, "photoFile"> & {
 /** The body of `GET /api/actors`. `after` asks for the next page, and is null on the last. */
 export const actorsPageSchema = z.object({
   people: z.array(
-    z.object({ slug: z.string(), name: z.string(), regions: z.array(regionSchema), photoFile: z.string().nullable() }),
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      regions: z.array(regionSchema),
+      tmdbId: z.number().nullable(),
+      portraitPath: z.string().startsWith("/").nullable(),
+    }),
   ),
   after: z.string().nullable(),
 });
@@ -39,24 +112,9 @@ export type FilmChoices = z.infer<typeof filmChoicesSchema>;
 export const MAX_QUERY = 100;
 
 /** A catalogue person as an actor someone can add scenes to. The slug stays, so links and scenes agree. */
-export function toActor({ slug, name, regions, photoFile }: PersonSummary): Actor {
-  return {
-    id: slug,
-    name,
-    regions,
-    hue: hueFor(name),
-    tagline: "",
-    tmdbId: null,
-    portraitPath: photoFile && `/commons/${photoFile}`,
-  };
+export function toActor({ slug, name, regions, portraitPath }: PersonSummary): Actor {
+  return { id: slug, name, regions, hue: hueFor(name), tagline: "", tmdbId: null, portraitPath };
 }
-
-export const summaryOf = ({ slug, name, regions, photo }: Person): PersonSummary => ({
-  slug,
-  name,
-  regions,
-  photoFile: photo?.file ?? null,
-});
 
 const filmOfScene = new Map<string, string>(Object.entries(sceneFilms));
 const plain = (title: string) => title.normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();

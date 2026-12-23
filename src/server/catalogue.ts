@@ -1,7 +1,20 @@
 import { type SelectQueryBuilder, sql } from "kysely";
-import type { ActorsPage, Award, Film, FilmChoices, Person, PersonSummary, Photo } from "@/lib/catalogue";
+import {
+  type ActorsPage,
+  type Award,
+  type Bio,
+  type Film,
+  type FilmChoices,
+  NO_BIO,
+  type Person,
+  type PersonSummary,
+  type Photo,
+  handFactsSchema,
+  withoutMinorsBody,
+} from "@/lib/catalogue";
 import { slugBase } from "@/lib/collection";
 import type { Region } from "@/lib/schema";
+import handFactsJson from "../../data/bio-facts.json";
 import seedPeople from "../../data/seed-people.json";
 import type { Database, Db } from "./db";
 
@@ -11,16 +24,17 @@ export type ImportedPerson = {
   id: string;
   name: string;
   regions: Region[];
-  born: string | null;
-  died: string | null;
   tmdbId: number | null;
   imdbId: string | null;
   fame: number;
   photo: Photo | null;
+  bio: Bio;
   films: (Film & { fame: number; role: string | null })[];
   /** `filmId` must be one of `films`. */
   awards: { id: string; name: string; year: number | null; filmId: string | null }[];
 };
+
+const handFacts = handFactsSchema.parse(handFactsJson);
 
 /** Actors in the seed keep the address they have always had. */
 const seedSlugs = new Map<string, string>(Object.entries(seedPeople).map(([slug, id]) => [id, slug]));
@@ -59,12 +73,11 @@ export async function savePerson(db: Db, person: ImportedPerson): Promise<{ save
     const facts = {
       name: person.name,
       regions: person.regions,
-      born: person.born,
-      died: person.died,
       tmdb_id: person.tmdbId,
       imdb_id: person.imdbId,
       fame: person.fame,
       photo: person.photo,
+      bio: person.bio,
       imported_at: new Date(),
     };
     const slug = existing?.slug ?? (await newSlug(tx, person));
@@ -121,7 +134,7 @@ const filmColumns = ["films.id", "films.title", "films.year", "films.kind", "fil
 export async function findPerson(db: Db, slug: string): Promise<Person | null> {
   const person = await db
     .selectFrom("people")
-    .select(["id", "slug", "name", "regions", "tmdb_id as tmdbId", "photo"])
+    .select(["id", "slug", "name", "regions", "tmdb_id as tmdbId", "photo", "bio"])
     .where("slug", "=", slug)
     .executeTakeFirst();
   if (!person) return null;
@@ -144,6 +157,8 @@ export async function findPerson(db: Db, slug: string): Promise<Person | null> {
   const titles = new Map(films.map((f) => [f.id, f.title]));
   return {
     ...person,
+    portraitPath: person.photo && `/commons/${person.photo.file}`,
+    bio: withoutMinorsBody({ ...NO_BIO, ...person.bio, ...handFacts[slug] }, new Date().toISOString().slice(0, 10)),
     films: films.map((f) => ({ ...f, posterPath: null })),
     awards: awards.map(({ film_id, ...award }): Award => {
       const title = film_id && titles.get(film_id);
@@ -197,7 +212,8 @@ const summaryColumns = [
   "people.slug",
   "people.name",
   "people.regions",
-  sql<string | null>`people.photo->>'file'`.as("photoFile"),
+  "people.tmdb_id as tmdbId",
+  sql<string | null>`'/commons/' || (people.photo->>'file')`.as("portraitPath"),
 ] as const;
 
 const PAGE_SIZE = 48;
@@ -252,7 +268,7 @@ export async function searchPeople(
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   return {
-    people: page.map(({ slug, name, regions, photoFile }) => ({ slug, name, regions, photoFile })),
+    people: page.map(({ slug, name, regions, tmdbId, portraitPath }) => ({ slug, name, regions, tmdbId, portraitPath })),
     after: rows.length > PAGE_SIZE && last ? `${last.rank}.${last.fame}.${last.id}` : null,
   };
 }

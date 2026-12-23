@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Person } from "@/lib/catalogue";
+import { NO_BIO, type Person } from "@/lib/catalogue";
 import { actorSchema, sceneSchema } from "@/lib/schema";
 import { type Candidate, type Video, clipProblems, matchUploads, rankCandidates } from "./clip-finder";
 import { type Approval, type SharedFiles, approveClip, loadShared } from "./review";
@@ -100,7 +100,9 @@ describe("approving a clip", () => {
     name: "Mohanlal",
     regions: ["Malayalam"],
     tmdbId: null,
+    portraitPath: "/commons/A.jpg",
     photo: { file: "A.jpg", author: "Someone", license: "CC0", licenseUrl: null, source: "https://commons.wikimedia.org/wiki/File:A.jpg" },
+    bio: NO_BIO,
     films: [],
     awards: [],
   };

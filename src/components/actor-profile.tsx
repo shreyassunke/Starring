@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { type Person, type Photo, summaryOf, toActor } from "@/lib/catalogue";
+import { type Person, type Photo, toActor } from "@/lib/catalogue";
 import { plural, scenesOf, seed } from "@/lib/collection";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
@@ -16,15 +16,23 @@ import { SceneEditor } from "./scene-editor";
 
 const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
 
-/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. */
-export function ActorProfile({ slug, person }: { slug: string; person: Person | "unavailable" | null }) {
+/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. `children` go above the scenes. */
+export function ActorProfile({
+  slug,
+  person,
+  children,
+}: {
+  slug: string;
+  person: Person | "unavailable" | null;
+  children?: React.ReactNode;
+}) {
   const router = useRouter();
   const hydrated = useHydrated();
   const { collection, additions, removeActor } = useCollection();
   const [editing, setEditing] = useState(false);
   const inCollection = collection.actors.find((a) => a.id === slug);
   const known = person === "unavailable" || inSeed(slug) ? null : person;
-  const fromCatalogue = known && toActor(summaryOf(known));
+  const fromCatalogue = known && toActor(known);
   // The catalogue's photo may have changed since a viewer saved this actor, and the credit must match it.
   const actor = fromCatalogue ? { ...fromCatalogue, ...inCollection, portraitPath: fromCatalogue.portraitPath } : inCollection;
 
@@ -90,6 +98,7 @@ export function ActorProfile({ slug, person }: { slug: string; person: Person | 
           }}
         />
       )}
+      {children}
       {/* A catalogue actor nobody has added scenes to: the button above says what to do. */}
       {(scenes.length > 0 || !known) && <SceneGrid actor={actor} scenes={scenes} />}
     </>

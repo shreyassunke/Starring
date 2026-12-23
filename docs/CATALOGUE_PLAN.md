@@ -212,6 +212,13 @@ An actor who is new to the collection gets their name, cinemas and credited phot
 - `/films/[id]`: the film, its people in our catalogue, and its scenes in the collection. It can only list actors we have imported, so it must say so.
 - An `awards` table, and a filmography picker on the Add page so people don't type film names.
 
+### Biographies (built after step 5)
+
+- `db/migrations/007-bio.sql` adds `people.bio`, one document that is read and written whole. Every fact in it carries its source. It replaces the `born` and `died` columns, which couldn't say that only a year is known.
+- Coverage among the 60 best-known actors of a cinema: birth date, birthplace and a Wikipedia article for nearly all; height for 4 (Malayalam) to 25 (Hindi); weight for 0 to 11. Wikidata has no body measurements. Sites that list them rarely say where they come from, and their terms don't allow copying, so they aren't scraped. `data/bio-facts.json` holds facts entered by hand.
+- Wikipedia's text is CC BY-SA 4.0, so each summary links to its article and says it was shortened.
+- `scenes:find` also looks for clips of series.
+
 ### Step 6: Automatic updates
 
 A weekly job that refreshes the oldest entries first. Leave it until the import has run cleanly by hand a few times.
@@ -254,7 +261,8 @@ Database tests use the in-app Postgres, as `server.test.ts` does now. No test ca
 - No web address can start an import, so nobody can use the site to flood Wikidata.
 - Search text is limited to 100 characters and always passed as a parameter.
 - Clip lookup stays limited to built-in scenes, so a bigger catalogue can't use up the YouTube quota.
-- Only professional facts are imported about people: name, dates, films, awards. Nothing about health, religion, family or relationships.
+- Imported facts about people are their name, dates, place of birth, a short Wikipedia summary, films, awards, and height and weight when Wikidata has them. Nothing is imported about health, religion, family or relationships.
+- Height, weight and measurements are hidden for anyone who may be under 18.
 
 ## Not in scope
 
