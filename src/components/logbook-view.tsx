@@ -111,7 +111,7 @@ function ExportButtons({ logged }: { logged: LoggedScene[] }) {
     const url = URL.createObjectURL(new Blob([logbookText(logged)], { type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "marquee-logbook.txt";
+    link.download = "cinemax-logbook.txt";
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -11,15 +11,21 @@ export type LocalStore<T> = {
  * A value kept in localStorage, readable with useSyncExternalStore.
  * Data that fails validation is copied to `<key>.bak` before anything can overwrite it.
  * If storage is blocked, changes still last until the page is closed.
+ * `oldKey` is read when `key` is empty, so data saved under a former name carries over.
  */
-export function createLocalStore<T>(key: string, schema: z.ZodType<T>, empty: T): LocalStore<T> {
+export function createLocalStore<T>(
+  key: string,
+  schema: z.ZodType<T>,
+  empty: T,
+  oldKey?: string,
+): LocalStore<T> {
   const listeners = new Set<() => void>();
   let cache: { value: T } | null = null;
 
   function read(): T {
     let raw: string | null = null;
     try {
-      raw = localStorage.getItem(key);
+      raw = localStorage.getItem(key) ?? (oldKey ? localStorage.getItem(oldKey) : null);
       if (raw === null) return empty;
       return schema.parse(JSON.parse(raw));
     } catch {

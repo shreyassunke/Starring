@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getClip } from "../app/api/clips/[sceneId]/route";
+import { type Candidate, pickClip } from "./clip-search";
 import { buildFeed, createActor, initials, searchActors, seed } from "./collection";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { type Log, logSchema } from "./schema";
-import { parseYouTubeUrl, watchUrl } from "./youtube";
+import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
   it("has 20 actors, 45 scenes, unique ids and no orphan scenes", () => {
@@ -19,6 +21,12 @@ describe("feed", () => {
     const feed = buildFeed(seed, {});
     expect(new Set(feed).size).toBe(45);
     expect(buildFeed(seed, {})).toEqual(feed);
+  });
+  it("puts scenes that have a clip first", () => {
+    const feed = buildFeed(seed, {});
+    const firstWithout = feed.findIndex((s) => !s.youtubeId);
+    expect(firstWithout).toBeGreaterThan(0);
+    expect(feed.slice(firstWithout).filter((s) => s.youtubeId)).toEqual([]);
   });
   it("orders an actor's feed by year", () => {
     expect(buildFeed(seed, { actorId: "meryl-streep" }).map((s) => s.year)).toEqual([1982, 2006, 2008]);
@@ -111,10 +119,85 @@ describe("YouTube links", () => {
     "https://youtu.be/short",
     "javascript:alert(1)",
   ])("rejects %j", (url) => expect(parseYouTubeUrl(url)).toBeNull());
-  it("falls back to a search when no clip is chosen", () => {
-    const scene = seed.scenes[3]!;
-    expect(watchUrl({ ...scene, youtubeId: null })).toContain("results?search_query=Training%20Day%202001%20King");
-    expect(watchUrl({ ...scene, youtubeId: id, startSeconds: 5 })).toBe(`https://www.youtube.com/watch?v=${id}&t=5s`);
+});
+
+describe("clip lookup", () => {
+  const zanjeer = { film: "Zanjeer", title: "The police station", youtubeId: null };
+  const candidate = (over: Partial<Candidate>): Candidate => ({
+    youtubeId: "aaaaaaaaaaa",
+    title: "Zanjeer | Police Station Scene",
+    handle: "@Shemaroo",
+    ...over,
+  });
+
+  it("picks the trusted clip that matches the scene best", () => {
+    const partial = candidate({ youtubeId: "bbbbbbbbbbb", title: "Zanjeer - station" });
+    expect(pickClip(zanjeer, [partial, candidate({})])).toEqual({
+      youtubeId: "aaaaaaaaaaa",
+      startSeconds: null,
+    });
+  });
+  it.each([
+    ["an unknown channel", { handle: "@shemaroo-fan" }],
+    ["a channel without a handle", { handle: "" }],
+    ["another film", { title: "Deewaar | Police Station Scene" }],
+    ["another scene", { title: "Zanjeer | Wedding Song" }],
+    ["a trailer", { title: "Zanjeer Police Station Trailer" }],
+  ])("rejects %s", (_, over) => expect(pickClip(zanjeer, [candidate(over)])).toBeNull());
+  it("skips the clip that already failed", () => {
+    expect(pickClip({ ...zanjeer, youtubeId: "aaaaaaaaaaa" }, [candidate({})])).toBeNull();
+  });
+  it("copes with entities, accents and transliteration", () => {
+    const match = (film: string, title: string, clipTitle: string) =>
+      pickClip({ film, title, youtubeId: null }, [candidate({ title: clipTitle })]);
+    expect(match("Sophie's Choice", "The choice she made", "Sophie&#39;s Choice - She Made It")).not.toBeNull();
+    expect(match("Tár", "The Juilliard class", "TAR | Juilliard")).not.toBeNull();
+    expect(match("Baashha", '"Naan oru thadava sonna…"', "Baasha Naan Oru Thadava")).not.toBeNull();
+  });
+});
+
+describe("GET /api/clips/[sceneId]", () => {
+  const get = (sceneId: string) =>
+    getClip(new Request("http://x"), { params: Promise.resolve({ sceneId }) });
+  const answer = (search: unknown, channels: unknown) =>
+    vi.fn(async (url: string) => Response.json(url.includes("/search?") ? search : channels));
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("rejects unknown scenes without searching", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "k");
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    expect((await get("nope")).status).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("has no clip when no key is set", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "");
+    expect(await (await get("s22")).json()).toEqual({ clip: null });
+  });
+  it("returns an official clip and keeps the key out of the URL", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "secret-key");
+    const fetch = answer(
+      { items: [{ id: { videoId: "aaaaaaaaaaa" }, snippet: { title: "Zanjeer Police Station", channelId: "C1" } }] },
+      { items: [{ id: "C1", snippet: { customUrl: "@shemaroo" } }] },
+    );
+    vi.stubGlobal("fetch", fetch);
+    expect(await (await get("s22")).json()).toEqual({
+      clip: { youtubeId: "aaaaaaaaaaa", startSeconds: null },
+    });
+    expect(fetch.mock.calls.map(([url]) => url).join()).not.toContain("secret-key");
+  });
+  it("answers 502, uncached, when YouTube refuses", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "k");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 403 })));
+    const res = await get("s22");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("cache-control")).toBeNull();
   });
 });
 
@@ -132,6 +215,14 @@ describe("local store", () => {
   it("persists across reloads", () => {
     open().update((l) => toggleSeen(l, "s0", 1));
     expect(open().get()).toEqual({ s0: { seen: true, at: 1 } });
+  });
+  it("carries data over from an old key", () => {
+    data.set("old", '{"s0":{"seen":true,"at":1}}');
+    const renamed = () => createLocalStore<Log>("k", logSchema, {}, "old");
+    renamed().update((l) => toggleSeen(l, "s1", 2));
+    expect(Object.keys(renamed().get())).toEqual(["s0", "s1"]);
+    renamed().update(() => ({}));
+    expect(renamed().get()).toEqual({});
   });
   it("backs up unreadable data instead of losing it", () => {
     data.set("k", '{"s0":{"seen":"maybe"}}');

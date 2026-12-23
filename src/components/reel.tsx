@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { initials } from "@/lib/collection";
-import { useLogbook } from "@/lib/hooks";
+import { useClip, useLogbook } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
-import { watchUrl } from "@/lib/youtube";
 import { Icon } from "./icons";
 import { ReelPlayer } from "./reel-player";
 
@@ -21,8 +19,7 @@ type Props = {
 };
 
 export function Reel({ scene, actor, position, active, near, muted, onToggleMuted }: Props) {
-  const [unavailable, setUnavailable] = useState(false);
-  const clip = unavailable ? null : scene.youtubeId;
+  const { clip, searching, reportUnavailable } = useClip(scene, near);
 
   return (
     <section
@@ -42,11 +39,12 @@ export function Reel({ scene, actor, position, active, near, muted, onToggleMute
             <div className="absolute inset-x-0 top-24">
               {near ? (
                 <ReelPlayer
-                  youtubeId={clip}
-                  startSeconds={scene.startSeconds}
+                  key={clip.youtubeId}
+                  youtubeId={clip.youtubeId}
+                  startSeconds={clip.startSeconds}
                   active={active}
                   muted={muted}
-                  onUnavailable={() => setUnavailable(true)}
+                  onUnavailable={() => reportUnavailable(clip.youtubeId)}
                 />
               ) : (
                 <div className="aspect-video w-full bg-black" />
@@ -69,17 +67,9 @@ export function Reel({ scene, actor, position, active, near, muted, onToggleMute
               >
                 {scene.year}
               </div>
-              <a
-                href={watchUrl(scene)}
-                target="_blank"
-                rel="noopener"
-                aria-label={`Watch ${scene.title} on YouTube`}
-                className="absolute top-[42%] left-1/2 grid size-[76px] -translate-1/2 place-items-center rounded-full border border-white/55 transition duration-300 hover:scale-105 hover:bg-white/8"
-              >
-                <svg viewBox="0 0 18 22" width="18" height="22" className="ml-1.5" aria-hidden="true">
-                  <path d="M0 0l18 11L0 22z" fill="#fff" />
-                </svg>
-              </a>
+              <p role="status" className="absolute inset-x-[22px] top-[42%] text-[15px] text-white/75">
+                {searching ? "Looking for a clip…" : "There’s no official clip of this scene yet."}
+              </p>
             </>
           )}
 
@@ -141,18 +131,6 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
           {entry.rating ? `${entry.rating} / 5` : "Rate"}
         </button>
       )}
-      <a
-        href={watchUrl(scene)}
-        target="_blank"
-        rel="noopener"
-        aria-label={`Watch ${scene.title} on YouTube`}
-        className="rail-item"
-      >
-        <span className="rail-icon">
-          <Icon name="external" />
-        </span>
-        Watch
-      </a>
     </div>
   );
 }

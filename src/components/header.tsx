@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoMark } from "./logo";
 
 const LINKS = [
   { href: "/", label: "Reels" },
@@ -15,8 +16,9 @@ export function Header() {
   return (
     <header className="sticky top-0 z-10 h-(--header) border-b border-line bg-bg">
       <div className="mx-auto flex h-full max-w-[1240px] items-center gap-3 px-5">
-        <Link href="/" className="mr-auto font-display text-[24px] italic sm:text-[27px]">
-          Marquee
+        <Link href="/" className="mr-auto flex items-center gap-2 font-display text-[23px] italic sm:text-[27px]">
+          <LogoMark className="size-6 sm:size-7" />
+          Cinemax
         </Link>
         <nav aria-label="Main" className="flex sm:gap-0.5">
           {LINKS.map(({ href, label }) => {

@@ -1,4 +1,4 @@
-# Marquee
+# Cinemax
 
 A minimal, luxury-styled web app for great screen performances. Users swipe through a vertical **reels feed** of actors' defining scenes, open **actor profiles**, and keep a personal **logbook** (seen / rating / notes). It starts with Hollywood and expands into world cinema: Hindi, Tamil, Telugu, Malayalam, Korean, Japanese and more.
 
@@ -7,7 +7,8 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ## Status
 
 - **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
-- **Not filled in yet:** every seed `youtubeId`, `tmdbId` and `portraitPath` is `null`. Until a scene has a clip, its play button opens a YouTube search.
+- **Clips:** 26 of 45 seed scenes have a `youtubeId`. For the rest, `/api/clips/[sceneId]` searches trusted YouTube channels when `YOUTUBE_API_KEY` is set; otherwise the reel says there is no clip yet. The app never links out to YouTube.
+- **Not filled in yet:** every seed `tmdbId` and `portraitPath` is `null`.
 - **Not started:** Phases 3 and 4.
 - `prototype/index.html` is a working single-file HTML/JS MVP and the **source of truth for UX and visual design**. Open it in a browser to see the intended behaviour.
 - `data/actors.json` and `data/scenes.json` are the seed collection (20 actors, 45 scenes).
@@ -15,8 +16,9 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ## Layout
 
 - `src/app/`: routes. `globals.css` holds the design tokens and the reel stage styles.
-- `src/components/`: UI. `reels-feed.tsx` owns scrolling, keys and which reel is active; `reel-player.tsx` wraps the YouTube IFrame API.
+- `src/components/`: UI. `reels-feed.tsx` owns scrolling, keys and which reel is active; `reel-player.tsx` wraps the YouTube IFrame API; `logo.tsx` holds the logo (the same shapes are in `src/app/icon.svg`).
 - `src/lib/schema.ts`: zod schemas for all data. `collection.ts`, `logbook.ts` and `youtube.ts` are pure functions, tested in `lib.test.ts`.
+- `src/lib/clip-search.ts`: the channel allowlist and clip matching behind `src/app/api/clips/[sceneId]/route.ts`. Server only.
 - `src/lib/hooks.ts`: `useLogbook` and `useCollection`, the only code that touches saved data. Swap their stores for Supabase in Phase 3.
 - `scripts/enrich-tmdb.ts`: fills in portraits.
 
@@ -25,12 +27,13 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - `npm run dev`, `npm run build`
 - `npm test`, `npm run typecheck`, `npm run lint`: run all three before calling work done
 - `npm run enrich:tmdb`: needs `TMDB_API_KEY` in `.env.local`
+- `YOUTUBE_API_KEY` in `.env.local` (optional) turns on the clip lookup
 
 ## Product spec
 
 ### Views
 1. **Reels (home, `/`)**: a vertical, snap-scrolling feed of scenes, one per screen.
-   - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate, Watch.
+   - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate.
    - Laptop: a centered 9:16 stage at full viewport height. The action rail sits *outside* the stage on its right. Show ↑/↓ buttons and support the ArrowUp/ArrowDown and j/k keys.
    - Filter by cinema/region. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
    - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible and pauses when scrolled away.
@@ -79,7 +82,7 @@ logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rat
 
 **Phase 2: Real media**
 - A script (`scripts/enrich-tmdb.ts`) that looks up each actor's `tmdbId` and `portrait_path`.
-- Add `youtubeId` (+ optional start time) per scene, chosen by hand from official channels. Build a `<ReelPlayer>` with IntersectionObserver autoplay/pause, a mute toggle and a fallback "Watch on YouTube" link.
+- Add `youtubeId` (+ optional start time) per scene, chosen by hand from official channels. Build a `<ReelPlayer>` with IntersectionObserver autoplay/pause, a mute toggle and an in-app message when no clip can play.
 
 **Phase 3: Accounts and persistence**
 - Supabase schema + RLS: logs readable and writable only by their owner; actors and scenes public-read.

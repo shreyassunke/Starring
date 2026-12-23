@@ -18,6 +18,7 @@ function shuffleKey(id: string): number {
   return [...id].reduce((h, c) => (h * 131 + c.charCodeAt(0)) % 9973, 3);
 }
 
+/** An actor's feed runs by year. The main feed is shuffled, with scenes that have a clip first. */
 export function buildFeed(
   { actors, scenes }: Collection,
   scope: { actorId?: string; region?: Region },
@@ -26,7 +27,10 @@ export function buildFeed(
   const regionByActor = new Map(actors.map((a) => [a.id, a.region]));
   return scenes
     .filter((s) => !scope.region || regionByActor.get(s.actorId) === scope.region)
-    .sort((a, b) => shuffleKey(a.id) - shuffleKey(b.id));
+    .sort(
+      (a, b) =>
+        Number(!a.youtubeId) - Number(!b.youtubeId) || shuffleKey(a.id) - shuffleKey(b.id),
+    );
 }
 
 export function searchActors(

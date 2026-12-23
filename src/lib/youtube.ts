@@ -1,5 +1,3 @@
-import type { Scene } from "./schema";
-
 const HOSTS = new Set([
   "youtube.com",
   "www.youtube.com",
@@ -36,14 +34,4 @@ export function parseYouTubeUrl(
     youtubeId: id,
     startSeconds: parseStart(url.searchParams.get("t") ?? url.searchParams.get("start")),
   };
-}
-
-/** The clip itself, or a YouTube search while no clip has been chosen. */
-export function watchUrl(scene: Scene): string {
-  if (scene.youtubeId) {
-    const start = scene.startSeconds ? `&t=${scene.startSeconds}s` : "";
-    return `https://www.youtube.com/watch?v=${scene.youtubeId}${start}`;
-  }
-  const query = `${scene.film} ${scene.year} ${scene.title.replace(/["“”]/g, "")} scene`;
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
 }

@@ -41,6 +41,16 @@ export const sceneSchema = z.object({
 });
 export type Scene = z.infer<typeof sceneSchema>;
 
+/** What a player needs. A `Scene` with a `youtubeId` is one too. */
+export const clipSchema = sceneSchema
+  .pick({ startSeconds: true })
+  .extend({ youtubeId: sceneSchema.shape.youtubeId.unwrap() });
+export type Clip = z.infer<typeof clipSchema>;
+
+/** The body of `GET /api/clips/[sceneId]`. */
+export const clipResponseSchema = z.object({ clip: clipSchema.nullable() });
+export type ClipResponse = z.infer<typeof clipResponseSchema>;
+
 export const collectionSchema = z.object({
   actors: z.array(actorSchema),
   scenes: z.array(sceneSchema),
