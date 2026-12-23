@@ -134,6 +134,108 @@
     }
   }
 
+  /* One scene: a picture that opens into a card, over its neighbours so that nothing else moves. */
+  .scene-card {
+    --move: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    transition:
+      top var(--move),
+      left var(--move),
+      width var(--move),
+      background-color 0.2s,
+      outline-color 0.2s,
+      z-index 0s 0.28s;
+  }
+  .scene-card[data-open] {
+    top: var(--y);
+    left: var(--x);
+    width: var(--w);
+    z-index: 5;
+    background: var(--card);
+    outline-color: var(--line);
+    transition-delay: 0s;
+  }
+  .scene-picture {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 10px;
+    color: #f4f2ee;
+  }
+  .scene-picture:focus-visible {
+    outline-offset: -3px;
+  }
+  .scene-card[data-open] .scene-picture {
+    border-radius: 10px 10px 0 0;
+  }
+  .scene-badge,
+  .scene-caption {
+    transition: opacity 0.2s;
+  }
+  .scene-caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 40px 14px 14px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+  }
+  .scene-info {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--move),
+      opacity 0.2s;
+  }
+  .scene-card[data-open] .scene-info {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .scene-edit {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.6);
+    color: #f4f2ee;
+    transition:
+      opacity 0.2s,
+      background-color 0.2s;
+  }
+  /* Fingers can't hover, so touch screens keep the title and edit button on the picture. */
+  @media (hover: hover) {
+    /* Without a picture, the title is all that tells one scene from another. */
+    .scene-picture:has(img, video) .scene-caption,
+    .scene-card[data-open] :is(.scene-caption, .scene-badge) {
+      opacity: 0;
+    }
+    .scene-edit {
+      inset: auto 6px 10px auto;
+      background: transparent;
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .scene-edit:hover {
+      background: var(--line);
+    }
+    .scene-card[data-open] .scene-edit {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   /* Reel stage: always dark, whatever the theme. */
   .art,
   .art::after {
@@ -638,7 +740,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Scene cards keep theirs: it is slight, and follows the pointer. */
+  *:not(.scene-card, .scene-card *),
   *::before,
   *::after {
     animation: none !important;

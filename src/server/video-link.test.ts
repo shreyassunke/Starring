@@ -6,6 +6,7 @@ import { playerFor } from "@/lib/video-sites";
 import { type Page, fetchPublicPage, isPublicAddress } from "./safe-fetch";
 import { allowsFraming, findVideo } from "./video-link";
 import { findPicture } from "./video-picture";
+import { previewFrame } from "@/lib/preview";
 import { defaultThumbnail } from "@/lib/thumbnail";
 
 /** Stands in for the web: a map of addresses to answers. */
@@ -38,6 +39,19 @@ describe("default thumbnails", () => {
     expect(defaultThumbnail({ youtubeId: "aaaaaaaaaaa", media: null })?.sources.at(-1)).toBe("https://i.ytimg.com/vi/aaaaaaaaaaa/mqdefault.jpg");
     expect(defaultThumbnail({ youtubeId: null, media: { kind: "video", url: "https://a.example/v.mp4" } })).toEqual({ kind: "video", sources: ["https://a.example/v.mp4"] });
     expect(defaultThumbnail({ youtubeId: null, media: null })).toBeNull();
+  });
+});
+
+describe("previews", () => {
+  const frame = (url: string) => previewFrame({ youtubeId: null, startSeconds: null, media: { kind: "embed", url } });
+  it("starts YouTube silently at the scene's own moment", () => {
+    const url = new URL(previewFrame({ youtubeId: "aaaaaaaaaaa", startSeconds: 42, media: null }) ?? "");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ autoplay: "1", mute: "1", start: "42" });
+  });
+  it("skips players that can't start in a small space", () => {
+    expect(frame("https://player.vimeo.com/video/1?autoplay=1&muted=1")).toContain("vimeo");
+    expect(frame("https://embed.ted.com/talks/x")).toBeNull();
+    expect(frame("https://www.tiktok.com/player/v1/1")).toBeNull();
   });
 });
 

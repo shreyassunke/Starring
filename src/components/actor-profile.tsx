@@ -8,11 +8,10 @@ import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { ConfirmButton } from "./confirm-button";
-import { Icon } from "./icons";
 import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
+import { SceneCard } from "./scene-card";
 import { SceneEditor } from "./scene-editor";
-import { SceneThumb } from "./scene-thumb";
 
 /** Client-side because added actors belong to the viewer, not the site. */
 export function ActorProfile({ slug }: { slug: string }) {
@@ -181,37 +180,16 @@ function SceneGrid({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
       {scenes.length ? (
         <ul className="scene-grid">
           {scenes.map((scene) => (
-            <li key={scene.id} className="relative">
-              <Link
-                href={`/?actor=${actor.id}&scene=${scene.id}`}
-                className="relative isolate block aspect-9/16 md:aspect-video overflow-hidden rounded-[10px] text-[#f4f2ee] focus-visible:-outline-offset-2"
-                style={{ "--h": actor.hue }}
-              >
-                <SceneThumb scene={scene} />
-                {log[scene.id] && (
-                  <span className="absolute top-3 left-3 rounded-full bg-[#8c1d34] px-2.5 py-0.5 text-[13px]">
-                    Logged
-                  </span>
-                )}
-                <span className="absolute inset-x-0 bottom-0 bg-linear-to-b from-transparent to-black/80 px-3.5 pt-10 pb-3.5">
-                  <span className="block font-display text-[19px] leading-[1.1] wrap-anywhere">{scene.title}</span>
-                  <span className="mt-1 block text-[13px] text-white/75">
-                    {scene.film} · {scene.year}
-                  </span>
-                </span>
-              </Link>
-              <button
-                type="button"
-                aria-label={`Edit ${scene.title}`}
-                onClick={() => {
-                  setMessage("");
-                  setEditingId(scene.id);
-                }}
-                className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-full bg-black/60 text-[#f4f2ee] hover:bg-black/85"
-              >
-                <Icon name="edit" size={20} />
-              </button>
-            </li>
+            <SceneCard
+              key={scene.id}
+              scene={scene}
+              hue={actor.hue}
+              logged={!!log[scene.id]}
+              onEdit={() => {
+                setMessage("");
+                setEditingId(scene.id);
+              }}
+            />
           ))}
         </ul>
       ) : (
