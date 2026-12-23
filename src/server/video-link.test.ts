@@ -6,7 +6,7 @@ import { playerFor } from "@/lib/video-sites";
 import { type Page, fetchPublicPage, isPublicAddress } from "./safe-fetch";
 import { allowsFraming, findVideo } from "./video-link";
 import { findPicture } from "./video-picture";
-import { previewFrame } from "@/lib/preview";
+import { playerState, previewFrame } from "@/lib/preview";
 import { defaultThumbnail } from "@/lib/thumbnail";
 
 /** Stands in for the web: a map of addresses to answers. */
@@ -44,9 +44,17 @@ describe("default thumbnails", () => {
 
 describe("previews", () => {
   const frame = (url: string) => previewFrame({ youtubeId: null, startSeconds: null, media: { kind: "embed", url } });
-  it("starts YouTube silently at the scene's own moment", () => {
+  it("starts YouTube silently, just before the scene's own moment", () => {
     const url = new URL(previewFrame({ youtubeId: "aaaaaaaaaaa", startSeconds: 42, media: null }) ?? "");
-    expect(Object.fromEntries(url.searchParams)).toMatchObject({ autoplay: "1", mute: "1", start: "42" });
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ autoplay: "1", mute: "1", start: "38" });
+    expect(previewFrame({ youtubeId: "aaaaaaaaaaa", startSeconds: 2, media: null })).toContain("start=0");
+  });
+  it("hears when YouTube's player is playing", () => {
+    expect(playerState('{"event":"onStateChange","info":1}')).toBe(1);
+    expect(playerState('{"event":"infoDelivery","info":{"playerState":3}}')).toBe(3);
+    expect(playerState('{"event":"onReady","info":null}')).toBeUndefined();
+    expect(playerState("not json")).toBeUndefined();
+    expect(playerState({})).toBeUndefined();
   });
   it("skips players that can't start in a small space", () => {
     expect(frame("https://player.vimeo.com/video/1?autoplay=1&muted=1")).toContain("vimeo");

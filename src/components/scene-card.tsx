@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useFile } from "@/lib/hooks";
-import { previewFrame } from "@/lib/preview";
+import { CONTROLS_FADE, playerState, previewFrame } from "@/lib/preview";
 import type { Scene } from "@/lib/schema";
 import { Icon } from "./icons";
 import { SceneThumb } from "./scene-thumb";
 
 /** Passing over a card on the way elsewhere shouldn't open it. */
 const OPEN_AFTER = 90;
-/** Late enough that the card has finished growing. */
-const PLAY_AFTER = 600;
 const PREVIEW_LENGTH = 15_000;
+/** A preview that hasn't appeared by now isn't going to. */
+const GIVE_UP_AFTER = 15_000;
 /** YouTube allows no player smaller than this. */
 const MIN_PLAYER = 204;
 const GROWTH = 1.08;
@@ -36,7 +36,8 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
   const info = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const [spot, setSpot] = useState<React.CSSProperties | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [preview, setPreview] = useState<"off" | "loading" | "showing">("off");
+  const canPreview = previewFrame(scene) !== null || scene.media?.kind === "video" || (scene.media?.kind === "upload" && scene.media.type === "video");
   const href = `/?actor=${scene.actorId}&scene=${scene.id}`;
 
   function stopTimers() {
@@ -55,7 +56,7 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
   }
   function close() {
     stopTimers();
-    setPlaying(false);
+    setPreview("off");
     setSpot(null);
   }
 
@@ -67,9 +68,12 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         stopTimers();
-        after(OPEN_AFTER, open);
-        after(PLAY_AFTER, () => setPlaying(true));
-        after(PLAY_AFTER + PREVIEW_LENGTH, () => setPlaying(false));
+        after(OPEN_AFTER, () => {
+          open();
+          if (!canPreview) return;
+          setPreview("loading");
+          after(GIVE_UP_AFTER, () => setPreview("off"));
+        });
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") close();
@@ -97,9 +101,19 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
               <Title scene={scene} />
             </span>
           </Link>
-          {playing && spot && <Preview scene={scene} />}
+          {preview !== "off" && spot && (
+            <Preview
+              scene={scene}
+              onShow={() => {
+                stopTimers();
+                setPreview("showing");
+                after(PREVIEW_LENGTH, () => setPreview("off"));
+              }}
+            />
+          )}
         </div>
         <div className="scene-info">
+          {preview === "loading" && <span aria-hidden="true" className="scene-loading" />}
           <div ref={info} className="overflow-hidden">
             {/* The picture above is the same link, so this one is for pointers only. */}
             <Link href={href} tabIndex={-1} aria-hidden="true" className="block min-h-[68px] py-3 pr-14 pl-3.5">
@@ -139,28 +153,23 @@ function Title({ scene }: { scene: Scene }) {
   );
 }
 
-/** A few silent seconds of the scene's video. The picture stays until there is something to show. */
-function Preview({ scene }: { scene: Scene }) {
+/**
+ * A few silent seconds of the scene's video. The picture stays until the video is moving and its player's own
+ * buttons have gone. Clicks pass through to the picture's link, so they open the scene.
+ */
+function Preview({ scene, onShow }: { scene: Scene; onShow: () => void }) {
   const [ready, setReady] = useState(false);
   const { media } = scene;
   const upload = useFile(media?.kind === "upload" && media.type === "video" ? media.fileId : null);
   const file = media?.kind === "video" ? media.url : upload;
   const frame = previewFrame(scene);
-  const look = `absolute inset-0 size-full bg-black transition-opacity duration-300 ${ready ? "" : "opacity-0"}`;
-  if (frame) {
-    return (
-      <iframe
-        src={frame}
-        title={`Preview of ${scene.title}`}
-        tabIndex={-1}
-        allow="autoplay; encrypted-media; picture-in-picture"
-        referrerPolicy="strict-origin-when-cross-origin"
-        onLoad={() => setReady(true)}
-        // Without this, a dark page gives light players a white background until they draw.
-        className={`${look} scheme-light`}
-      />
-    );
+  const look = `pointer-events-none absolute inset-0 size-full bg-black transition-opacity duration-300 ${ready ? "" : "opacity-0"}`;
+  function show() {
+    if (ready) return;
+    setReady(true);
+    onShow();
   }
+  if (frame) return <PreviewFrame src={frame} title={`Preview of ${scene.title}`} className={look} onClear={show} />;
   if (!file) return null;
   return (
     <video
@@ -171,9 +180,62 @@ function Preview({ scene }: { scene: Scene }) {
       playsInline
       tabIndex={-1}
       aria-hidden="true"
-      onPlaying={() => setReady(true)}
-      // A click should open the scene, as it does on the picture.
-      className={`${look} pointer-events-none object-contain`}
+      onPlaying={show}
+      className={`${look} object-contain`}
+    />
+  );
+}
+
+/** Another site's player. `onClear` runs once it has played for long enough to put its buttons away. */
+function PreviewFrame({ src, title, className, onClear }: { src: string; title: string; className: string; onClear: () => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const clear = useEffectEvent(onClear);
+
+  useEffect(() => {
+    const player = frame.current;
+    if (!player) return;
+    const { origin } = new URL(src);
+    let fade = 0;
+    let asking = 0;
+    let state: unknown;
+    const countDown = (starting = 0) => (fade = window.setTimeout(clear, starting + CONTROLS_FADE));
+
+    // YouTube says when it is playing, once asked. The others start about a second after loading.
+    const isYouTube = origin === "https://www.youtube-nocookie.com";
+    function loaded() {
+      if (!isYouTube) return void countDown(1000);
+      clearInterval(asking);
+      asking = window.setInterval(() => player?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), origin), 200);
+    }
+    function heard(e: MessageEvent) {
+      if (!isYouTube || e.source !== player?.contentWindow || e.origin !== origin) return;
+      clearInterval(asking);
+      const next = playerState(e.data);
+      if (next === undefined || next === state) return;
+      state = next;
+      clearTimeout(fade);
+      if (state === 1) countDown();
+    }
+    player.addEventListener("load", loaded);
+    window.addEventListener("message", heard);
+    return () => {
+      clearTimeout(fade);
+      clearInterval(asking);
+      player.removeEventListener("load", loaded);
+      window.removeEventListener("message", heard);
+    };
+  }, [src]);
+
+  return (
+    <iframe
+      ref={frame}
+      src={src}
+      title={title}
+      tabIndex={-1}
+      allow="autoplay; encrypted-media; picture-in-picture"
+      referrerPolicy="strict-origin-when-cross-origin"
+      // Without scheme-light, a dark page gives light players a white background until they draw.
+      className={`${className} scheme-light`}
     />
   );
 }

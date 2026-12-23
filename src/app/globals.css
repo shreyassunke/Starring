@@ -198,6 +198,23 @@
     grid-template-rows: 1fr;
     opacity: 1;
   }
+  /* Below the picture, never on it. */
+  .scene-loading {
+    position: absolute;
+    z-index: 1;
+    width: 30%;
+    height: 1px;
+    background: var(--ink);
+    animation: scene-loading 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes scene-loading {
+    from {
+      left: 0;
+    }
+    to {
+      left: 70%;
+    }
+  }
   .scene-edit {
     position: absolute;
     top: 6px;
