@@ -8,15 +8,17 @@ import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { ConfirmButton } from "./confirm-button";
+import { ContentEditor } from "./content-editor";
 import { Icon } from "./icons";
 import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
+import { SceneThumb } from "./scene-thumb";
 
 /** Client-side because added actors belong to the viewer, not the site. */
 export function ActorProfile({ slug }: { slug: string }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { collection, additions, removeActor, removeScene } = useCollection();
+  const { collection, additions, removeActor } = useCollection();
   const [editing, setEditing] = useState(false);
   const actor = collection.actors.find((a) => a.id === slug);
 
@@ -61,7 +63,7 @@ export function ActorProfile({ slug }: { slug: string }) {
             <Link href={`/add?actor=${actor.id}`} className="pill">
               Add a scene
             </Link>
-            {added && !editing && (
+            {!editing && (
               <button type="button" onClick={() => setEditing(true)} className="pill">
                 Edit
               </button>
@@ -69,21 +71,32 @@ export function ActorProfile({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-      {added && editing && (
-        <EditActor
-          actor={actor}
-          onClose={() => setEditing(false)}
-          onRemove={() => {
-            removeActor(actor.id);
-            router.push("/actors");
-          }}
-        />
+      {editing && (
+        <div className="border-b border-line py-8">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[30px]">Edit {actor.name}</h2>
+            <button type="button" onClick={() => setEditing(false)} className="pill">
+              Done
+            </button>
+          </div>
+          <div className="mt-7">
+            <ContentEditor actor={actor} scenes={scenes} />
+          </div>
+          {added && (
+            <EditActor
+              actor={actor}
+              onClose={() => setEditing(false)}
+              onRemove={() => {
+                removeActor(actor.id);
+                router.push("/actors");
+              }}
+            />
+          )}
+        </div>
       )}
       <SceneStrip
         actor={actor}
         scenes={scenes}
-        addedIds={new Set(additions.scenes.map((s) => s.id))}
-        onRemove={removeScene}
       />
     </>
   );
@@ -110,9 +123,9 @@ function EditActor({
   }
 
   return (
-    <form onSubmit={save} className="max-w-[640px] border-b border-line py-8">
-      <h2 className="text-[30px]">Edit actor</h2>
-      <ActorFields actor={actor} autoFocus />
+    <form onSubmit={save} className="mt-10 max-w-[640px]">
+      <h3 className="text-[24px]">Details</h3>
+      <ActorFields actor={actor} />
       <p className="mt-4 text-[14px] text-mute">Picture (changes straight away)</p>
       <div className="mt-2 flex flex-wrap gap-2.5">
         <PhotoButtons actorId={actor.id} />
@@ -164,17 +177,7 @@ function PhotoButtons({ actorId }: { actorId: string }) {
   );
 }
 
-function SceneStrip({
-  actor,
-  scenes,
-  addedIds,
-  onRemove,
-}: {
-  actor: Actor;
-  scenes: Scene[];
-  addedIds: ReadonlySet<string>;
-  onRemove: (sceneId: string) => void;
-}) {
+function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
   const strip = useRef<HTMLUListElement>(null);
   const { log } = useLogbook();
 
@@ -210,7 +213,7 @@ function SceneStrip({
                 className="relative isolate block aspect-9/16 overflow-hidden rounded-[10px] text-[#f4f2ee] focus-visible:-outline-offset-2"
                 style={{ "--h": actor.hue }}
               >
-                <span className="art" />
+                <SceneThumb scene={scene} />
                 {log[scene.id] && (
                   <span className="absolute top-3 right-3 rounded-full bg-[#8c1d34] px-2.5 py-0.5 text-[13px]">
                     Logged
@@ -223,14 +226,6 @@ function SceneStrip({
                   </span>
                 </span>
               </Link>
-              {addedIds.has(scene.id) && (
-                <ConfirmButton
-                  className="pill mt-2 w-full px-2 text-[13px] text-mute"
-                  onConfirm={() => onRemove(scene.id)}
-                >
-                  Remove
-                </ConfirmButton>
-              )}
             </li>
           ))}
         </ul>

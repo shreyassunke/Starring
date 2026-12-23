@@ -35,6 +35,23 @@ const currentActorSchema = z.object({
 export const actorSchema = z.preprocess(upgradeActor, currentActorSchema);
 export type Actor = z.infer<typeof actorSchema>;
 
+/** The shape the person says a video has. It decides which screens it fills. */
+export const FORMATS = ["vertical", "horizontal"] as const;
+export type Format = (typeof FORMATS)[number];
+
+const secureUrl = z.url({ protocol: /^https$/ }).max(4000);
+
+/** A scene's video or picture, when it isn't a YouTube clip. */
+export const mediaSchema = z.discriminatedUnion("kind", [
+  /** Another site's own player, shown in a frame. */
+  z.object({ kind: z.literal("embed"), url: secureUrl }),
+  /** A video file on another site. */
+  z.object({ kind: z.literal("video"), url: secureUrl }),
+  /** A file the viewer uploaded. */
+  z.object({ kind: z.literal("upload"), type: z.enum(["video", "picture"]), fileId: z.string().min(1).max(100) }),
+]);
+export type Media = z.infer<typeof mediaSchema>;
+
 export const sceneSchema = z.object({
   id: z.string().min(1),
   actorId: z.string().min(1),
@@ -47,8 +64,20 @@ export const sceneSchema = z.object({
     .regex(/^[\w-]{11}$/)
     .nullable(),
   startSeconds: z.number().int().min(0).nullable().default(null),
+  format: z.enum(FORMATS).default("horizontal"),
+  /** Set only when `youtubeId` is null. */
+  media: mediaSchema.nullable().default(null),
+  /** On a scene with a seed scene's id: the viewer removed it. */
+  hidden: z.boolean().default(false),
 });
 export type Scene = z.infer<typeof sceneSchema>;
+
+/** What a scene plays. Replacing its content swaps all of these at once. */
+export type Content = Pick<Scene, "youtubeId" | "startSeconds" | "media" | "format">;
+
+/** The body of `POST /api/video-link`. */
+export const linkedVideoSchema = sceneSchema.pick({ youtubeId: true, startSeconds: true, media: true });
+export type LinkedVideo = z.infer<typeof linkedVideoSchema>;
 
 /** What a player needs. A `Scene` with a `youtubeId` is one too. */
 export const clipSchema = sceneSchema

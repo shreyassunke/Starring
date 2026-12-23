@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EMPTY_DRAFT, draftProblem, isChosen, saveDraft } from "@/lib/content";
 import { useCollection, usePhoto } from "@/lib/hooks";
-import { parseYouTubeUrl } from "@/lib/youtube";
+import type { Content } from "@/lib/schema";
 import { ActorFields, Field, readActorFields } from "./actor-fields";
+import { savingLabel } from "./content-editor";
+import { ContentPicker } from "./content-picker";
 import { PhotoInput } from "./photo-input";
+
+const NO_CONTENT: Content = { youtubeId: null, startSeconds: null, media: null, format: "horizontal" };
 
 const text = (data: FormData, name: string) => {
   const value = data.get(name);
@@ -20,6 +25,8 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
   const [photoError, setPhotoError] = useState("");
   const [actorMessage, setActorMessage] = useState("");
   const [sceneMessage, setSceneMessage] = useState<React.ReactNode>("");
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [progress, setProgress] = useState<number | null>(null);
 
   const actors = [...collection.actors].sort((a, b) => a.name.localeCompare(b.name));
   const actorId = actors.find((a) => a.id === chosenActorId)?.id ?? actors[0]?.id ?? "";
@@ -47,23 +54,36 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
     }
   }
 
-  function submitScene(e: React.FormEvent<HTMLFormElement>) {
+  async function submitScene(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    const [film, title, url] = [text(data, "film"), text(data, "title"), text(data, "url")];
+    const [film, title] = [text(data, "film"), text(data, "title")];
     if (!film || !title) return setSceneMessage("Enter the film and the scene.");
-    const clip = url ? parseYouTubeUrl(url) : { youtubeId: null, startSeconds: null };
-    if (!clip) return setSceneMessage("Use a link to one YouTube video, or leave it blank.");
+    const problem = isChosen(draft) && draftProblem(draft);
+    if (problem) return setSceneMessage(problem);
+    let content = NO_CONTENT;
+    if (isChosen(draft)) {
+      setSceneMessage("");
+      setProgress(0);
+      try {
+        content = await saveDraft(draft, setProgress);
+      } catch (error) {
+        return setSceneMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
+      } finally {
+        setProgress(null);
+      }
+    }
     const scene = addScene({
       actorId,
       film,
       title,
       year: Number(data.get("year")),
       why: text(data, "why"),
-      ...clip,
+      ...content,
     });
     form.reset();
+    setDraft(EMPTY_DRAFT);
     setSceneMessage(
       <>
         Scene added.{" "}
@@ -145,13 +165,10 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
         <Field label="Why it matters (optional)">
           {(id) => <textarea id={id} name="why" maxLength={400} className="field min-h-20 resize-y" />}
         </Field>
-        <Field label="YouTube link (optional)">
-          {(id) => (
-            <input id={id} name="url" type="url" placeholder="https://www.youtube.com/watch?v=…" className="field" />
-          )}
-        </Field>
-        <button type="submit" className="pill pill-solid mt-6">
-          Add scene
+        <p className="mt-6 text-[14px] text-mute">Video or picture (optional)</p>
+        <ContentPicker draft={draft} onChange={setDraft} disabled={progress !== null} />
+        <button type="submit" disabled={progress !== null} className="pill pill-solid mt-6">
+          {progress === null ? "Add scene" : savingLabel(draft.source, progress)}
         </button>
         <p role="status" className="mt-2.5 min-h-[1.6em] text-[14px] text-acc">
           {sceneMessage}

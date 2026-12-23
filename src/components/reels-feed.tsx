@@ -66,9 +66,12 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   }, []);
 
   const activeIndex = feed.findIndex((s) => s.id === activeId);
+  const shown = feed[activeIndex];
+  // On a phone, another site's upright player leaves little room to swipe, so show the arrows.
+  const needsArrows = shown?.format === "vertical" && (!shown.media || shown.media.kind === "embed");
 
   return (
-    <main className="feed">
+    <main className="feed" data-arrows={needsArrows || undefined}>
       <h1 className="sr-only">{scopedActor ? `${scopedActor.name} reels` : "Reels"}</h1>
       <div className="feed-bar">
         {actorId ? (

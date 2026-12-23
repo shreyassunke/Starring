@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { Media } from "@/lib/schema";
 import { type Generated, Kysely, PGliteDialect, PostgresDialect } from "kysely";
 import pg from "pg";
 import { migrate } from "./migrate";
 
-/** The tables in `db/migrations/002-user-data.sql`. Better Auth looks after its own. */
+/** The tables in `db/migrations`, from 002 on. Better Auth looks after its own. */
 export type Database = {
   actors: {
     user_id: string;
@@ -29,9 +30,14 @@ export type Database = {
     why: string;
     youtube_id: string | null;
     start_seconds: number | null;
+    format: "vertical" | "horizontal";
+    media: Media | null;
+    hidden: boolean;
   };
   logs: { user_id: string; scene_id: string; seen_at: Date; rating: number | null; note: string | null };
   photos: { user_id: string; actor_id: string; type: string; bytes: Uint8Array; version: string };
+  files: { user_id: string; id: string; type: string | null; size: number; created_at: Generated<Date> };
+  file_parts: { user_id: string; file_id: string; part: number; bytes: Uint8Array };
 };
 export type Db = Kysely<Database>;
 

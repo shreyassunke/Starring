@@ -6,10 +6,12 @@ import { useState } from "react";
 export function ConfirmButton({
   onConfirm,
   className,
+  armedLabel = "Press again to remove",
   children,
 }: {
   onConfirm: () => void;
   className?: string;
+  armedLabel?: string;
   children: React.ReactNode;
 }) {
   const [armed, setArmed] = useState(false);
@@ -20,7 +22,7 @@ export function ConfirmButton({
       onBlur={() => setArmed(false)}
       className={className}
     >
-      {armed ? "Press again to remove" : children}
+      {armed ? armedLabel : children}
     </button>
   );
 }

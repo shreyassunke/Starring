@@ -1,6 +1,7 @@
+import { fileStore, photoStore } from "./blob-store";
+import { MAX_FILE, PART_SIZE, partCount } from "./file-parts";
 import { createLocalStore } from "./local-store";
 import { MAX_SAVED_PHOTO } from "./photo";
-import { photoStore } from "./photo-store";
 import {
   type Me,
   NOTHING_SAVED,
@@ -132,13 +133,30 @@ async function moveGuestData() {
         notice: `${tooBig === 1 ? "One picture is" : `${tooBig} pictures are`} over 4 MB, too big for your account. Add a smaller one from the actor’s profile.`,
       });
     }
+    await moveGuestFiles();
   } catch {
     set({ notice: "What you saved in this browser before logging in hasn’t moved to your account yet. Reload the page to try again." });
   }
 }
 
+async function moveGuestFiles() {
+  let refused = "";
+  for (const [fileId, file] of await fileStore.all().catch(() => [])) {
+    try {
+      await uploadFile(fileId, file, () => {});
+      await fileStore.remove(fileId);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      refused = error.message;
+    }
+  }
+  if (refused) set({ notice: `Some videos or pictures couldn’t move to your account. ${refused}` });
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
-let sending: Promise<void> | null = null;
+/** `refused` means trying again won't help; `waiting` means it is being tried again. */
+type Outcome = "saved" | "waiting" | "refused";
+let sending: Promise<Outcome> | null = null;
 
 function flushSoon(delay: number) {
   clearTimeout(timer);
@@ -146,7 +164,7 @@ function flushSoon(delay: number) {
 }
 
 /** Sends unsaved changes. Whatever fails stays in `current` and is sent again. */
-function flush(): Promise<void> {
+function flush(): Promise<Outcome> {
   clearTimeout(timer);
   sending ??= sendChanges().finally(() => {
     sending = null;
@@ -154,11 +172,14 @@ function flush(): Promise<void> {
   return sending;
 }
 
-async function sendChanges() {
+async function sendChanges(): Promise<Outcome> {
   for (;;) {
     const target = state.current;
     const changes = userId() && diffData(state.saved, target);
-    if (!changes) return set({ saved: target, problem: null });
+    if (!changes) {
+      set({ saved: target, problem: null });
+      return "saved";
+    }
     const body = JSON.stringify(changes);
     let res: Response;
     try {
@@ -170,15 +191,21 @@ async function sendChanges() {
     if (res.ok) {
       set({ saved: target, problem: null });
     } else if (res.status === 401 || res.status === 409) {
-      return set({ problem: "You’ve been logged out, so your latest changes aren’t saved. Log in again." });
+      set({ problem: "You’ve been logged out, so your latest changes aren’t saved. Log in again." });
+      return "refused";
     } else if (res.status === 400 || res.status === 413) {
-      return set({ problem: "Your latest changes couldn’t be saved to your account." });
+      set({ problem: "Your latest changes couldn’t be saved to your account." });
+      return "refused";
     } else {
       set({ problem: "Your latest changes aren’t saved yet. Trying again…" });
-      return flushSoon(5000);
+      flushSoon(5000);
+      return "waiting";
     }
   }
 }
+
+const fileIds = ({ scenes }: Collection) =>
+  scenes.flatMap(({ media }) => (media?.kind === "upload" ? [media.fileId] : []));
 
 function update(change: (data: SavedData) => SavedData) {
   if (state.account.status === "loading") {
@@ -186,7 +213,13 @@ function update(change: (data: SavedData) => SavedData) {
   } else if (state.account.status === "guest") {
     const next = change({ log: guestLog.get(), additions: guestAdditions.get() });
     if (next.log !== guestLog.get()) guestLog.update(() => next.log);
-    if (next.additions !== guestAdditions.get()) guestAdditions.update(() => next.additions);
+    if (next.additions !== guestAdditions.get()) {
+      const kept = new Set(fileIds(next.additions));
+      const dropped = fileIds(guestAdditions.get()).filter((id) => !kept.has(id));
+      guestAdditions.update(() => next.additions);
+      // In an account, the server does this.
+      for (const id of dropped) fileStore.remove(id).catch(() => {});
+    }
   } else {
     set({ current: change(state.current) });
     flushSoon(400);
@@ -198,6 +231,34 @@ async function uploadPhoto(actorId: string, photo: Blob) {
   if (!res.ok) throw new Error(`Saving the picture answered ${res.status}`);
   const { version } = (await res.json()) as { version: string };
   set({ photos: { ...state.photos, [actorId]: version } });
+}
+
+/** The server won't take the file, for a reason worth showing. */
+class Refused extends Error {}
+
+const filePath = (fileId: string) => `/api/me/files/${encodeURIComponent(fileId)}`;
+
+async function uploadFile(fileId: string, file: Blob, onProgress: (fraction: number) => void) {
+  const step = async (body: object) => {
+    const res = await send(filePath(fileId), "POST", JSON.stringify(body));
+    const answer = (await res.json().catch(() => ({}))) as { complete?: boolean; error?: string };
+    if (res.status === 400 || res.status === 413) throw new Refused(answer.error);
+    if (!res.ok) throw new Error(`The upload answered ${res.status}`);
+    return answer.complete;
+  };
+  if (await step({ step: "start", size: file.size })) return;
+  const parts = partCount(file.size);
+  for (let part = 0; part < parts; part++) {
+    const bytes = file.slice(part * PART_SIZE, (part + 1) * PART_SIZE);
+    for (let attempt = 1; ; attempt++) {
+      const res = await send(`${filePath(fileId)}?part=${part}`, "PUT", bytes).catch(() => null);
+      if (res?.ok) break;
+      if (attempt === 3 || (res && res.status < 500)) throw new Error("The upload was cut off");
+      await new Promise((r) => setTimeout(r, attempt * 1000));
+    }
+    onProgress((part + 1) / parts);
+  }
+  await step({ step: "finish" });
 }
 
 const isGuest = () => state.account.status === "guest";
@@ -228,6 +289,28 @@ export const accountStore = {
     set({ photos: Object.fromEntries(Object.entries(state.photos).filter(([id]) => id !== actorId)) });
   },
 
+  /** Where to load an uploaded file from, or undefined while that isn't known. */
+  getFile(fileId: string): string | undefined {
+    // Right after log-in, a guest's file may still be on its way to the account.
+    return fileStore.get(fileId) ?? (userId() ? filePath(fileId) : undefined);
+  },
+  /** Stores a file and gives its id. Throws an Error worth showing. */
+  async saveFile(file: Blob, onProgress: (fraction: number) => void): Promise<string> {
+    if (state.account.status === "loading") throw new Error("Still loading. Try again in a moment.");
+    if (file.size > MAX_FILE) throw new Error(`That file is too big. The limit is ${MAX_FILE / 1024 / 1024} MB.`);
+    const fileId = crypto.randomUUID?.() ?? `f${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+    try {
+      if (isGuest()) await fileStore.save(fileId, file);
+      else await uploadFile(fileId, file, onProgress);
+    } catch (error) {
+      if (error instanceof Refused) throw error;
+      throw new Error(isGuest() ? "This browser has no room for that file." : "The upload didn’t finish. Check your connection and try again.");
+    }
+    return fileId;
+  },
+  /** Sends changes now. False when the account refused them, so they should be undone. */
+  saveNow: async (): Promise<boolean> => (await flush()) !== "refused",
+
   /** Sends anything unsaved first. False when that failed, so nothing is lost by logging out. */
   async readyToLeave(): Promise<boolean> {
     await flush();
@@ -248,7 +331,7 @@ export const accountStore = {
       void start();
     }
     listeners.add(listener);
-    const stops = [guestLog.subscribe(listener), guestAdditions.subscribe(listener), photoStore.subscribe(listener)];
+    const stops = [guestLog.subscribe(listener), guestAdditions.subscribe(listener), photoStore.subscribe(listener), fileStore.subscribe(listener)];
     return () => {
       listeners.delete(listener);
       stops.forEach((stop) => stop());

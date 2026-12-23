@@ -8,6 +8,17 @@ export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
   return scenes.filter((s) => s.actorId === actorId).sort((a, b) => a.year - b.year);
 }
 
+export const hasContent = (s: Scene) => !!(s.youtubeId || s.media);
+
+/** The seed plus what the viewer added. A saved scene with a seed scene's id stands in for it. */
+export function mergeCollection(base: Collection, additions: Collection): Collection {
+  const replaced = new Set(additions.scenes.map((s) => s.id));
+  return {
+    actors: [...base.actors, ...additions.actors],
+    scenes: [...base.scenes.filter((s) => !replaced.has(s.id)), ...additions.scenes].filter((s) => !s.hidden),
+  };
+}
+
 /** Regions that have at least one actor, in the order they first appear. */
 export function regionsOf(actors: Actor[]): Region[] {
   return [...new Set(actors.flatMap((a) => a.regions))];
@@ -30,7 +41,7 @@ export function buildFeed(
     .filter((s) => inRegion.has(s.actorId))
     .sort(
       (a, b) =>
-        Number(!a.youtubeId) - Number(!b.youtubeId) || shuffleKey(a.id) - shuffleKey(b.id),
+        Number(!hasContent(a)) - Number(!hasContent(b)) || shuffleKey(a.id) - shuffleKey(b.id),
     );
 }
 

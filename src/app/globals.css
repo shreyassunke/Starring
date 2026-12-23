@@ -76,6 +76,11 @@
     border-radius: 999px;
     transition: border-color 0.3s;
   }
+  .pill:disabled,
+  :disabled .pill {
+    opacity: 0.55;
+    cursor: default;
+  }
   .pill:hover {
     border-color: var(--mute);
   }
@@ -237,10 +242,23 @@
     min-height: 200px;
     margin-top: 4vh;
   }
-  .reel-media iframe {
+  .reel-media iframe,
+  .reel-file {
     display: block;
     width: 100%;
     height: 100%;
+  }
+  /* Positioned, so the cover stays behind them. */
+  .reel-media > iframe,
+  .reel-player {
+    position: absolute;
+    inset: 0;
+  }
+  .reel-file {
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+    background: #000;
   }
   .reel-cover {
     position: absolute;
@@ -321,6 +339,90 @@
     border: 1px solid rgb(255 255 255 / 0.5);
     background: hsl(var(--h) 25% 22%);
   }
+  /* A phone and an upright video. The viewer's own fills the screen, behind the caption. */
+  @media (width < 760px) {
+    .stage[data-format="vertical"][data-own] .reel-media {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      aspect-ratio: auto;
+    }
+    .stage[data-format="vertical"][data-own] .reel-file {
+      object-fit: cover;
+    }
+    .stage[data-format="vertical"][data-own] .reel-info {
+      position: relative;
+      background: linear-gradient(rgb(0 0 0 / 0.4), transparent 90px, transparent 55%, rgb(0 0 0 / 0.75));
+      /* Taps reach the video. */
+      pointer-events: none;
+    }
+    .stage[data-format="vertical"][data-own] .reel-info :is(a, button) {
+      pointer-events: auto;
+    }
+    /* Another site's player may not be covered, so it gets all the room above a short strip. */
+    .stage[data-format="vertical"]:not([data-own]) {
+      .reel-media {
+        flex: 1;
+        margin: 0;
+        aspect-ratio: auto;
+        background: #000;
+      }
+      .reel-info {
+        flex: none;
+        height: 132px;
+      }
+      .reel-meta {
+        padding: 4px 16px 0;
+      }
+      /* Here and below, "important" outranks the utility classes on these elements. */
+      .reel-meta > span,
+      .reel-caption > p {
+        display: none !important;
+      }
+      .reel-caption {
+        margin: 0;
+        padding: 6px 176px 0 16px;
+      }
+      .reel-caption h2 {
+        margin: 0 !important;
+        overflow: hidden;
+        font-size: 20px !important;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .reel-caption h2 + p {
+        overflow: hidden;
+        font-size: 15px !important;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rail {
+        right: 8px;
+        bottom: 6px;
+        flex-direction: row;
+        gap: 4px;
+      }
+      .rail-icon {
+        width: 44px;
+        height: 44px;
+      }
+    }
+    .feed[data-arrows] .feed-steps {
+      position: fixed;
+      right: 12px;
+      bottom: 84px;
+      z-index: 3;
+      display: flex;
+      gap: 8px;
+      color: #f4f2ee;
+    }
+    .feed[data-arrows] .feed-step {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+  }
   @media (width < 760px) and (height < 700px) {
     .rail {
       bottom: 8px;
@@ -349,6 +451,24 @@
       margin: 0;
       aspect-ratio: auto;
       background: #000;
+    }
+    /* Upright videos keep their shape at full height. */
+    .stage[data-format="vertical"] .reel-media {
+      display: flex;
+      justify-content: center;
+      background: none;
+    }
+    .stage[data-format="vertical"] .reel-media > :is(iframe, .reel-player) {
+      position: relative;
+      inset: auto;
+      width: auto;
+      /* The narrowest player YouTube allows. */
+      min-width: 200px;
+      height: 100%;
+      aspect-ratio: 9 / 16;
+    }
+    .stage[data-format="vertical"] .reel-file {
+      background: none;
     }
     .reel-info {
       flex: none;

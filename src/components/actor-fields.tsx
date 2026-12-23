@@ -5,7 +5,7 @@ import type { ActorInput } from "@/lib/collection";
 import { REGIONS } from "@/lib/schema";
 
 /** The fields shared by adding and editing an actor. Read them back with `readActorFields`. */
-export function ActorFields({ actor, autoFocus }: { actor?: ActorInput; autoFocus?: boolean }) {
+export function ActorFields({ actor }: { actor?: ActorInput }) {
   return (
     <>
       <Field label="Name">
@@ -14,7 +14,6 @@ export function ActorFields({ actor, autoFocus }: { actor?: ActorInput; autoFocu
             id={id}
             name="name"
             defaultValue={actor?.name}
-            autoFocus={autoFocus}
             required
             maxLength={60}
             autoComplete="off"

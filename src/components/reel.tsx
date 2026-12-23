@@ -5,6 +5,7 @@ import { useClip, useLogbook } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { Icon } from "./icons";
 import { Avatar } from "./portrait";
+import { ReelMedia } from "./reel-media";
 import { ReelPlayer } from "./reel-player";
 
 type Props = {
@@ -19,7 +20,9 @@ type Props = {
 };
 
 export function Reel({ scene, actor, position, active, near, muted, onMutedChange }: Props) {
-  const { clip, searching, reportUnavailable } = useClip(scene, near);
+  const { clip, searching, reportUnavailable } = useClip(scene, near && !scene.media);
+  const { media, format } = scene;
+  const canMute = media ? media.kind === "video" || (media.kind === "upload" && media.type === "video") : !!clip;
 
   return (
     <section
@@ -27,7 +30,13 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
       aria-label={`${scene.title}, ${actor.name}`}
       className="grid h-full snap-start snap-always place-items-center"
     >
-      <div className="stage" style={{ "--h": actor.hue }}>
+      <div
+        className="stage"
+        data-format={format}
+        // The app's own video or picture, which captions may sit on. Other sites' players stay uncovered.
+        data-own={(media && media.kind !== "embed") || undefined}
+        style={{ "--h": actor.hue }}
+      >
         <div className="stage-frame">
           <div className={`art ${near ? "art-drift" : ""}`} />
 
@@ -36,14 +45,26 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
             <Cover
               year={scene.year}
               status={
-                clip
+                clip || media
                   ? undefined
                   : searching
                     ? "Looking for a clip…"
-                    : "There’s no official clip of this scene yet."
+                    : scene.youtubeId
+                      ? "This clip can’t be played here. You can replace it from the actor’s profile, under Edit."
+                      : "There’s no clip of this scene yet. You can add one from the actor’s profile, under Edit."
               }
             />
-            {clip && near && (
+            {media && near && (
+              <ReelMedia
+                media={media}
+                format={format}
+                title={`${scene.title}, ${scene.film}`}
+                active={active}
+                muted={muted}
+                onMutedChange={onMutedChange}
+              />
+            )}
+            {!media && clip && near && (
               <ReelPlayer
                 key={clip.youtubeId}
                 youtubeId={clip.youtubeId}
@@ -57,35 +78,35 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
           </div>
 
           <div className="reel-info">
-          <div className="reel-meta">
-            {clip && (
-              <button
-                type="button"
-                onClick={() => onMutedChange(!muted)}
-                aria-pressed={!muted}
-                className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white"
-              >
-                <Icon name={muted ? "muted" : "sound"} size={20} />
-                {muted ? "Turn sound on" : "Turn sound off"}
-              </button>
-            )}
-            <span className="flex min-w-0 whitespace-pre tabular-nums md:max-w-52">
-              <span className="truncate">{actor.regions.join(", ")}</span> · {position}
-            </span>
-          </div>
-
-          <div className="reel-caption">
-            <div>
-              <Link href={`/actors/${actor.id}`} className="text-[15px] text-white/80 hover:text-white">
-                {actor.name}
-              </Link>
-              <h2 className="my-1 text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
-              <p className="font-display text-[17px] text-white/75 italic">
-                {scene.film}, {scene.year}
-              </p>
+            <div className="reel-meta">
+              {canMute && (
+                <button
+                  type="button"
+                  onClick={() => onMutedChange(!muted)}
+                  aria-pressed={!muted}
+                  className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white"
+                >
+                  <Icon name={muted ? "muted" : "sound"} size={20} />
+                  {muted ? "Turn sound on" : "Turn sound off"}
+                </button>
+              )}
+              <span className="flex min-w-0 whitespace-pre tabular-nums md:max-w-52">
+                <span className="truncate">{actor.regions.join(", ")}</span> · {position}
+              </span>
             </div>
-            <p className="max-w-[46ch] text-[15px] leading-normal text-white/80">{scene.why}</p>
-          </div>
+
+            <div className="reel-caption">
+              <div>
+                <Link href={`/actors/${actor.id}`} className="text-[15px] text-white/80 hover:text-white">
+                  {actor.name}
+                </Link>
+                <h2 className="my-1 text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
+                <p className="font-display text-[17px] text-white/75 italic">
+                  {scene.film}, {scene.year}
+                </p>
+              </div>
+              <p className="max-w-[46ch] text-[15px] leading-normal text-white/80">{scene.why}</p>
+            </div>
           </div>
         </div>
         <Rail scene={scene} actor={actor} />

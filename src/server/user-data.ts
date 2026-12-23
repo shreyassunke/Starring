@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Transaction } from "kysely";
+import { type Transaction, sql } from "kysely";
 import type { Changes, SavedData } from "@/lib/saved-data";
 import { type Actor, type Log, type LogEntry, type Scene, actorSchema, sceneSchema } from "@/lib/schema";
 import type { Database, Db } from "./db";
@@ -32,6 +32,9 @@ const sceneRow = (userId: string, s: Scene) => ({
   why: s.why,
   youtube_id: s.youtubeId,
   start_seconds: s.startSeconds,
+  format: s.format,
+  media: s.media,
+  hidden: s.hidden,
 });
 
 const logRow = (userId: string, sceneId: string, entry: LogEntry) => ({
@@ -95,9 +98,28 @@ async function checkLimits(tx: Transaction<Database>, userId: string) {
   }
 }
 
+/** The uploaded files these scenes show now. */
+async function filesOf(tx: Transaction<Database>, userId: string, sceneIds: string[]): Promise<string[]> {
+  if (!sceneIds.length) return [];
+  const rows = await tx.selectFrom("scenes").select("media").where("user_id", "=", userId).where("id", "in", sceneIds).execute();
+  return rows.flatMap(({ media }) => (media?.kind === "upload" ? [media.fileId] : []));
+}
+
+/** Part of the same transaction as the edit, so a file only goes once its replacement is saved. */
+async function deleteUnused(tx: Transaction<Database>, userId: string, fileIds: string[]) {
+  if (!fileIds.length) return;
+  await tx
+    .deleteFrom("files")
+    .where("user_id", "=", userId)
+    .where("id", "in", fileIds)
+    .where(sql<boolean>`not exists (select 1 from scenes s where s.user_id = files.user_id and s.media->>'fileId' = files.id)`)
+    .execute();
+}
+
 /** Saves edits. Sending the same ones twice changes nothing. */
 export async function applyChanges(db: Db, userId: string, { log, actors, scenes }: Changes): Promise<void> {
   await db.transaction().execute(async (tx) => {
+    const files = await filesOf(tx, userId, [...scenes.remove, ...scenes.put.map((s) => s.id)]);
     if (log.remove.length) {
       await tx.deleteFrom("logs").where("user_id", "=", userId).where("scene_id", "in", log.remove).execute();
     }
@@ -132,6 +154,7 @@ export async function applyChanges(db: Db, userId: string, { log, actors, scenes
         .onConflict((oc) => oc.columns(["user_id", "scene_id"]).doUpdateSet(rest))
         .execute();
     }
+    await deleteUnused(tx, userId, files);
     await checkLimits(tx, userId);
   });
 }

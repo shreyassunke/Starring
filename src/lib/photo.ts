@@ -2,6 +2,8 @@ const STILLS = ["image/jpeg", "image/png", "image/avif"];
 /** Kept exactly as chosen, because redrawing them would lose the animation. */
 const MAYBE_ANIMATED = ["image/gif", "image/webp"];
 
+export const isAnimated = (type: string) => MAYBE_ANIMATED.includes(type);
+
 export const PHOTO_TYPES = [...STILLS, ...MAYBE_ANIMATED].join(",");
 
 const MB = 1024 * 1024;
@@ -27,6 +29,14 @@ export function fitPhoto(width: number, height: number): { width: number; height
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
+/** The picture at another size, or null when the browser can't. */
+export function redraw(bitmap: ImageBitmap, size: { width: number; height: number }): Promise<Blob | null> {
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, size);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
+}
+
 /** Checks a chosen file and shrinks stills for storage. Throws an Error worth showing. */
 export async function preparePhoto(file: File): Promise<Blob> {
   const problem = photoProblem(file);
@@ -39,11 +49,7 @@ export async function preparePhoto(file: File): Promise<Blob> {
   }
   try {
     if (MAYBE_ANIMATED.includes(file.type)) return file;
-    const canvas = document.createElement("canvas");
-    Object.assign(canvas, fitPhoto(bitmap.width, bitmap.height));
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.85));
-    return blob ?? file;
+    return (await redraw(bitmap, fitPhoto(bitmap.width, bitmap.height))) ?? file;
   } finally {
     bitmap.close();
   }

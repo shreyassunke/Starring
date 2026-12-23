@@ -8,6 +8,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 - **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
 - **Clips:** 26 of 45 seed scenes have a `youtubeId`. For the rest, `/api/clips/[sceneId]` searches trusted YouTube channels when `YOUTUBE_API_KEY` is set; otherwise the reel says there is no clip yet. The app never links out to YouTube.
+- **Viewers' own content:** any scene can be given a pasted link or an uploaded video or picture, and be replaced or removed, from the actor's profile under Edit. Only that person sees it.
 - **Portraits:** all 20 seed actors have a photo from Wikimedia Commons in `public/portraits/`. Their licences require the credits in `data/portrait-credits.json`, shown on `/about`. Every `tmdbId` is still `null`.
 - **Accounts:** Phase 3 is built with Postgres and Better Auth (email and password). Not built yet: password-reset emails and Google log-in, which need outside services.
 - **Not started:** Phase 4.
@@ -24,7 +25,11 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - `src/lib/saved-data.ts`: what gets saved, and the difference between two versions of it, which is all the app sends.
 - `src/server/`: `db.ts` opens Postgres, `auth.ts` sets up Better Auth, `user-data.ts` holds every query for a person's data, `with-user.ts` guards the routes in `src/app/api/me/`. **Every query must name the user**; nothing else keeps accounts apart. Tested in `server.test.ts`.
 - `db/migrations/`: SQL files, run in name order. Add a new file; never edit one that has run.
-- `src/lib/photo.ts` checks and shrinks pictures people upload; `photo-store.ts` keeps a guest's in IndexedDB. The limit is 4 MB, because Vercel refuses bigger uploads. GIF and WebP files are stored untouched so they stay animated.
+- `src/lib/photo.ts` checks and shrinks pictures people upload; `blob-store.ts` keeps a guest's pictures and files in IndexedDB. The limit is 4 MB, because Vercel refuses bigger uploads. GIF and WebP files are stored untouched so they stay animated.
+- `src/lib/content.ts`: what a person chose for a scene, whether it needs a format, and saving it. `content-picker.tsx` and `content-editor.tsx` are its screens; `reel-media.tsx` plays everything except YouTube.
+- `src/server/video-link.ts` finds the video behind a pasted link, using the known players in `src/lib/video-sites.ts` or what the page says about itself. **Only open people's links through `safe-fetch.ts`**, which refuses private networks.
+- `src/server/files.ts`: uploads, stored in Postgres in 3 MB parts because Vercel caps requests at 4.5 MB. Limits: 50 MB a file, 150 MB a person, 300 MB in all (the free database is about 500 MB). A file is deleted in the same transaction that stops using it.
+- A saved scene with a seed scene's id stands in for it, or hides it when `hidden` is true.
 - `scripts/enrich-tmdb.ts`: fills in portraits.
 
 ## Commands
@@ -41,13 +46,14 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 1. **Reels (home, `/`)**: a vertical, snap-scrolling feed of scenes, one per screen.
    - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate.
    - Laptop: the video fills the window between the top bar and a slim strip below it, which holds the caption, sound button, action rail and ↑/↓ buttons. (This replaces the prototype's 9:16 stage.) Support the ArrowUp/ArrowDown and j/k keys.
-   - **Nothing may sit in front of the YouTube player**, on any screen size: no overlays, covers or invisible layers. [YouTube's terms](https://developers.google.com/youtube/terms/required-minimum-functionality) forbid it.
+   - Every scene has a **format**. Vertical fills a phone screen and stands at full height, centred, on a laptop; horizontal fills a laptop window and is 16:9 on a phone. Only a viewer's own file may have the caption over it.
+   - **Nothing may sit in front of the YouTube player, or another site's**, on any screen size: no overlays, covers or invisible layers. [YouTube's terms](https://developers.google.com/youtube/terms/required-minimum-functionality) forbid it.
    - Filter by cinema/region, in the header on wide screens and in a bar under it on smaller ones. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
    - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible, even with reduced motion on, and pauses when scrolled away.
 2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, cinemas · reel count · logged count. Region chips and search across actor name and film title.
-3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, cinemas, tagline, a "Play reels" button, and a horizontal snap-scroll strip of 9:16 scene thumbnails. Tapping a thumbnail opens the feed at that scene.
+3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, cinemas, tagline, a "Play reels" button, and a horizontal snap-scroll strip of 9:16 scene thumbnails. Tapping a thumbnail opens the feed at that scene. **Edit**, on every profile, lets you select a scene, then replace its content or remove it after a confirmation. A failed replacement keeps the old content, and a new video asks for its format again. Built-in scenes can be restored.
 4. **Logbook (`/logbook`)**: stats (scenes logged, actors, average rating, cinemas), per-region bars, and a list of logged scenes with editable notes. Export/copy.
-5. **Add (`/add`)**: forms to add an actor, with one or more cinemas and an optional profile photo or GIF, and a scene. Actors you added have an Edit button on their profile. Later this becomes a submission and moderation flow.
+5. **Add (`/add`)**: forms to add an actor, with one or more cinemas and an optional profile photo or GIF, and a scene, with an optional link or uploaded video or picture. A video needs a format. For actors you added, Edit also changes their details. Later this becomes a submission and moderation flow.
 
 6. **Log in, sign up and account (`/login`, `/signup`, `/account`)**: the account page has log out, change password and delete account. Browsing and saving work without an account; that data stays in the browser until log-in.
 
@@ -68,7 +74,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - **Next.js (App Router) + TypeScript + Tailwind CSS**, deployed on **Vercel**.
 - **Postgres** (any host) through Kysely, with **Better Auth** for accounts. Chosen over Supabase so no single company is needed.
 - **TMDB API** for actor metadata and portrait headshots (`profile_path` → `https://image.tmdb.org/t/p/w500{profile_path}`). Use the `next/image` remote pattern for `image.tmdb.org`. TMDB requires attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB") and its logo on an About/credits page.
-- **YouTube IFrame Player API** via `youtube-nocookie.com`, embedding clips from official/licensed channels only (e.g. Rotten Tomatoes Movieclips, studio and music-label channels). **Never host, download or re-encode clips.**
+- **YouTube IFrame Player API** via `youtube-nocookie.com`, embedding clips from official/licensed channels only (e.g. Rotten Tomatoes Movieclips, studio and music-label channels). **Never host, download or re-encode clips for the seed collection.** Links and files that people add are private to them.
 - Keep the TMDB API key server-side only (route handler / server component). Cache TMDB responses.
 
 ### Data model (Postgres)

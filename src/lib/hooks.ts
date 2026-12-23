@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { accountStore } from "./account-store";
-import { type ActorInput, createActor, seed } from "./collection";
+import { type ActorInput, createActor, mergeCollection, seed } from "./collection";
 import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
 import { NOTHING_SAVED } from "./saved-data";
 import {
   type Actor,
   type Clip,
   type Collection,
+  type Content,
   type Scene,
   clipResponseSchema,
 } from "./schema";
@@ -36,6 +37,19 @@ export function useLogbook() {
   return { log, ...logActions };
 }
 
+function putScene(scene: Scene) {
+  accountStore.updateAdditions((c) => ({
+    ...c,
+    scenes: c.scenes.some((s) => s.id === scene.id)
+      ? c.scenes.map((s) => (s.id === scene.id ? scene : s))
+      : [...c.scenes, scene],
+  }));
+}
+
+function dropScenes(ids: string[]) {
+  accountStore.updateAdditions((c) => ({ ...c, scenes: c.scenes.filter((s) => !ids.includes(s.id)) }));
+}
+
 const collectionActions = {
   addActor(input: ActorInput): Actor {
     const actor = createActor(input, [...seed.actors, ...accountStore.getAdditions().actors]);
@@ -49,14 +63,30 @@ const collectionActions = {
       actors: c.actors.map((a) => (a.id === actorId ? { ...a, ...input } : a)),
     }));
   },
-  addScene(input: Omit<Scene, "id">): Scene {
-    const scene = { ...input, id: `c${Date.now().toString(36)}` };
+  addScene(input: Omit<Scene, "id" | "hidden">): Scene {
+    const scene = { ...input, hidden: false, id: `c${Date.now().toString(36)}` };
     accountStore.updateAdditions((c) => ({ ...c, scenes: [...c.scenes, scene] }));
     return scene;
   },
+  /** Swaps what a scene plays. If that can't be saved, the old content comes back and this throws. */
+  async replaceContent(scene: Scene, content: Content): Promise<void> {
+    const before = accountStore.getAdditions().scenes.find((s) => s.id === scene.id);
+    putScene({ ...scene, ...content });
+    if (await accountStore.saveNow()) return;
+    if (before) putScene(before);
+    else dropScenes([scene.id]);
+    throw new Error("The new content couldn’t be saved, so the old one is still here.");
+  },
+  /** A seed scene can't be deleted, only hidden for this viewer. */
   removeScene(sceneId: string) {
-    accountStore.updateAdditions((c) => ({ ...c, scenes: c.scenes.filter((s) => s.id !== sceneId) }));
+    const original = seed.scenes.find((s) => s.id === sceneId);
+    if (original) putScene({ ...original, hidden: true });
+    else dropScenes([sceneId]);
     accountStore.updateLog((l) => removeEntries(l, [sceneId]));
+  },
+  /** Undoes every change to an actor's seed scenes. */
+  restoreScenes(actorId: string) {
+    dropScenes(seed.scenes.filter((s) => s.actorId === actorId).map((s) => s.id));
   },
   removeActor(actorId: string) {
     const { scenes } = accountStore.getAdditions();
@@ -77,13 +107,7 @@ export function useCollection() {
     accountStore.getAdditions,
     () => NOTHING_SAVED.additions,
   );
-  const collection = useMemo<Collection>(
-    () => ({
-      actors: [...seed.actors, ...additions.actors],
-      scenes: [...seed.scenes, ...additions.scenes],
-    }),
-    [additions],
-  );
+  const collection = useMemo<Collection>(() => mergeCollection(seed, additions), [additions]);
   return { collection, additions, ...collectionActions };
 }
 
@@ -95,6 +119,15 @@ export function usePhoto(actorId: string) {
     () => undefined,
   );
   return { photo, savePhoto: accountStore.savePhoto, removePhoto: accountStore.removePhoto };
+}
+
+/** The address of an uploaded file. */
+export function useFile(fileId: string | null): string | undefined {
+  return useSyncExternalStore(
+    accountStore.subscribe,
+    () => (fileId ? accountStore.getFile(fileId) : undefined),
+    () => undefined,
+  );
 }
 
 async function lookUpClip(sceneId: string, signal: AbortSignal): Promise<Clip | null> {

@@ -5,6 +5,8 @@ import { createActor, seed } from "@/lib/collection";
 import { NOTHING_SAVED, type SavedData, changesSchema, diffData, savedDataSchema } from "@/lib/saved-data";
 import { createAuth } from "./auth";
 import type { Database, Db } from "./db";
+import { MAX_FILE, PART_SIZE } from "@/lib/file-parts";
+import { fileType, findFile, finishFile, readFileBytes, savePart, startFile } from "./files";
 import { migrate } from "./migrate";
 import {
   applyChanges,
@@ -159,5 +161,78 @@ describe("pictures", () => {
     expect(imageType(bytes("RIFF1234WEBPVP8 "))).toBe("image/webp");
     expect(imageType(bytes("<svg onload=alert(1)>"))).toBeNull();
     expect(imageType(new Uint8Array())).toBeNull();
+  });
+});
+
+describe("uploaded files", () => {
+  const mp4 = (size: number, fill = 7) => {
+    const bytes = new Uint8Array(size).fill(fill);
+    bytes.set([0, 0, 0, 24, ...new TextEncoder().encode("ftypisom")]);
+    return bytes;
+  };
+  const upload = async (userId: string, id: string, bytes: Uint8Array) => {
+    await startFile(db, userId, id, bytes.length);
+    for (let part = 0; part * PART_SIZE < bytes.length; part++) {
+      expect(await savePart(db, userId, id, part, bytes.slice(part * PART_SIZE, (part + 1) * PART_SIZE))).toBe(true);
+    }
+    return finishFile(db, userId, id);
+  };
+  const showing = (fileId: string): SavedData => ({
+    log: {},
+    additions: { actors: [], scenes: [{ ...scene, youtubeId: null, format: "vertical", media: { kind: "upload", type: "video", fileId } }] },
+  });
+
+  it("puts the parts back together, a range at a time", async () => {
+    const bytes = mp4(PART_SIZE + 10);
+    expect(await upload(ann, "f1", bytes)).toBe(true);
+    expect(await findFile(db, ann, "f1")).toEqual({ type: "video/mp4", size: bytes.length });
+    expect(await readFileBytes(db, ann, "f1", 2, 7)).toEqual(bytes.slice(2, 8));
+    expect(await readFileBytes(db, ann, "f1", PART_SIZE, PART_SIZE + 9)).toEqual(bytes.slice(PART_SIZE));
+    expect(await startFile(db, ann, "f1", bytes.length)).toBe(true);
+  });
+  it("won't finish with a part missing, or keep something that isn't a video or picture", async () => {
+    await startFile(db, ann, "f1", PART_SIZE + 10);
+    expect(await savePart(db, ann, "f1", 1, new Uint8Array(11))).toBe(false);
+    expect(await savePart(db, ann, "f1", 2, new Uint8Array(10))).toBe(false);
+    expect(await savePart(db, ann, "f1", 1, new Uint8Array(10))).toBe(true);
+    expect(await finishFile(db, ann, "f1")).toBe(false);
+    expect(await findFile(db, ann, "f1")).toBeNull();
+    expect(await upload(ann, "f2", new TextEncoder().encode("<html><script>alert(1)</script>"))).toBe(false);
+  });
+  it("keeps the old file until its replacement is saved, then deletes it", async () => {
+    await upload(ann, "old", mp4(20));
+    await save(ann, NOTHING_SAVED, showing("old"));
+    await upload(ann, "new", mp4(20));
+    expect(await findFile(db, ann, "old")).not.toBeNull();
+    await save(ann, showing("old"), showing("new"));
+    expect((await load(ann)).saved).toEqual(showing("new"));
+    expect(await findFile(db, ann, "old")).toBeNull();
+    await save(ann, showing("old"), showing("new"));
+    expect(await findFile(db, ann, "new")).not.toBeNull();
+    await save(ann, showing("new"), NOTHING_SAVED);
+    expect(await findFile(db, ann, "new")).toBeNull();
+  });
+  it("keeps the old file when saving the replacement fails", async () => {
+    await upload(ann, "old", mp4(20));
+    await save(ann, NOTHING_SAVED, showing("old"));
+    const scenes = Array.from({ length: 3001 }, (_, i) => ({ ...scene, id: `n${i}` }));
+    const tooMuch = { ...NOTHING_SAVED, additions: { actors: [], scenes: [...showing("new").additions.scenes, ...scenes] } };
+    await expect(save(ann, showing("old"), tooMuch)).rejects.toThrow(/too many/);
+    expect((await load(ann)).saved).toEqual(showing("old"));
+    expect(await findFile(db, ann, "old")).not.toBeNull();
+  }, 60_000);
+  it("keeps people's files apart and within limits", async () => {
+    await upload(ann, "f1", mp4(20));
+    expect(await findFile(db, bob, "f1")).toBeNull();
+    expect(await savePart(db, bob, "f1", 0, mp4(20))).toBe(false);
+    await expect(readFileBytes(db, bob, "f1", 0, 5)).rejects.toThrow();
+    await expect(startFile(db, ann, "f2", MAX_FILE + 1)).rejects.toThrow(/too big/);
+    for (const id of ["a", "b"]) await startFile(db, ann, id, MAX_FILE);
+    await expect(startFile(db, ann, "c", MAX_FILE)).rejects.toThrow(/make room/);
+  });
+  it("tells files by their contents", () => {
+    expect(fileType(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))).toBe("video/webm");
+    expect(fileType(new TextEncoder().encode("1234ftypqt  "))).toBe("video/mp4");
+    expect(fileType(new TextEncoder().encode("1234ftypheic"))).toBeNull();
   });
 });

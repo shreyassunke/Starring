@@ -89,5 +89,5 @@ export function ReelPlayer({ youtubeId, startSeconds, active, muted, onMutedChan
     else player?.pauseVideo();
   }, [player, active]);
 
-  return <div ref={mount} className="absolute inset-0" />;
+  return <div ref={mount} className="reel-player" />;
 }
