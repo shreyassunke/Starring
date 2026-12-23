@@ -9,15 +9,20 @@ type Props = {
   /** The reel on screen plays; its neighbours load but stay paused. */
   active: boolean;
   muted: boolean;
+  /** The sound was turned on or off with YouTube's own controls. */
+  onMutedChange: (muted: boolean) => void;
   /** The clip was removed, can't be embedded, or YouTube is unreachable. */
   onUnavailable: () => void;
 };
 
 /** YouTube's terms forbid placing anything in front of the player, even if it is invisible. */
-export function ReelPlayer({ youtubeId, startSeconds, active, muted, onUnavailable }: Props) {
+export function ReelPlayer({ youtubeId, startSeconds, active, muted, onMutedChange, onUnavailable }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const [player, setPlayer] = useState<YouTubePlayer | null>(null);
   const unavailable = useEffectEvent(onUnavailable);
+  const mutedChange = useEffectEvent((now: boolean) => {
+    if (now !== muted) onMutedChange(now);
+  });
 
   useEffect(() => {
     const container = mount.current;
@@ -63,6 +68,20 @@ export function ReelPlayer({ youtubeId, startSeconds, active, muted, onUnavailab
     if (muted) player?.mute();
     else player?.unMute();
   }, [player, muted]);
+
+  // YouTube has no documented event for this, so check. Only a change counts: right after our own
+  // mute() or unMute() the player still reports the old value.
+  useEffect(() => {
+    if (!player || !active) return;
+    let last = player.isMuted();
+    const timer = setInterval(() => {
+      const now = player.isMuted();
+      if (now === last) return;
+      last = now;
+      mutedChange(now);
+    }, 300);
+    return () => clearInterval(timer);
+  }, [player, active]);
 
   // Plays even with reduced motion on: the clip is the content, it starts muted, and it can be paused.
   useEffect(() => {

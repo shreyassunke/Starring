@@ -117,7 +117,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
                 active={i === activeIndex}
                 near={activeIndex >= 0 && Math.abs(i - activeIndex) <= 1}
                 muted={muted}
-                onToggleMuted={() => setMuted((m) => !m)}
+                onMutedChange={setMuted}
               />
             )
           );

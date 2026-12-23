@@ -12,7 +12,7 @@ const bodoni = Bodoni_Moda({
 const jost = Jost({ subsets: ["latin"], variable: "--font-jost" });
 
 export const metadata: Metadata = {
-  title: { default: "Stardom", template: "%s · Stardom" },
+  title: { default: "Starring", template: "%s · Starring" },
   description:
     "Swipe through the defining scenes of great screen actors, from Hollywood to world cinema, and log the ones you've seen.",
 };

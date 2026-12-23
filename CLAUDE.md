@@ -1,4 +1,4 @@
-# Stardom
+# Starring
 
 A minimal, luxury-styled web app for great screen performances. Users swipe through a vertical **reels feed** of actors' defining scenes, open **actor profiles**, and keep a personal **logbook** (seen / rating / notes). It starts with Hollywood and expands into world cinema: Hindi, Tamil, Telugu, Malayalam, Korean, Japanese and more.
 

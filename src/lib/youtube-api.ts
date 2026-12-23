@@ -4,6 +4,7 @@ export type YouTubePlayer = {
   pauseVideo(): void;
   mute(): void;
   unMute(): void;
+  isMuted(): boolean;
   destroy(): void;
 };
 

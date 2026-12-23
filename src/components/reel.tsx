@@ -15,10 +15,10 @@ type Props = {
   /** On screen or next to it, so the clip should be loaded. */
   near: boolean;
   muted: boolean;
-  onToggleMuted: () => void;
+  onMutedChange: (muted: boolean) => void;
 };
 
-export function Reel({ scene, actor, position, active, near, muted, onToggleMuted }: Props) {
+export function Reel({ scene, actor, position, active, near, muted, onMutedChange }: Props) {
   const { clip, searching, reportUnavailable } = useClip(scene, near);
 
   return (
@@ -50,6 +50,7 @@ export function Reel({ scene, actor, position, active, near, muted, onToggleMute
                 startSeconds={clip.startSeconds}
                 active={active}
                 muted={muted}
+                onMutedChange={onMutedChange}
                 onUnavailable={() => reportUnavailable(clip.youtubeId)}
               />
             )}
@@ -60,7 +61,7 @@ export function Reel({ scene, actor, position, active, near, muted, onToggleMute
             {clip && (
               <button
                 type="button"
-                onClick={onToggleMuted}
+                onClick={() => onMutedChange(!muted)}
                 aria-pressed={!muted}
                 className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white"
               >

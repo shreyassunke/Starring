@@ -8,17 +8,17 @@ export const metadata: Metadata = { title: "About and credits" };
 export default function AboutPage() {
   return (
     <Page>
-      <h1 className="text-[clamp(36px,6vw,56px)]">About Stardom</h1>
+      <h1 className="text-[clamp(36px,6vw,56px)]">About Starring</h1>
       <div className="mt-6 max-w-[62ch] space-y-4">
         <p>
-          Stardom collects the scenes that define great screen actors. Swipe through the reels, open an
+          Starring collects the scenes that define great screen actors. Swipe through the reels, open an
           actor’s profile, and log the scenes you’ve seen.
         </p>
         <p>With an account, your logbook and anything you add are saved to it. Without one, they
           stay in your browser.</p>
         <h2 className="pt-6 text-[30px]">Credits</h2>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        <p>Clips are embedded from YouTube and belong to their owners. Stardom never hosts or copies them.</p>
+        <p>Clips are embedded from YouTube and belong to their owners. Starring never hosts or copies them.</p>
         <h2 className="pt-6 text-[30px]">Portraits</h2>
         <p>Photos from Wikimedia Commons, cropped and shown in black and white.</p>
       </div>

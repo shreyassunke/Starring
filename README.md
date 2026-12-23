@@ -1,4 +1,4 @@
-# Stardom
+# Starring
 
 Reels for great screen performances: swipe through actors' defining scenes, open their profiles, and log what you've watched.
 

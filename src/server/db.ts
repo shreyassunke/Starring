@@ -59,7 +59,7 @@ function lockLocalFolder() {
       if (owner === process.pid) break;
       if (isRunning(owner)) {
         throw new Error(
-          `Another copy of Stardom (process ${owner}) is using the local database. Stop it first. If there isn't one, delete ${file}.`,
+          `Another copy of Starring (process ${owner}) is using the local database. Stop it first. If there isn't one, delete ${file}.`,
         );
       }
       rmSync(file, { force: true });
