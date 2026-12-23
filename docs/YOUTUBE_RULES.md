@@ -1,0 +1,79 @@
+# YouTube player rules
+
+**Read this before changing anything that shows, starts, sizes, covers or responds to a YouTube player or thumbnail.**
+Check the change against the rules, and say plainly if a request would break one.
+
+This is a summary in our own words, made on 23 December 2026. It is not legal advice. The originals decide, and they change:
+
+- [Required Minimum Functionality](https://developers.google.com/youtube/terms/required-minimum-functionality) (RMF below)
+- [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) (DP below)
+- [Branding Guidelines](https://developers.google.com/youtube/terms/branding-guidelines) (not summarised here)
+- [Revision history](https://developers.google.com/youtube/terms/revision-history)
+- [Player parameters](https://developers.google.com/youtube/player_parameters): the only supported ways to change the player
+
+There is no exception for small, private or unfinished apps. YouTube can suspend access for breaking the rules.
+
+## The player
+
+| Rule | Source |
+|---|---|
+| Put nothing in front of any part of the player, and don't obscure it. This includes its controls, and invisible layers. | RMF, Overlays and frames |
+| Change the player only in ways its documentation describes. | RMF, Player attributes |
+| Don't block or modify any part of the player or what it does. Don't remove, hide or disable its links. | DP, prohibited actions |
+| Don't hide or interfere with YouTube's branding or attribution. | DP, Branding |
+| Don't use hovering over or touching the player to trigger an action for the viewer. | RMF, Mouseovers |
+| At least 200 × 200 px, and big enough for its controls. For 16:9, 480 × 270 or more is recommended. | RMF, Player size |
+| Send the `Referer` header. Use `strict-origin-when-cross-origin`. | RMF, Identity |
+| Don't nest the player in frames to hide where it is used. | DP, prohibited actions |
+
+## Starting by itself
+
+| Rule | Source |
+|---|---|
+| Start only once the player is visible, with more than half of it on screen. | RMF, Autoplay |
+| Once the player is fully visible, start straight away. | RMF, Autoplay |
+| Only one player may autoplay on a screen at a time. | RMF, Autoplay |
+| No background playing: the player must be on the screen the viewer is looking at. | DP, prohibited actions |
+| A thumbnail that starts a video must be at least 120 × 70 px. | RMF, Autoplay |
+
+## The videos
+
+- Never download, cache or store them, or offer them offline.
+- Don't separate or replace the sound or the picture.
+- Don't charge for watching, reward it, or require anything but pressing play.
+- Don't block YouTube's adverts or sell adverts on the player.
+- Look up whether each video is Made for Kids. If it is, turn tracking off.
+- Data from the YouTube Data API may be kept for 30 days at most, then refreshed or deleted.
+
+## The app around them
+
+- Link to [YouTube's Terms of Service](https://www.youtube.com/t/terms), and say in our own terms that using the app means agreeing to them.
+- Have people accept a privacy policy before using the app. It must link to [Google's](http://www.google.com/policies/privacy).
+- Wherever YouTube videos or thumbnails appear, make clear that they come from YouTube.
+
+## What the player can't do
+
+- `controls=0` doesn't remove the title, pause button and logo shown for about the first four seconds. No documented setting does. Hiding the player until they fade is slow, and breaks the autoplay rule.
+- Clicks on the player belong to YouTube, so they can't also open something of ours.
+
+## Where the app stands
+
+Keep this up to date.
+
+**Follows the rules**
+- Reels: nothing in front of the player, and it plays only when at least 60% visible.
+- Scene cards:
+  - The title, Watch and edit buttons sit below the player. Its clicks, links and pause button are its own.
+  - Square corners and an outside border, so the card cuts into no part of it.
+  - At least 480 × 270 for 16:9 cards and 204 px wide for 9:16 ones. It is never hidden, and starts only at full size and wholly on screen.
+  - It goes away when the page scrolls (the header would cover it), the pointer leaves or the tab is hidden.
+  - Pointing at our thumbnail starts it. Pointing at the player itself does nothing.
+  - The card names YouTube as the source.
+
+**Known breaches**
+- None in the players. The list below still has to be done.
+
+**Missing before a public launch**
+- Link to YouTube's terms, our own terms, and a privacy policy people accept
+- Made for Kids check
+- YouTube named beside thumbnails at rest. Now it shows only once a card is open, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

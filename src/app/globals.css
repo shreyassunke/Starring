@@ -144,8 +144,8 @@
     overflow: hidden;
     border-radius: 10px;
     outline: 1px solid transparent;
-    outline-offset: -1px;
     transition:
+      border-radius var(--move),
       top var(--move),
       left var(--move),
       width var(--move),
@@ -158,6 +158,8 @@
     left: var(--x);
     width: var(--w);
     z-index: 5;
+    /* Square, with the line outside, so that neither cuts into the player. */
+    border-radius: 0;
     background: var(--card);
     outline-color: var(--line);
     transition-delay: 0s;
@@ -168,13 +170,14 @@
     isolation: isolate;
     overflow: hidden;
     border-radius: 10px;
+    transition: border-radius var(--move);
     color: #f4f2ee;
   }
   .scene-picture:focus-visible {
     outline-offset: -3px;
   }
   .scene-card[data-open] .scene-picture {
-    border-radius: 10px 10px 0 0;
+    border-radius: 0;
   }
   .scene-badge,
   .scene-caption {
@@ -197,6 +200,16 @@
   .scene-card[data-open] .scene-info {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+  .scene-open {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 12px 56px 12px 14px;
+  }
+  .scene-open:hover .pill {
+    border-color: var(--ink);
   }
   /* Below the picture, never on it. */
   .scene-loading {
@@ -238,7 +251,7 @@
       opacity: 0;
     }
     .scene-edit {
-      inset: auto 6px 10px auto;
+      inset: auto 6px 12px auto;
       background: transparent;
       color: var(--ink);
       opacity: 0;
