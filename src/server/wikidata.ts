@@ -259,7 +259,10 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
         throw new Unavailable(`${new URL(url).hostname} answered ${res.status}`, wait || undefined);
       }
       // A query that runs out of time is cut off part-way, which makes this throw.
-      return (await res.json()) as unknown;
+      const reply: unknown = await res.json();
+      // Wikimedia reports some failures, such as a busy search, in a reply that otherwise looks fine.
+      if (typeof reply === "object" && reply !== null && "error" in reply) throw new Unavailable(`${new URL(url).hostname} answered with an error`);
+      return reply;
     };
     for (let attempt = 1; ; attempt++) {
       try {
@@ -435,7 +438,8 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
         wbetterms: "label|alias",
         uselang: "en",
       });
-      const { query } = nameSearchSchema.parse(await request(`${SEARCH}?${params}`));
+      const { query, batchcomplete } = nameSearchSchema.parse(await request(`${SEARCH}?${params}`));
+      if (!query && !batchcomplete) throw new Error("Wikidata's search didn't finish");
       return (query?.pages ?? [])
         .toSorted((a, b) => a.index - b.index)
         .flatMap(({ title, entityterms: { label: labels, alias } }) => {

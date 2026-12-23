@@ -109,6 +109,17 @@ describe("finding who an added actor is", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ batchcomplete: true })));
     expect(await findByName("Nobody Atall")).toEqual([]);
   });
+  it("doesn't take a busy or unfinished search for an empty one", async () => {
+    const ileana = { title: "Q1", index: 1, entityterms: { label: ["Ileana D'Cruz"] } };
+    const replies = [{ error: { code: "cirrussearch-too-busy-error" } }, { query: { pages: [ileana] } }];
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(replies.shift())));
+    const { findByName } = createWikidata({ retryDelay: 0 });
+    expect(await findByName("Illeana D'Cruz")).toEqual([{ id: "Q1", gap: 0 }]);
+    for (const reply of [{ error: { code: "busy" } }, {}]) {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json(reply)));
+      await expect(findByName("Illeana D'Cruz")).rejects.toThrow();
+    }
+  });
 });
 
 describe("finding clips for them", () => {
