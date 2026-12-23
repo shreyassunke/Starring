@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { accountStore } from "./account-store";
-import { type ActorInput, createActor, mergeCollection, seed, withScene } from "./collection";
+import { type ActorInput, createActor, isOwnActor, mergeCollection, seed, withActorRestored, withScene } from "./collection";
 import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
-import { NOTHING_SAVED } from "./saved-data";
+import { NOTHING_SAVED, withoutActor } from "./saved-data";
 import {
   type Actor,
   type Clip,
@@ -88,19 +88,17 @@ const collectionActions = {
   restoreScenes(actorId: string) {
     dropScenes(seed.scenes.filter((s) => s.actorId === actorId).map((s) => s.id));
   },
-  removeActor(actorId: string) {
-    const { scenes } = accountStore.getAdditions();
-    const orphaned = scenes.filter((s) => s.actorId === actorId).map((s) => s.id);
-    accountStore.updateAdditions((c) => ({
-      actors: c.actors.filter((a) => a.id !== actorId),
-      scenes: c.scenes.filter((s) => s.actorId !== actorId),
-    }));
-    accountStore.updateLog((l) => removeEntries(l, orphaned));
-    accountStore.removePhoto(actorId).catch(() => {});
+  /** Throws an Error worth showing, with the actor still there, if that fails. */
+  async deleteActor(actor: Actor): Promise<void> {
+    await accountStore.updateOnceSaved((data) => withoutActor(data, actor));
+    if (isOwnActor(actor.id)) accountStore.removePhoto(actor.id).catch(() => {});
+  },
+  restoreActor(actorId: string) {
+    accountStore.updateAdditions((c) => withActorRestored(c, actorId));
   },
 };
 
-/** The seed collection plus whatever the viewer has added. */
+/** The seed collection plus whatever the viewer has added, without what they deleted. */
 export function useCollection() {
   const additions = useSyncExternalStore(
     accountStore.subscribe,

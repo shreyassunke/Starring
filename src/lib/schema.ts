@@ -31,6 +31,8 @@ const currentActorSchema = z.object({
   tmdbId: z.number().int().nullable(),
   /** A photo in `public` ("/portraits/abc.webp"), on Wikimedia Commons ("/commons/Abc.jpg"), or a TMDB `profile_path` ("/abc.jpg"). */
   portraitPath: z.string().startsWith("/").nullable().default(null),
+  /** The viewer deleted them. Only for actors from the seed or the catalogue: a person's own are really removed. */
+  hidden: z.literal(true).optional(),
 });
 export const actorSchema = z.preprocess(upgradeActor, currentActorSchema);
 export type Actor = z.infer<typeof actorSchema>;

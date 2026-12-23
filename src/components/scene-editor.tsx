@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { accountStore } from "@/lib/account-store";
 import { hasContent } from "@/lib/collection";
 import { EMPTY_DRAFT, draftProblem, saveDraft } from "@/lib/content";
 import { useCollection } from "@/lib/hooks";
 import type { Scene } from "@/lib/schema";
 import { ContentPicker, FormatChoice } from "./content-picker";
+import { Dialog } from "./dialog";
 import { PhotoInput } from "./photo-input";
 import { SceneThumb } from "./scene-thumb";
 
@@ -22,16 +23,8 @@ type Props = {
 /** Everything that can be done to one scene: replace, re-tag, choose a thumbnail, remove. */
 export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
   const { removeScene } = useCollection();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<"options" | "replace" | "remove">("options");
   const [busy, setBusy] = useState(false);
-  const title = useId();
-  useLayoutEffect(() => {
-    const el = dialog.current;
-    el?.showModal();
-    // Closing it hands focus back to the button that opened it, if done before it leaves the page.
-    return () => el?.close();
-  }, []);
 
   const headings = {
     options: `Edit “${scene.title}”`,
@@ -40,21 +33,7 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
   };
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={title}
-      onCancel={(e) => {
-        if (busy) e.preventDefault();
-      }}
-      // React's development mode closes and reopens it on arrival, and the event comes after that.
-      onClose={(e) => {
-        if (!e.currentTarget.open) onClose();
-      }}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[min(480px,calc(100vw-32px))] overflow-y-auto rounded-[10px] border border-line bg-card p-6 text-ink backdrop:bg-black/60"
-    >
-      <h2 id={title} className="text-[26px] wrap-anywhere">
-        {headings[view]}
-      </h2>
+    <Dialog title={headings[view]} busy={busy} onClose={() => onClose()}>
       {view === "options" && (
         <Options scene={scene} hue={hue} busy={busy} onBusy={setBusy} onView={setView} onClose={() => onClose()} />
       )}
@@ -89,7 +68,7 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
           </div>
         </>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 

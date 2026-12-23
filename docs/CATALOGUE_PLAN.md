@@ -198,7 +198,7 @@ An actor who is new to the collection gets their name, cinemas and credited phot
 
 - `npm run catalogue:import -- --cinema Malayalam --top 200` picks actors with 10 or more films, best known first.
 - `GET /api/actors?q=&region=&after=` returns 48 at a time. It has no user data, so it can be cached publicly.
-- `/actors` shows the collection first, then "More actors" from the catalogue. Search covers both and forgives misspellings.
+- `/actors` is one list: the collection first, then the catalogue, without duplicates. Search covers both and forgives misspellings.
 - "Add a scene" works from any catalogue actor (findings 1 and 2).
 - Start with 200 per cinema, check them by eye, then grow to 5,000. I estimate under an hour for the full import; the 200s will show the real speed.
 

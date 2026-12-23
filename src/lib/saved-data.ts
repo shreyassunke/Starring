@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { type Collection, type Log, actorSchema, collectionSchema, logEntrySchema, sceneSchema } from "./schema";
+import { isOwnActor } from "./collection";
+import { removeEntries } from "./logbook";
+import { type Actor, type Collection, type Log, actorSchema, collectionSchema, logEntrySchema, sceneSchema } from "./schema";
 
 /** Everything a person saves, apart from pictures. */
 export type SavedData = { log: Log; additions: Collection };
@@ -49,6 +51,20 @@ export const meSchema: z.ZodType<Me> = z.union([
 
 export function isEmpty({ log, additions }: SavedData): boolean {
   return !Object.keys(log).length && !additions.actors.length && !additions.scenes.length;
+}
+
+/**
+ * What is left when someone deletes an actor. One they added goes for good, with their scenes and logbook
+ * entries. Any other is only hidden, and keeps those in case the person restores them.
+ */
+export function withoutActor({ log, additions }: SavedData, actor: Actor): SavedData {
+  const actors = additions.actors.filter((a) => a.id !== actor.id);
+  if (!isOwnActor(actor.id)) return { log, additions: { ...additions, actors: [...actors, { ...actor, hidden: true }] } };
+  const theirs = additions.scenes.filter((s) => s.actorId === actor.id);
+  return {
+    log: removeEntries(log, theirs.map((s) => s.id)),
+    additions: { actors, scenes: additions.scenes.filter((s) => !theirs.includes(s)) },
+  };
 }
 
 function diffList<T extends { id: string }>(from: T[], to: T[]) {

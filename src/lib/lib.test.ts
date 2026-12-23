@@ -5,11 +5,12 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
-import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withScene } from "./collection";
+import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { fitPhoto, photoProblem } from "./photo";
+import { type SavedData, withoutActor } from "./saved-data";
 import { type Log, actorSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
@@ -48,6 +49,35 @@ describe("catalogue", () => {
     const saved = { ...seed.actors[0]!, name: "Old name" };
     expect(mergeCollection(seed, { actors: [saved], scenes: [] }).actors).toEqual(seed.actors);
   });
+  describe("one list of actors", () => {
+    const own = (name: string, regions: ("Telugu" | "Hindi")[] = ["Telugu"]) => createActor({ name, regions, tagline: "" }, []);
+    const found = (name: string, slug: string) => ({ ...person, name, slug, regions: ["Telugu" as const, "Tamil" as const] });
+    const names = (list: { name: string }[]) => list.map((a) => a.name);
+
+    it("holds the collection, then the catalogue", () => {
+      expect(names(oneList(seed.actors, seed.actors, [person]))).toEqual([...names(seed.actors), "Tovino Thomas"]);
+    });
+    it.each([
+      ["Kajal Agarwal", "Kajal Aggarwal"],
+      ["Tamanah Bhatia", "Tamannaah Bhatia"],
+      ["Illeana D'Cruz", "Ileana D’Cruz"],
+      ["Anushka Shetty", "Anushka Shetty"],
+    ])("lists the %s someone added once, not beside the catalogue's %s", (added, name) => {
+      const mine = own(added);
+      expect(oneList([mine], [mine], [found(name, "a")])).toEqual([mine]);
+      // The search matched only the catalogue's spelling.
+      expect(oneList([], [mine], [found(name, "a")])).toEqual([mine]);
+    });
+    it("keeps different people apart", () => {
+      const mine = own("Pooja Bhatt");
+      expect(names(oneList([mine], [mine], [found("Pooja Hegde", "a")]))).toEqual(["Pooja Bhatt", "Pooja Hegde"]);
+      const inHindi = own("Vijay", ["Hindi"]);
+      expect(oneList([inHindi], [inHindi], [found("Vijay", "a")])).toHaveLength(2);
+      // Two people in the catalogue can share a name.
+      const saved = toActor(found("Vijay", "vijay"));
+      expect(oneList([saved], [saved], [found("Vijay", "vijay"), found("Vijay", "vijay-2")]).map((a) => a.id)).toEqual(["vijay", "vijay-2"]);
+    });
+  });
   it("shows photos from Wikimedia Commons", () => {
     expect(portraitUrl(toActor(person))).toBe(
       "https://commons.wikimedia.org/wiki/Special:FilePath/Tovino%20%26%20co.jpg?width=500",
@@ -69,6 +99,41 @@ describe("catalogue", () => {
     );
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 1973 })).toEqual([own]);
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 2005 })).toEqual([]);
+  });
+});
+
+describe("deleting an actor", () => {
+  const mine = createActor({ name: "Kajal", regions: ["Telugu"], tagline: "" }, []);
+  const theirs = seed.scenes[0]!;
+  const builtIn = seed.actors.find((a) => a.id === theirs.actorId)!;
+  const extra = { ...theirs, id: "c2" };
+  const data: SavedData = {
+    log: { c1: { seen: true, at: 1 }, c2: { seen: true, at: 2 }, [theirs.id]: { seen: true, at: 3 } },
+    additions: { actors: [mine], scenes: [{ ...theirs, id: "c1", actorId: mine.id }, extra] },
+  };
+
+  it("takes everything of an actor someone added, and nothing else", () => {
+    const { c1, ...log } = data.log;
+    expect(c1).toBeDefined();
+    expect(withoutActor(data, mine)).toEqual({ log, additions: { actors: [], scenes: [extra] } });
+  });
+  it("hides any other actor with their scenes, until they are restored", () => {
+    const after = withoutActor(data, builtIn);
+    const { actors, scenes } = mergeCollection(seed, after.additions);
+    expect(actors.some((a) => a.id === builtIn.id)).toBe(false);
+    expect(scenes.some((s) => s.actorId === builtIn.id)).toBe(false);
+    expect(actors).toHaveLength(seed.actors.length);
+    expect(loggedScenes({ actors, scenes }, after.log).map((l) => l.scene.id)).toEqual(["c1"]);
+
+    const restored = withActorRestored(after.additions, builtIn.id);
+    expect(mergeCollection(seed, restored)).toEqual(mergeCollection(seed, data.additions));
+    expect(after.log).toEqual(data.log);
+  });
+  it("brings back an actor someone adds a scene to", () => {
+    const actor = toActor({ slug: "a-b", name: "A B", regions: ["Tamil"], tmdbId: null, portraitPath: null });
+    const { additions } = withoutActor(data, actor);
+    const scene = { ...theirs, id: "c3", actorId: actor.id };
+    expect(mergeCollection(seed, withScene(additions, scene, actor)).actors).toContainEqual(actor);
   });
 });
 

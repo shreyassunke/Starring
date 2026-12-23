@@ -2,18 +2,28 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { oneList } from "@/lib/catalogue";
+import { useCatalogueSearch } from "@/lib/catalogue-search";
 import { plural, regionsOf, scenesOf, searchActors } from "@/lib/collection";
 import { useCollection, useLogbook } from "@/lib/hooks";
 import type { Region } from "@/lib/schema";
-import { ACTOR_GRID, MoreActors } from "./more-actors";
 import { Portrait } from "./portrait";
 
+/** Everyone in one list: the collection first, then the catalogue, best known first. */
 export function ActorsGallery() {
-  const { collection } = useCollection();
+  const { collection, additions } = useCollection();
   const { log } = useLogbook();
   const [region, setRegion] = useState<Region>();
   const [query, setQuery] = useState("");
-  const actors = searchActors(collection, { region, query });
+  const catalogue = useCatalogueSearch(query, region);
+  const { status, after, loadMore } = catalogue;
+  const deleted = new Set(additions.actors.filter((a) => a.hidden).map((a) => a.id));
+  const inCollection = new Set(collection.actors.map((a) => a.id));
+  const actors = oneList(
+    searchActors(collection, { region, query }),
+    collection.actors,
+    catalogue.people.filter((p) => !deleted.has(p.slug)),
+  );
 
   return (
     <>
@@ -42,19 +52,25 @@ export function ActorsGallery() {
       </div>
 
       {actors.length > 0 && (
-        <ul className={ACTOR_GRID}>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(42%,200px),1fr))] gap-x-[22px] gap-y-[34px]">
           {actors.map((actor) => {
             const scenes = scenesOf(collection.scenes, actor.id);
             const logged = scenes.filter((s) => log[s.id]).length;
             return (
               <li key={actor.id}>
-                <Link href={`/actors/${actor.id}`} className="group block">
+                <Link
+                  href={`/actors/${actor.id}`}
+                  // The catalogue is far too long to load ahead.
+                  prefetch={inCollection.has(actor.id) ? undefined : false}
+                  className="group block"
+                >
                   <div className="transition-transform duration-500 group-hover:scale-[1.015]">
                     <Portrait actor={actor} sizes="(width < 760px) 50vw, 240px" />
                   </div>
                   <h2 className="mt-3 text-[22px] leading-[1.15]">{actor.name}</h2>
                   <p className="text-[14px] text-mute">
-                    {actor.regions.join(", ")} · {plural(scenes.length, "reel")}
+                    {actor.regions.join(", ")}
+                    {scenes.length > 0 && ` · ${plural(scenes.length, "reel")}`}
                     {logged > 0 && <span className="font-medium text-acc"> · {logged} logged</span>}
                   </p>
                 </Link>
@@ -63,7 +79,24 @@ export function ActorsGallery() {
           })}
         </ul>
       )}
-      <MoreActors query={query} region={region} shown={new Set(actors.map((a) => a.id))} />
+      {status === "ready" && !actors.length && !after && (
+        <p className="py-8 text-mute">
+          No actors match. Try another cinema, or{" "}
+          <Link href="/add" className="text-ink underline underline-offset-4">
+            add them
+          </Link>
+          .
+        </p>
+      )}
+      <div role="status" className="mt-8 text-mute empty:hidden">
+        {status === "loading" && (catalogue.query || catalogue.people.length > 0) ? "Looking for more actors…" : null}
+        {status === "failed" ? "The rest of the list couldn’t be loaded." : null}
+      </div>
+      {(status === "failed" || (status === "ready" && after)) && (
+        <button type="button" onClick={loadMore} className="pill mt-4">
+          {status === "failed" ? "Try again" : "Show more"}
+        </button>
+      )}
     </>
   );
 }

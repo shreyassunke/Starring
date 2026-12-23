@@ -11,25 +11,33 @@ export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
 export const hasContent = (s: Scene) => !!(s.youtubeId || s.media);
 
 /**
- * The seed plus what the viewer added. A saved scene with a seed scene's id stands in for it.
- * For actors the seed wins: someone may have saved an actor who joined the seed later.
+ * The seed plus what the viewer added, without what they deleted. A saved scene with a seed scene's id
+ * stands in for it. For actors the seed wins: someone may have saved an actor who joined the seed later.
  */
 export function mergeCollection(base: Collection, additions: Collection): Collection {
   const replaced = new Set(additions.scenes.map((s) => s.id));
   const builtIn = new Set(base.actors.map((a) => a.id));
+  const deleted = new Set(additions.actors.filter((a) => a.hidden).map((a) => a.id));
   return {
-    actors: [...base.actors, ...additions.actors.filter((a) => !builtIn.has(a.id))],
-    scenes: [...base.scenes.filter((s) => !replaced.has(s.id)), ...additions.scenes].filter((s) => !s.hidden),
+    actors: [...base.actors, ...additions.actors.filter((a) => !builtIn.has(a.id))].filter((a) => !deleted.has(a.id)),
+    scenes: [...base.scenes.filter((s) => !replaced.has(s.id)), ...additions.scenes].filter(
+      (s) => !s.hidden && !deleted.has(s.actorId),
+    ),
   };
 }
 
 /**
  * Adds a scene to what someone has saved. An actor from the catalogue is saved with it: without
- * them, the feed and logbook wouldn't know whose scene it is.
+ * them, the feed and logbook wouldn't know whose scene it is. One the person had deleted comes back.
  */
 export function withScene(additions: Collection, scene: Scene, actor: Actor | undefined): Collection {
   const known = !actor || [...seed.actors, ...additions.actors].some((a) => a.id === actor.id);
-  return { actors: known ? additions.actors : [...additions.actors, actor], scenes: [...additions.scenes, scene] };
+  const { actors } = withActorRestored(additions, scene.actorId);
+  return { actors: known ? actors : [...actors, actor], scenes: [...additions.scenes, scene] };
+}
+
+export function withActorRestored(additions: Collection, actorId: string): Collection {
+  return { ...additions, actors: additions.actors.map((a) => (a.id === actorId && a.hidden ? { ...a, hidden: undefined } : a)) };
 }
 
 /** Regions that have at least one actor, in the order they first appear. */
@@ -97,6 +105,9 @@ export function slugBase(name: string): string {
       .replace(/^-|-$/g, "") || "actor"
   );
 }
+
+/** Whether someone added this actor themselves, rather than finding them in the seed or the catalogue. */
+export const isOwnActor = (actorId: string) => actorId.endsWith("-x");
 
 /** The "-x" suffix keeps added actors from ever colliding with the seed or the catalogue. */
 function slugFor(name: string, taken: ReadonlySet<string>): string {

@@ -41,11 +41,18 @@ export default async function ActorPage({ params }: PageProps<"/actors/[slug]">)
   ]);
   return (
     <Page>
-      <ActorProfile slug={slug} person={person}>
+      <ActorProfile
+        slug={slug}
+        person={person}
+        work={
+          <>
+            {films && <Filmography films={films} thisYear={new Date().getFullYear()} />}
+            {person && <Awards awards={person.awards} />}
+          </>
+        }
+      >
         {person && <Biography bio={person.bio} today={new Date().toISOString().slice(0, 10)} />}
       </ActorProfile>
-      {films && <Filmography films={films} thisYear={new Date().getFullYear()} />}
-      {person && <Awards awards={person.awards} />}
     </Page>
   );
 }

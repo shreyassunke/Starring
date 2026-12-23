@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { type Person, type Photo, toActor } from "@/lib/catalogue";
 import { plural, scenesOf, seed } from "@/lib/collection";
@@ -9,33 +8,70 @@ import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { ConfirmButton } from "./confirm-button";
+import { DeleteActor } from "./delete-actor";
 import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
 import { SceneCard } from "./scene-card";
 import { SceneEditor } from "./scene-editor";
 
+/** For what replaces the button someone just used. */
+const takeFocus = (el: HTMLElement | null) => el?.focus();
+
 const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
 
-/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. `children` go above the scenes. */
+/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. `children` go above the scenes and `work` below. */
 export function ActorProfile({
   slug,
   person,
   children,
+  work,
 }: {
   slug: string;
   person: Person | "unavailable" | null;
   children?: React.ReactNode;
+  work?: React.ReactNode;
 }) {
-  const router = useRouter();
   const hydrated = useHydrated();
-  const { collection, additions, removeActor } = useCollection();
+  const { collection, additions, restoreActor } = useCollection();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  /** Who was just deleted here. An actor someone added leaves no other trace. */
+  const [deletedName, setDeletedName] = useState<string>();
+  const hidden = additions.actors.find((a) => a.id === slug && a.hidden);
   const inCollection = collection.actors.find((a) => a.id === slug);
   const known = person === "unavailable" || inSeed(slug) ? null : person;
   const fromCatalogue = known && toActor(known);
   // The catalogue's photo may have changed since a viewer saved this actor, and the credit must match it.
   const actor = fromCatalogue ? { ...fromCatalogue, ...inCollection, portraitPath: fromCatalogue.portraitPath } : inCollection;
 
+  const gone = hidden?.name ?? deletedName;
+  if (gone) {
+    return (
+      <>
+        <h1 className="text-[clamp(36px,6vw,56px)] wrap-anywhere">{gone} is deleted</h1>
+        <p role="status" className="mt-3 max-w-[58ch] text-mute">
+          {hidden ? "This profile is no longer in your list. Restoring it brings back its scenes and your logbook entries for them." : "The profile you added is gone."}
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <Link href="/actors" ref={deletedName ? takeFocus : undefined} className="pill pill-solid">
+            See all actors
+          </Link>
+          {hidden && (
+            <button
+              type="button"
+              onClick={() => {
+                setDeletedName(undefined);
+                restoreActor(slug);
+              }}
+              className="pill"
+            >
+              Restore profile
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
   if (!actor) {
     if (!hydrated) return null;
     if (person === "unavailable") return <h1 className="text-[clamp(36px,6vw,56px)]">This actor couldn’t be loaded</h1>;
@@ -85,22 +121,28 @@ export function ActorProfile({
                 Edit details
               </button>
             )}
+            <button type="button" disabled={!hydrated} onClick={() => setDeleting(true)} className="pill">
+              Delete profile
+            </button>
           </div>
         </div>
       </div>
-      {added && editing && (
-        <EditActor
+      {deleting && (
+        <DeleteActor
           actor={actor}
-          onClose={() => setEditing(false)}
-          onRemove={() => {
-            removeActor(actor.id);
-            router.push("/actors");
+          sceneCount={scenes.length}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false);
+            setDeletedName(actor.name);
           }}
         />
       )}
+      {added && editing && <EditActor actor={actor} onClose={() => setEditing(false)} />}
       {children}
       {/* A catalogue actor nobody has added scenes to: the button above says what to do. */}
       {(scenes.length > 0 || !known) && <SceneGrid actor={actor} scenes={scenes} />}
+      {work}
     </>
   );
 }
@@ -126,15 +168,7 @@ function PhotoCredit({ actorId, photo }: { actorId: string; photo: Photo }) {
   );
 }
 
-function EditActor({
-  actor,
-  onClose,
-  onRemove,
-}: {
-  actor: Actor;
-  onClose: () => void;
-  onRemove: () => void;
-}) {
+function EditActor({ actor, onClose }: { actor: Actor; onClose: () => void }) {
   const { updateActor } = useCollection();
   const [error, setError] = useState("");
 
@@ -162,9 +196,6 @@ function EditActor({
           <button type="button" onClick={onClose} className="pill">
             Cancel
           </button>
-          <ConfirmButton className="pill sm:ml-auto" onConfirm={onRemove}>
-            Remove actor
-          </ConfirmButton>
         </div>
         <p role="status" className="mt-2.5 text-[14px] text-acc empty:hidden">
           {error}

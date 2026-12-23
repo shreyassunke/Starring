@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { toActor } from "@/lib/catalogue";
 import { createActor, mergeCollection, seed, withScene } from "@/lib/collection";
 import { loggedScenes } from "@/lib/logbook";
-import { NOTHING_SAVED, type SavedData, changesSchema, diffData, savedDataSchema } from "@/lib/saved-data";
+import { NOTHING_SAVED, type SavedData, changesSchema, diffData, savedDataSchema, withoutActor } from "@/lib/saved-data";
 import { createAuth } from "./auth";
 import type { Database, Db } from "./db";
 import { MAX_FILE, PART_SIZE } from "@/lib/file-parts";
@@ -109,6 +109,12 @@ describe("saved data", () => {
     });
     const { log, additions } = (await load(ann)).saved;
     expect(loggedScenes(mergeCollection(seed, additions), log).map((l) => l.actor.name)).toEqual(["Tovino Thomas"]);
+  });
+  it("remembers which actors were deleted, for that person only", async () => {
+    const deleted = withoutActor(NOTHING_SAVED, seed.actors[0]!);
+    await save(ann, NOTHING_SAVED, deleted);
+    expect((await load(ann)).saved).toEqual(deleted);
+    expect((await load(bob)).saved).toEqual(NOTHING_SAVED);
   });
   it("keeps the order things were added in", async () => {
     const actors = ["B", "A", "C"].map((name) => ({ ...actor, id: name, name }));

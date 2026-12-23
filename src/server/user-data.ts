@@ -20,6 +20,7 @@ const actorRow = (userId: string, a: Actor) => ({
   tagline: a.tagline,
   tmdb_id: a.tmdbId,
   portrait_path: a.portraitPath,
+  hidden: a.hidden ?? false,
 });
 
 const sceneRow = (userId: string, s: Scene) => ({
@@ -62,7 +63,7 @@ export async function loadUserData(
   return {
     additions: {
       actors: actors.map((a) =>
-        actorSchema.parse({ ...a, tmdbId: a.tmdb_id, portraitPath: a.portrait_path }),
+        actorSchema.parse({ ...a, tmdbId: a.tmdb_id, portraitPath: a.portrait_path, hidden: a.hidden || undefined }),
       ),
       scenes: scenes.map((s) =>
         sceneSchema.parse({

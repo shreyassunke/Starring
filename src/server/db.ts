@@ -19,6 +19,7 @@ export type Database = {
     tagline: string;
     tmdb_id: number | null;
     portrait_path: string | null;
+    hidden: boolean;
   };
   scenes: {
     user_id: string;

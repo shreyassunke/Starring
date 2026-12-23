@@ -1,6 +1,6 @@
 import { z } from "zod";
 import sceneFilms from "../../data/scene-films.json";
-import { hueFor } from "./collection";
+import { hueFor, isOwnActor } from "./collection";
 import { type Actor, type Region, type Scene, regionSchema } from "./schema";
 
 /** What the catalogue tells the screens. The facts live in Postgres and only `src/server/catalogue.ts` reads them. */
@@ -114,6 +114,29 @@ export const MAX_QUERY = 100;
 /** A catalogue person as an actor someone can add scenes to. The slug stays, so links and scenes agree. */
 export function toActor({ slug, name, regions, portraitPath }: PersonSummary): Actor {
   return { id: slug, name, regions, hue: hueFor(name), tagline: "", tmdbId: null, portraitPath };
+}
+
+/** A name without what people often get wrong: accents, punctuation, spaces and doubled letters. */
+const looseName = (name: string) => plain(name).replace(/(.)\1+/gu, "$1");
+
+/** Whether this is someone in the collection. An actor a person added is matched by name, if they share a cinema. */
+const isSamePerson = (actor: Actor, person: PersonSummary) =>
+  actor.id === person.slug ||
+  (isOwnActor(actor.id) &&
+    looseName(actor.name) === looseName(person.name) &&
+    actor.regions.some((r) => person.regions.includes(r)));
+
+/**
+ * Everyone who matches a search, once: `matches` from the collection, then `people` from the catalogue.
+ * Someone in both is shown as the collection has them, even if only the catalogue's facts match the search.
+ */
+export function oneList(matches: Actor[], collection: Actor[], people: PersonSummary[]): Actor[] {
+  const list = new Map(matches.map((a) => [a.id, a]));
+  for (const person of people) {
+    const actor = collection.find((a) => isSamePerson(a, person)) ?? toActor(person);
+    list.set(actor.id, actor);
+  }
+  return [...list.values()];
 }
 
 const filmOfScene = new Map<string, string>(Object.entries(sceneFilms));

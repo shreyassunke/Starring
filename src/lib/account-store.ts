@@ -204,6 +204,38 @@ async function sendChanges(): Promise<Outcome> {
   }
 }
 
+/** Changes the account first and the page after. If the account can't be changed, nothing is, and this throws an Error worth showing. */
+async function sendFirst(change: (data: SavedData) => SavedData): Promise<void> {
+  // A save already on its way could land after this one and undo it.
+  while (sending) await sending;
+  clearTimeout(timer);
+  const before = state.current;
+  const target = change(before);
+  let failed: Response | null = null;
+  const attempt = async (): Promise<Outcome> => {
+    const changes = diffData(state.saved, target);
+    const res = changes && (await send("/api/me", "PATCH", JSON.stringify(changes)).catch(() => Response.error()));
+    if (res && !res.ok) {
+      failed = res;
+      return "refused";
+    }
+    set({ saved: target, current: state.current === before ? target : change(state.current), problem: null });
+    return "saved";
+  };
+  sending = attempt().finally(() => {
+    sending = null;
+  });
+  await sending;
+  // Edits made meanwhile, and any the timer was about to send.
+  if (state.current !== state.saved) flushSoon(400);
+  if (failed) throw new Error(whyNot(failed));
+}
+
+function whyNot({ status }: Response): string {
+  if (status === 401 || status === 409) return "You’ve been logged out. Log in and try again.";
+  return status ? "Something went wrong. Try again in a moment." : "Check your connection and try again.";
+}
+
 const fileIds = ({ scenes }: Collection) => scenes.flatMap(filesUsedBy);
 
 function update(change: (data: SavedData) => SavedData) {
@@ -272,6 +304,13 @@ export const accountStore = {
   updateLog: (change: (log: Log) => Log) => update((d) => ({ ...d, log: change(d.log) })),
   updateAdditions: (change: (c: Collection) => Collection) =>
     update((d) => ({ ...d, additions: change(d.additions) })),
+
+  /** For changes nobody should believe were made when they weren't. Throws an Error worth showing, with nothing changed. */
+  async updateOnceSaved(change: (data: SavedData) => SavedData): Promise<void> {
+    if (state.account.status === "loading") throw new Error("Still loading. Try again in a moment.");
+    if (isGuest()) update(change);
+    else await sendFirst(change);
+  },
 
   /** A URL for the picture a person chose for an actor, if any. */
   getPhoto(actorId: string): string | undefined {
