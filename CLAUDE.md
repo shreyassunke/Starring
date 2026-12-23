@@ -1,0 +1,80 @@
+# Marquee
+
+A minimal, luxury-styled web app for great screen performances. Users swipe through a vertical **reels feed** of actors' defining scenes, open **actor profiles**, and keep a personal **logbook** (seen / rating / notes). It starts with Hollywood and expands into world cinema: Hindi, Tamil, Telugu, Malayalam, Korean, Japanese and more.
+
+Think: Instagram Reels × Letterboxd, at the level of individual scenes and performances.
+
+## Status
+
+- `prototype/index.html` is a working single-file HTML/JS MVP. It is the **source of truth for UX and visual design**. Open it in a browser to see the intended behaviour.
+- `data/actors.json` and `data/scenes.json` are the seed collection (20 actors, 45 scenes). `tmdbId` and `youtubeId` are `null` and still need filling in.
+- No production code exists yet. Phase 1 (below) is the starting point.
+
+## Product spec
+
+### Views
+1. **Reels (home, `/`)**: a vertical, snap-scrolling feed of scenes, one per screen.
+   - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate, Watch.
+   - Laptop: a centered 9:16 stage at full viewport height. The action rail sits *outside* the stage on its right. Show ↑/↓ buttons and support the ArrowUp/ArrowDown and j/k keys.
+   - Filter by cinema/region. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
+   - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible and pauses when scrolled away.
+2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, region · reel count · logged count. Region chips and search across actor name and film title.
+3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, region, tagline, a "Play reels" button, and a horizontal snap-scroll strip of 9:16 scene thumbnails. Tapping a thumbnail opens the feed at that scene.
+4. **Logbook (`/logbook`)**: stats (scenes logged, actors, average rating, cinemas), per-region bars, and a list of logged scenes with editable notes. Export/copy.
+5. **Add (`/add`)**: forms to add an actor and a scene. Later this becomes a submission and moderation flow.
+
+### Logbook rules
+- Logging a scene stores `{ seen: true, at: timestamp }`. Rating (1–5) is available only after logging. Notes are free text.
+- Un-logging removes the entry.
+
+## Design system (minimal luxury)
+
+- **Palette**: monochrome plus one accent. Light: bg `#fafaf8`, ink `#121212`, mute `#6f6e6a`, line `#e3e2de`, card `#ffffff`, accent bordeaux `#8c1d34`. Dark: bg `#0a0a0b`, ink `#ecebe8`, mute `#8f8e8a`, line `#242426`, card `#131314`, accent `#cf5a71`. Reel stages are always dark.
+- **Type**: display is *Bodoni Moda* (400, italic for film titles and the wordmark); UI/body is *Jost* (400/500). Body 16px; nothing below 13px.
+- **Details**: hairline 1px borders, pill buttons (44px min target), generous whitespace, no shadows or gradients on UI chrome. Reel backgrounds use a slow-drifting radial gradient tinted by the actor's `hue` at low saturation, plus a subtle film-grain overlay. Poster monograms have a slow silver shimmer, shown only when no portrait exists.
+- **Motion**: slow and subtle. Everything respects `prefers-reduced-motion`.
+- Support light and dark via system preference.
+
+## Target stack
+
+- **Next.js (App Router) + TypeScript + Tailwind CSS**, deployed on **Vercel**.
+- **Supabase**: Postgres for actors/scenes/logs, Auth (email + Google), Row Level Security.
+- **TMDB API** for actor metadata and portrait headshots (`profile_path` → `https://image.tmdb.org/t/p/w500{profile_path}`). Use the `next/image` remote pattern for `image.tmdb.org`. TMDB requires attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB") and its logo on an About/credits page.
+- **YouTube IFrame Player API** via `youtube-nocookie.com`, embedding clips from official/licensed channels only (e.g. Rotten Tomatoes Movieclips, studio and music-label channels). **Never host, download or re-encode clips.**
+- Keep the TMDB API key server-side only (route handler / server component). Cache TMDB responses.
+
+### Data model (Postgres)
+```
+actors   (id uuid pk, slug text unique, name text, region text, hue int, tagline text,
+          tmdb_id int null, portrait_path text null, created_by uuid null, status text default 'published')
+scenes   (id uuid pk, actor_id uuid fk, film text, year int, title text, why text,
+          youtube_id text null, start_seconds int null, created_by uuid null, status text default 'published')
+logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rating int null check 1..5,
+          note text null, primary key (user_id, scene_id))
+```
+`region` is one of: Hollywood, Hindi, Tamil, Telugu, Malayalam, Korean, Japanese, Other (extendable).
+
+## Roadmap
+
+**Phase 1: Port the prototype (no backend)**
+- Scaffold Next.js + TS + Tailwind. Put the design tokens in Tailwind config / CSS variables and load the fonts with `next/font/google`.
+- Build the Reels, Actors, Actor profile and Logbook pages from `data/*.json`. Store the logbook in localStorage behind a small `useLogbook` hook so it can move to Supabase later.
+- Match the prototype's layouts on mobile and desktop.
+
+**Phase 2: Real media**
+- A script (`scripts/enrich-tmdb.ts`) that looks up each actor's `tmdbId` and `portrait_path`.
+- Add `youtubeId` (+ optional start time) per scene, chosen by hand from official channels. Build a `<ReelPlayer>` with IntersectionObserver autoplay/pause, a mute toggle and a fallback "Watch on YouTube" link.
+
+**Phase 3: Accounts and persistence**
+- Supabase schema + RLS: logs readable and writable only by their owner; actors and scenes public-read.
+- Auth, migrate the local logbook on first sign-in, and add a profile page with the user's stats.
+
+**Phase 4: Growth**
+- User submissions for actors and scenes go into a `pending` status with a moderation queue.
+- Expand world-cinema coverage; add share cards and public logbooks.
+
+## Conventions
+- Small, typed components. Server components by default; client components only for interaction (feed, player, log buttons).
+- Accessibility: visible focus, labelled icon buttons, keyboard navigation in the feed.
+- Before building anything, check the prototype for the intended behaviour. Ask if the spec and prototype disagree.
+- Scene "why it matters" notes in the seed data were written as starter copy. Fact-check them before launch.

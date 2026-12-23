@@ -1,0 +1,407 @@
+[
+  {
+    "id": "s0",
+    "actorId": "meryl-streep",
+    "film": "The Devil Wears Prada",
+    "year": 2006,
+    "title": "The cerulean sweater",
+    "why": "A breezy put-down becomes a lecture on how taste trickles down. Streep never raises her voice.",
+    "youtubeId": null
+  },
+  {
+    "id": "s1",
+    "actorId": "meryl-streep",
+    "film": "Sophie's Choice",
+    "year": 1982,
+    "title": "The choice",
+    "why": "The flashback at the heart of the film; a performance that holds an unbearable moment without overplaying it.",
+    "youtubeId": null
+  },
+  {
+    "id": "s2",
+    "actorId": "meryl-streep",
+    "film": "Doubt",
+    "year": 2008,
+    "title": "Confronting Father Flynn",
+    "why": "Two heavyweights circling each other in a small office, certainty against charm.",
+    "youtubeId": null
+  },
+  {
+    "id": "s3",
+    "actorId": "denzel-washington",
+    "film": "Training Day",
+    "year": 2001,
+    "title": "\"King Kong ain't got nothing on me\"",
+    "why": "Alonzo’s mask fully drops in the street; swagger curdling into desperation.",
+    "youtubeId": null
+  },
+  {
+    "id": "s4",
+    "actorId": "denzel-washington",
+    "film": "Glory",
+    "year": 1989,
+    "title": "The whipping",
+    "why": "A single tear, no sound. The scene that won him his first Oscar.",
+    "youtubeId": null
+  },
+  {
+    "id": "s5",
+    "actorId": "denzel-washington",
+    "film": "Malcolm X",
+    "year": 1992,
+    "title": "\"You've been hoodwinked\"",
+    "why": "Oratory as performance: rhythm, fury and control on a street-corner stage.",
+    "youtubeId": null
+  },
+  {
+    "id": "s6",
+    "actorId": "daniel-day-lewis",
+    "film": "There Will Be Blood",
+    "year": 2007,
+    "title": "\"I drink your milkshake\"",
+    "why": "A bowling-alley finale where greed finally speaks plainly.",
+    "youtubeId": null
+  },
+  {
+    "id": "s7",
+    "actorId": "daniel-day-lewis",
+    "film": "Lincoln",
+    "year": 2012,
+    "title": "\"Clothed in immense power\"",
+    "why": "A soft-spoken president suddenly roars to push the amendment through.",
+    "youtubeId": null
+  },
+  {
+    "id": "s8",
+    "actorId": "daniel-day-lewis",
+    "film": "Gangs of New York",
+    "year": 2002,
+    "title": "Bill the Butcher and the flag",
+    "why": "Draped in the flag, Bill explains how he keeps his power. Menace, delivered almost tenderly.",
+    "youtubeId": null
+  },
+  {
+    "id": "s9",
+    "actorId": "heath-ledger",
+    "film": "The Dark Knight",
+    "year": 2008,
+    "title": "The interrogation",
+    "why": "The Joker under the lights, dismantling Batman’s rules one by one.",
+    "youtubeId": null
+  },
+  {
+    "id": "s10",
+    "actorId": "heath-ledger",
+    "film": "Brokeback Mountain",
+    "year": 2005,
+    "title": "The shirts",
+    "why": "Ennis alone with two shirts in a closet. Decades of repression in a near-silent ending.",
+    "youtubeId": null
+  },
+  {
+    "id": "s11",
+    "actorId": "viola-davis",
+    "film": "Fences",
+    "year": 2016,
+    "title": "\"I been standing with you\"",
+    "why": "Rose finally tells Troy what eighteen years cost her.",
+    "youtubeId": null
+  },
+  {
+    "id": "s12",
+    "actorId": "viola-davis",
+    "film": "Doubt",
+    "year": 2008,
+    "title": "Mrs. Miller",
+    "why": "About ten minutes of screen time opposite Streep, enough for an Oscar nomination.",
+    "youtubeId": null
+  },
+  {
+    "id": "s13",
+    "actorId": "al-pacino",
+    "film": "The Godfather",
+    "year": 1972,
+    "title": "The restaurant",
+    "why": "Michael decides who he is while a train screeches past. The turning point of the saga.",
+    "youtubeId": null
+  },
+  {
+    "id": "s14",
+    "actorId": "al-pacino",
+    "film": "Heat",
+    "year": 1995,
+    "title": "The coffee shop",
+    "why": "Pacino and De Niro, cop and thief, finally face to face across a table.",
+    "youtubeId": null
+  },
+  {
+    "id": "s15",
+    "actorId": "al-pacino",
+    "film": "Scarface",
+    "year": 1983,
+    "title": "\"Say hello to my little friend\"",
+    "why": "Operatic, excessive and endlessly quoted.",
+    "youtubeId": null
+  },
+  {
+    "id": "s16",
+    "actorId": "cate-blanchett",
+    "film": "Elizabeth",
+    "year": 1998,
+    "title": "\"I am married to England\"",
+    "why": "The queen remakes herself as an icon in the film’s closing transformation.",
+    "youtubeId": null
+  },
+  {
+    "id": "s17",
+    "actorId": "cate-blanchett",
+    "film": "Tár",
+    "year": 2022,
+    "title": "The Juilliard class",
+    "why": "A long single take where brilliance and cruelty blur.",
+    "youtubeId": null
+  },
+  {
+    "id": "s18",
+    "actorId": "leonardo-dicaprio",
+    "film": "The Wolf of Wall Street",
+    "year": 2013,
+    "title": "The Lemmon 714 crawl",
+    "why": "Physical comedy at its most committed; a full-body meltdown down the country-club steps.",
+    "youtubeId": null
+  },
+  {
+    "id": "s19",
+    "actorId": "leonardo-dicaprio",
+    "film": "Django Unchained",
+    "year": 2012,
+    "title": "The dinner table",
+    "why": "Calvin Candie’s skull speech. He kept going after cutting his hand on set.",
+    "youtubeId": null
+  },
+  {
+    "id": "s20",
+    "actorId": "leonardo-dicaprio",
+    "film": "The Revenant",
+    "year": 2015,
+    "title": "The bear",
+    "why": "A brutal, unbroken-feeling attack that sets the tone for the whole survival story.",
+    "youtubeId": null
+  },
+  {
+    "id": "s21",
+    "actorId": "amitabh-bachchan",
+    "film": "Deewaar",
+    "year": 1975,
+    "title": "Under the bridge",
+    "why": "The brothers’ confrontation that gave Hindi cinema \"Mere paas maa hai.\"",
+    "youtubeId": null
+  },
+  {
+    "id": "s22",
+    "actorId": "amitabh-bachchan",
+    "film": "Zanjeer",
+    "year": 1973,
+    "title": "The police station",
+    "why": "Inspector Vijay kicks away a chair and a star is born.",
+    "youtubeId": null
+  },
+  {
+    "id": "s23",
+    "actorId": "shah-rukh-khan",
+    "film": "Dilwale Dulhania Le Jayenge",
+    "year": 1995,
+    "title": "The train",
+    "why": "\"Ja Simran, jee le apni zindagi\": the outstretched hand from a moving train.",
+    "youtubeId": null
+  },
+  {
+    "id": "s24",
+    "actorId": "shah-rukh-khan",
+    "film": "Chak De! India",
+    "year": 2007,
+    "title": "\"Sattar minute\"",
+    "why": "A coach’s locker-room speech, delivered with none of the usual star swagger.",
+    "youtubeId": null
+  },
+  {
+    "id": "s25",
+    "actorId": "shah-rukh-khan",
+    "film": "Swades",
+    "year": 2004,
+    "title": "The water seller",
+    "why": "A boy selling water at a railway station breaks open Mohan’s sense of home.",
+    "youtubeId": null
+  },
+  {
+    "id": "s26",
+    "actorId": "irrfan-khan",
+    "film": "Paan Singh Tomar",
+    "year": 2012,
+    "title": "\"Beehad mein baaghi hote hain\"",
+    "why": "An athlete turned rebel explains the difference between outlaws and dacoits.",
+    "youtubeId": null
+  },
+  {
+    "id": "s27",
+    "actorId": "irrfan-khan",
+    "film": "The Lunchbox",
+    "year": 2013,
+    "title": "The letters",
+    "why": "A widower’s life opening up one handwritten note at a time.",
+    "youtubeId": null
+  },
+  {
+    "id": "s28",
+    "actorId": "irrfan-khan",
+    "film": "Haider",
+    "year": 2014,
+    "title": "Roohdaar arrives",
+    "why": "A brief, ghostly entrance that reorganises the whole film around him.",
+    "youtubeId": null
+  },
+  {
+    "id": "s29",
+    "actorId": "madhubala",
+    "film": "Mughal-e-Azam",
+    "year": 1960,
+    "title": "\"Pyar Kiya To Darna Kya\"",
+    "why": "Anarkali defies an emperor in a hall of mirrors.",
+    "youtubeId": null
+  },
+  {
+    "id": "s30",
+    "actorId": "alia-bhatt",
+    "film": "Gangubai Kathiawadi",
+    "year": 2022,
+    "title": "The Azad Maidan speech",
+    "why": "A mafia queen demands dignity for the women of Kamathipura.",
+    "youtubeId": null
+  },
+  {
+    "id": "s31",
+    "actorId": "alia-bhatt",
+    "film": "Highway",
+    "year": 2014,
+    "title": "Laughing and crying in the truck",
+    "why": "A kidnapping drama that becomes a story about release.",
+    "youtubeId": null
+  },
+  {
+    "id": "s32",
+    "actorId": "rajinikanth",
+    "film": "Baashha",
+    "year": 1995,
+    "title": "\"Naan oru thadava sonna…\"",
+    "why": "Say it once, it’s as good as a hundred times. The line that sealed his mythology.",
+    "youtubeId": null
+  },
+  {
+    "id": "s33",
+    "actorId": "rajinikanth",
+    "film": "Padayappa",
+    "year": 1999,
+    "title": "\"En vazhi thani vazhi\"",
+    "why": "My way is a unique way: pure, distilled star persona.",
+    "youtubeId": null
+  },
+  {
+    "id": "s34",
+    "actorId": "kamal-haasan",
+    "film": "Nayakan",
+    "year": 1987,
+    "title": "\"Neenga nallavara, kettavara?\"",
+    "why": "A grandson asks: are you a good man or a bad man? He cannot answer.",
+    "youtubeId": null
+  },
+  {
+    "id": "s35",
+    "actorId": "kamal-haasan",
+    "film": "Anbe Sivam",
+    "year": 2003,
+    "title": "The train journey",
+    "why": "Two strangers on the road; a quietly philosophical turn about kindness.",
+    "youtubeId": null
+  },
+  {
+    "id": "s36",
+    "actorId": "mohanlal",
+    "film": "Kireedam",
+    "year": 1989,
+    "title": "The climax",
+    "why": "Sethumadhavan, knife in hand, as his father begs him to drop it. Malayalam cinema’s great tragedy.",
+    "youtubeId": null
+  },
+  {
+    "id": "s37",
+    "actorId": "mohanlal",
+    "film": "Drishyam",
+    "year": 2013,
+    "title": "The alibi",
+    "why": "An ordinary cable operator calmly walking police through the story he built.",
+    "youtubeId": null
+  },
+  {
+    "id": "s38",
+    "actorId": "fahadh-faasil",
+    "film": "Kumbalangi Nights",
+    "year": 2019,
+    "title": "Shammi at the mirror",
+    "why": "A smile that slowly reveals something very wrong.",
+    "youtubeId": null
+  },
+  {
+    "id": "s39",
+    "actorId": "fahadh-faasil",
+    "film": "Thondimuthalum Driksakshiyum",
+    "year": 2017,
+    "title": "At the police station",
+    "why": "A thief who keeps everyone, including the audience, guessing.",
+    "youtubeId": null
+  },
+  {
+    "id": "s40",
+    "actorId": "allu-arjun",
+    "film": "Pushpa: The Rise",
+    "year": 2021,
+    "title": "\"Flower anukunnava? Fire!\"",
+    "why": "The line, the shoulder and the beard that took over a year of reels.",
+    "youtubeId": null
+  },
+  {
+    "id": "s41",
+    "actorId": "song-kang-ho",
+    "film": "Parasite",
+    "year": 2019,
+    "title": "\"No plan\"",
+    "why": "In a flooded gym, a father explains why plans never work.",
+    "youtubeId": null
+  },
+  {
+    "id": "s42",
+    "actorId": "song-kang-ho",
+    "film": "Memories of Murder",
+    "year": 2003,
+    "title": "The final stare",
+    "why": "A detective looks straight into the camera, and at us.",
+    "youtubeId": null
+  },
+  {
+    "id": "s43",
+    "actorId": "toshiro-mifune",
+    "film": "Seven Samurai",
+    "year": 1954,
+    "title": "Kikuchiyo’s outburst",
+    "why": "The farmer’s son who turned samurai rages at both sides of a cruel system.",
+    "youtubeId": null
+  },
+  {
+    "id": "s44",
+    "actorId": "toshiro-mifune",
+    "film": "Rashomon",
+    "year": 1950,
+    "title": "The bandit’s version",
+    "why": "Tajōmaru tells his side, swaggering and swatting at flies.",
+    "youtubeId": null
+  }
+]

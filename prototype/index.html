@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marquee</title>
+<meta name="claude:search" content="Marquee is a minimal, luxury-styled reels app for great screen performances across Hollywood, Hindi, Tamil, Telugu, Malayalam, Korean and Japanese cinema. Swipe through a vertical feed of defining scenes, open an actor's profile of scene reels, watch each scene on YouTube, and keep a logbook with ratings and notes. Like TikTok or Instagram Reels crossed with Letterboxd, for individual scenes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf8,#0a0a0b);--ink:light-dark(#121212,#ecebe8);--mute:light-dark(#6f6e6a,#8f8e8a);--line:light-dark(#e3e2de,#242426);--card:light-dark(#ffffff,#131314);--acc:light-dark(#8c1d34,#cf5a71);--disp:'Bodoni Moda',Didot,Georgia,serif;--hd:60px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Jost,system-ui,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+a{color:inherit}h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(--line);background:transparent;padding:0 20px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:10;height:var(--hd);background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;height:100%;gap:12px}
+.brand{font-family:var(--disp);font-style:italic;font-size:27px;text-decoration:none;margin-right:auto}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{text-decoration:none;padding:10px 12px;font-size:15px;color:var(--mute);border-bottom:1px solid transparent;white-space:nowrap}
+nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
+</style>
+<header><div class="wrap">
+  <a class="brand" href="#reels">Marquee</a>
+  <nav><a href="#reels" id="nReels">Reels</a><a href="#actors" id="nAct">Actors</a><a href="#logbook" id="nLog">Logbook</a><a href="#add-new" id="nAdd">Add</a></nav>
+</div></header>
+
+<style>
+#vReels{position:relative;height:calc(100dvh - var(--hd))}
+.rbar{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.rbar select,.rbar button{min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,11,.55);color:#fff;padding:0 14px;font-size:15px;backdrop-filter:blur(8px)}
+.feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.reel{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:14px 0}
+.stage{position:relative;height:100%;aspect-ratio:9/16;max-width:calc(100vw - 32px);border-radius:14px;overflow:hidden;color:#f4f2ee;isolation:isolate}
+.art,.art::after{position:absolute;inset:0;z-index:-1}
+.art{background:radial-gradient(60% 45% at 30% 28%,hsl(var(--h) 32% 30%),transparent 70%),radial-gradient(55% 50% at 80% 85%,hsl(calc(var(--h) + 35) 28% 18%),transparent 70%),#0b0b0c;background-size:170% 170%;animation:drift 22s ease-in-out infinite alternate}
+.art::after{content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");opacity:.12;mix-blend-mode:overlay}
+@keyframes drift{to{background-position:100% 100%}}
+.stage .tp{position:absolute;top:64px;left:22px;right:22px;display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.6)}
+.stage .big{position:absolute;top:22%;left:22px;right:22px;font-family:var(--disp);font-size:clamp(64px,12vh,120px);line-height:.9;color:rgba(255,255,255,.08)}
+.play{position:absolute;top:42%;left:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:1px solid rgba(255,255,255,.55);display:grid;place-items:center;backdrop-filter:blur(4px);transition:transform .3s,background .3s}
+.play:hover{transform:scale(1.06);background:rgba(255,255,255,.08)}
+.play i{width:0;height:0;border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:90px 84px 26px 22px;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.cap .who{font-size:15px;text-decoration:none;color:rgba(255,255,255,.8)}
+.cap h2{font-size:clamp(28px,4.2vh,40px);margin:4px 0 4px}
+.cap .film{font-family:var(--disp);font-style:italic;font-size:17px;color:rgba(255,255,255,.75)}
+.cap p{margin:10px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.82)}
+.rail{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.rail a,.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:0;border:0;background:none;color:#fff;text-decoration:none;font-size:13px}
+.rail .ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.rail svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+.rail .on .ic{background:var(--acc)}.rail .on svg{fill:currentColor}
+.rail .av .ic{font-family:var(--disp);font-size:18px;border:1px solid rgba(255,255,255,.5);background:hsl(var(--h) 25% 22%)}
+.ud{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+.ud button{width:48px;padding:0;border-color:var(--line);background:var(--card)}
+.hint{position:absolute;left:24px;bottom:20px;font-size:13px;color:var(--mute)}
+@media(min-width:760px){.rail{left:calc(100% + 18px);right:auto;bottom:10px}.rail a,.rail button{color:var(--ink)}.rail .ic{background:var(--card);border:1px solid var(--line)}.rail .on .ic{color:#fff;border-color:var(--acc)}.rail .av .ic{color:#fff}.cap{padding-right:22px}.stage{max-width:calc(100vw - 200px)}}
+@media(max-width:759px){.reel{padding:0}.stage{aspect-ratio:auto;width:100%;max-width:none;border-radius:0}.ud,.hint{display:none}}
+</style>
+<main id="vReels">
+  <div class="rbar"><select id="rReg" aria-label="Filter reels by cinema"></select><button type="button" id="rClr" class="hide"></button></div>
+  <div class="feed" id="feed" tabindex="-1"></div>
+  <div class="ud"><button type="button" id="up" aria-label="Previous reel">↑</button><button type="button" id="dn" aria-label="Next reel">↓</button></div>
+  <p class="hint">Scroll, swipe or press ↑ ↓</p>
+</main>
+
+<style>
+.pg{padding:44px 0 72px}
+.pg h1{font-size:clamp(36px,6vw,56px)}
+.pg .lede{color:var(--mute);max-width:58ch;margin:12px 0 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-size:15px;min-height:40px;padding:0 16px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 1 220px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:0 2px}
+.note{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:34px 22px;margin-top:28px}
+.poster{text-decoration:none;display:block}
+.pf{position:relative;aspect-ratio:3/4;border-radius:4px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(70% 55% at 50% 30%,hsl(var(--h) 22% 22%),#0b0b0c 75%);transition:transform .5s}
+.poster:hover .pf{transform:scale(1.015)}
+.pf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mono{font-family:var(--disp);font-size:clamp(64px,8vw,92px);letter-spacing:-.02em;background:linear-gradient(110deg,#8d8c89 30%,#fff 48%,#8d8c89 66%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s ease-in-out infinite}
+@keyframes shine{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+.pf .ln{position:absolute;inset:10px;border:1px solid rgba(255,255,255,.12);border-radius:2px;pointer-events:none}
+.pn{font-family:var(--disp);font-size:22px;margin-top:12px;line-height:1.15}
+.pm{font-size:14px;color:var(--mute)}
+.pm b{font-weight:500;color:var(--acc)}
+.empty{color:var(--mute);padding:30px 0}
+</style>
+<main id="vActors" class="wrap hide">
+  <section class="pg">
+    <h1>The actors</h1>
+    <p class="lede">Performers whose scenes changed their cinema, from Hollywood to Chennai, Kochi, Mumbai, Seoul and Tokyo.</p>
+    <div class="tools"><div class="chips" id="chips"></div><input id="q" type="search" placeholder="Search actors or films" aria-label="Search actors or films"></div>
+    <p class="note">Starter collection; scene notes written for this MVP. Portrait frames are ready for licensed headshots.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<style>
+.ah{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:44px;align-items:end;padding:44px 0 40px;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.ah{grid-template-columns:minmax(0,1fr);gap:24px}.ah .pf{max-width:240px}}
+.ah h1{font-size:clamp(42px,7vw,76px)}
+.ah .rg{color:var(--mute);margin:10px 0 0}
+.ah p.tg{font-family:var(--disp);font-style:italic;font-size:21px;line-height:1.4;max-width:34ch;margin:18px 0 24px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rowh{display:flex;justify-content:space-between;align-items:center;margin:34px 0 16px;gap:12px}
+.rowh h2{font-size:30px}
+.rowh div{display:flex;gap:8px}.rowh div button{width:44px;padding:0}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:thin}
+.th{flex:0 0 min(46vw,200px);scroll-snap-align:start}
+.th button{display:block;width:100%;padding:0;border:0;border-radius:10px;aspect-ratio:9/16;position:relative;overflow:hidden;text-align:start;color:#f4f2ee;isolation:isolate}
+.th .art{animation:none}
+.th .in{position:absolute;inset:auto 0 0 0;padding:40px 14px 14px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.th .in b{display:block;font-family:var(--disp);font-weight:400;font-size:19px;line-height:1.1}
+.th .in span{font-size:13px;color:rgba(255,255,255,.75)}
+.th .dot{position:absolute;top:12px;right:12px;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--acc);color:#fff}
+.th .rm{margin-top:8px;font-size:13px;min-height:36px;color:var(--mute);border-style:dashed}
+</style>
+<main id="vActor" class="wrap hide"></main>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:30px 0}
+.stat{padding:20px 0}
+.stat b{display:block;font-family:var(--disp);font-weight:400;font-size:52px;line-height:1}
+.stat span{color:var(--mute);font-size:14px}
+.bar{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 28px;gap:12px;align-items:center;font-size:14px;margin:8px 0}
+.bar i{display:block;height:2px;background:var(--acc)}
+.entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.entry .y{font-family:var(--disp);font-size:22px;color:var(--mute)}
+.entry .t{font-family:var(--disp);font-size:24px;line-height:1.15}
+.entry small{display:block;color:var(--mute);font-size:14px}
+.entry .st{color:var(--acc);letter-spacing:2px}
+.entry textarea{grid-column:2;width:100%;min-height:52px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:transparent;padding:10px 12px}
+</style>
+<main id="vLog" class="wrap hide"></main>
+
+<style>
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px;margin-top:30px}
+form h2{font-size:30px;margin-bottom:8px}
+label{display:block;font-size:14px;color:var(--mute);margin:16px 0 2px}
+form input,form select,form textarea{width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:8px 2px;border-radius:0}
+form textarea{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+.go{margin-top:24px}
+.msg{font-size:14px;color:var(--acc);min-height:1.4em;margin:10px 0 0}
+</style>
+<main id="vAdd" class="wrap hide keep">
+  <section class="pg">
+    <h1>Grow the collection</h1>
+    <p class="lede">Add any actor from any cinema, then pin the scenes that made them. They join the reels feed straight away and are saved in this browser.</p>
+    <div class="forms">
+      <form id="fA">
+        <h2>New actor</h2>
+        <label for="aName">Name</label><input id="aName" required maxlength="60" autocomplete="off">
+        <label for="aReg">Cinema</label><select id="aReg"></select>
+        <label for="aTag">What makes them great</label><textarea id="aTag" maxlength="240"></textarea>
+        <button class="go solid" type="submit">Add actor</button><p class="msg" id="mA" aria-live="polite"></p>
+      </form>
+      <form id="fS">
+        <h2>New scene</h2>
+        <label for="sAct">Actor</label><select id="sAct"></select>
+        <div class="two"><div><label for="sFilm">Film</label><input id="sFilm" required maxlength="80"></div><div><label for="sYr">Year</label><input id="sYr" type="number" min="1890" max="2100" required inputmode="numeric"></div></div>
+        <label for="sTitle">Scene</label><input id="sTitle" required maxlength="80" placeholder="e.g. The interrogation">
+        <label for="sWhy">Why it matters</label><textarea id="sWhy" maxlength="400"></textarea>
+        <label for="sUrl">YouTube link (optional)</label><input id="sUrl" type="url" placeholder="https://www.youtube.com/watch?v=…">
+        <button class="go solid" type="submit">Add scene</button><p class="msg" id="mS" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const REG=['Hollywood','Hindi','Tamil','Telugu','Malayalam','Korean','Japanese'];
+// img: optional portrait URL per actor (e.g. a TMDB profile image in the full build)
+const ACT=[
+ ['meryl-streep','Meryl Streep','Hollywood',345,'Disappears into accents, eras and egos; the benchmark for screen versatility.'],
+ ['denzel-washington','Denzel Washington','Hollywood',20,'Commanding stillness that can flip to menace in a single line.'],
+ ['daniel-day-lewis','Daniel Day-Lewis','Hollywood',30,'Total immersion; every role feels lived in for years.'],
+ ['heath-ledger','Heath Ledger','Hollywood',265,'A short career with two performances that changed how roles are played.'],
+ ['viola-davis','Viola Davis','Hollywood',5,'Raw, unguarded emotion delivered with stage-trained precision.'],
+ ['al-pacino','Al Pacino','Hollywood',0,'From whisper-quiet Michael Corleone to operatic explosions.'],
+ ['cate-blanchett','Cate Blanchett','Hollywood',200,'Imperious, fragile and funny, often in the same scene.'],
+ ['leonardo-dicaprio','Leonardo DiCaprio','Hollywood',35,'Physical, all-in commitment, from manic comedy to survival epics.'],
+ ['amitabh-bachchan','Amitabh Bachchan','Hindi',15,'The Angry Young Man who defined 1970s Hindi cinema.'],
+ ['shah-rukh-khan','Shah Rukh Khan','Hindi',330,'Romance as an art form, and a quieter dramatic range than he gets credit for.'],
+ ['irrfan-khan','Irrfan Khan','Hindi',45,'Said more with his eyes than most actors do with a monologue.'],
+ ['madhubala','Madhubala','Hindi',310,'Luminous presence of Hindi cinema’s golden age.'],
+ ['alia-bhatt','Alia Bhatt','Hindi',285,'A new generation’s range, from road movies to period epics.'],
+ ['rajinikanth','Rajinikanth','Tamil',25,'Style, swagger and mass appeal turned into a cinematic language.'],
+ ['kamal-haasan','Kamal Haasan','Tamil',190,'Restless experimenter; a different person in every decade.'],
+ ['mohanlal','Mohanlal','Malayalam',150,'Effortless naturalism; makes extraordinary moments look ordinary.'],
+ ['fahadh-faasil','Fahadh Faasil','Malayalam',170,'Microscopic detail and unsettling unpredictability.'],
+ ['allu-arjun','Allu Arjun','Telugu',10,'High-energy star whose mannerisms become pop culture.'],
+ ['song-kang-ho','Song Kang-ho','Korean',130,'The everyman face of Korean cinema’s golden era.'],
+ ['toshiro-mifune','Toshiro Mifune','Japanese',355,'Wild, animal energy that powered Kurosawa’s greatest films.']
+].map(([id,name,region,hue,tag])=>({id,name,region,hue,tag}));
+const SC=[
+ ['meryl-streep','The Devil Wears Prada',2006,'The cerulean sweater','A breezy put-down becomes a lecture on how taste trickles down. Streep never raises her voice.'],
+ ['meryl-streep','Sophie\'s Choice',1982,'The choice','The flashback at the heart of the film; a performance that holds an unbearable moment without overplaying it.'],
+ ['meryl-streep','Doubt',2008,'Confronting Father Flynn','Two heavyweights circling each other in a small office, certainty against charm.'],
+ ['denzel-washington','Training Day',2001,'"King Kong ain\'t got nothing on me"','Alonzo’s mask fully drops in the street; swagger curdling into desperation.'],
+ ['denzel-washington','Glory',1989,'The whipping','A single tear, no sound. The scene that won him his first Oscar.'],
+ ['denzel-washington','Malcolm X',1992,'"You\'ve been hoodwinked"','Oratory as performance: rhythm, fury and control on a street-corner stage.'],
+ ['daniel-day-lewis','There Will Be Blood',2007,'"I drink your milkshake"','A bowling-alley finale where greed finally speaks plainly.'],
+ ['daniel-day-lewis','Lincoln',2012,'"Clothed in immense power"','A soft-spoken president suddenly roars to push the amendment through.'],
+ ['daniel-day-lewis','Gangs of New York',2002,'Bill the Butcher and the flag','Draped in the flag, Bill explains how he keeps his power. Menace, delivered almost tenderly.'],
+ ['heath-ledger','The Dark Knight',2008,'The interrogation','The Joker under the lights, dismantling Batman’s rules one by one.'],
+ ['heath-ledger','Brokeback Mountain',2005,'The shirts','Ennis alone with two shirts in a closet. Decades of repression in a near-silent ending.'],
+ ['viola-davis','Fences',2016,'"I been standing with you"','Rose finally tells Troy what eighteen years cost her.'],
+ ['viola-davis','Doubt',2008,'Mrs. Miller','About ten minutes of screen time opposite Streep, enough for an Oscar nomination.'],
+ ['al-pacino','The Godfather',1972,'The restaurant','Michael decides who he is while a train screeches past. The turning point of the saga.'],
+ ['al-pacino','Heat',1995,'The coffee shop','Pacino and De Niro, cop and thief, finally face to face across a table.'],
+ ['al-pacino','Scarface',1983,'"Say hello to my little friend"','Operatic, excessive and endlessly quoted.'],
+ ['cate-blanchett','Elizabeth',1998,'"I am married to England"','The queen remakes herself as an icon in the film’s closing transformation.'],
+ ['cate-blanchett','Tár',2022,'The Juilliard class','A long single take where brilliance and cruelty blur.'],
+ ['leonardo-dicaprio','The Wolf of Wall Street',2013,'The Lemmon 714 crawl','Physical comedy at its most committed; a full-body meltdown down the country-club steps.'],
+ ['leonardo-dicaprio','Django Unchained',2012,'The dinner table','Calvin Candie’s skull speech. He kept going after cutting his hand on set.'],
+ ['leonardo-dicaprio','The Revenant',2015,'The bear','A brutal, unbroken-feeling attack that sets the tone for the whole survival story.'],
+ ['amitabh-bachchan','Deewaar',1975,'Under the bridge','The brothers’ confrontation that gave Hindi cinema "Mere paas maa hai."'],
+ ['amitabh-bachchan','Zanjeer',1973,'The police station','Inspector Vijay kicks away a chair and a star is born.'],
+ ['shah-rukh-khan','Dilwale Dulhania Le Jayenge',1995,'The train','"Ja Simran, jee le apni zindagi": the outstretched hand from a moving train.'],
+ ['shah-rukh-khan','Chak De! India',2007,'"Sattar minute"','A coach’s locker-room speech, delivered with none of the usual star swagger.'],
+ ['shah-rukh-khan','Swades',2004,'The water seller','A boy selling water at a railway station breaks open Mohan’s sense of home.'],
+ ['irrfan-khan','Paan Singh Tomar',2012,'"Beehad mein baaghi hote hain"','An athlete turned rebel explains the difference between outlaws and dacoits.'],
+ ['irrfan-khan','The Lunchbox',2013,'The letters','A widower’s life opening up one handwritten note at a time.'],
+ ['irrfan-khan','Haider',2014,'Roohdaar arrives','A brief, ghostly entrance that reorganises the whole film around him.'],
+ ['madhubala','Mughal-e-Azam',1960,'"Pyar Kiya To Darna Kya"','Anarkali defies an emperor in a hall of mirrors.'],
+ ['alia-bhatt','Gangubai Kathiawadi',2022,'The Azad Maidan speech','A mafia queen demands dignity for the women of Kamathipura.'],
+ ['alia-bhatt','Highway',2014,'Laughing and crying in the truck','A kidnapping drama that becomes a story about release.'],
+ ['rajinikanth','Baashha',1995,'"Naan oru thadava sonna…"','Say it once, it’s as good as a hundred times. The line that sealed his mythology.'],
+ ['rajinikanth','Padayappa',1999,'"En vazhi thani vazhi"','My way is a unique way: pure, distilled star persona.'],
+ ['kamal-haasan','Nayakan',1987,'"Neenga nallavara, kettavara?"','A grandson asks: are you a good man or a bad man? He cannot answer.'],
+ ['kamal-haasan','Anbe Sivam',2003,'The train journey','Two strangers on the road; a quietly philosophical turn about kindness.'],
+ ['mohanlal','Kireedam',1989,'The climax','Sethumadhavan, knife in hand, as his father begs him to drop it. Malayalam cinema’s great tragedy.'],
+ ['mohanlal','Drishyam',2013,'The alibi','An ordinary cable operator calmly walking police through the story he built.'],
+ ['fahadh-faasil','Kumbalangi Nights',2019,'Shammi at the mirror','A smile that slowly reveals something very wrong.'],
+ ['fahadh-faasil','Thondimuthalum Driksakshiyum',2017,'At the police station','A thief who keeps everyone, including the audience, guessing.'],
+ ['allu-arjun','Pushpa: The Rise',2021,'"Flower anukunnava? Fire!"','The line, the shoulder and the beard that took over a year of reels.'],
+ ['song-kang-ho','Parasite',2019,'"No plan"','In a flooded gym, a father explains why plans never work.'],
+ ['song-kang-ho','Memories of Murder',2003,'The final stare','A detective looks straight into the camera, and at us.'],
+ ['toshiro-mifune','Seven Samurai',1954,'Kikuchiyo’s outburst','The farmer’s son who turned samurai rages at both sides of a cruel system.'],
+ ['toshiro-mifune','Rashomon',1950,'The bandit’s version','Tajōmaru tells his side, swaggering and swatting at flies.']
+].map(([actor,film,year,title,why],i)=>({id:'s'+i,actor,film,year,title,why}));
+
+const K={log:'marquee.log.v1',cus:'marquee.custom.v1'};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch{return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let log=get(K.log)||{};
+let cus=get(K.cus)||{actors:[],scenes:[]};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const actors=()=>[...ACT,...cus.actors];
+const scenes=()=>[...SC,...cus.scenes];
+const actorOf=id=>actors().find(a=>a.id===id);
+const byActor=id=>scenes().filter(s=>s.actor===id).sort((a,b)=>a.year-b.year);
+const ini=n=>{const p=n.trim().split(/\s+/);return [p[0],p[p.length-1]].map(w=>w[0]).join('').toUpperCase()};
+const yt=s=>s.url||'https://www.youtube.com/results?search_query='+encodeURIComponent(`${s.film} ${s.year} ${s.title.replace(/["“”]/g,'')} scene`);
+const hueOf=n=>[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const mix=id=>[...id].reduce((h,c)=>(h*131+c.charCodeAt(0))%9973,3);
+const IC={
+ log:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+ star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+ out:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>'
+};
+let region='All',q='',rReg='All',rActor=null,startAt=null,feedList=[];
+
+$('aReg').innerHTML=REG.map(r=>`<option>${r}</option>`).join('')+'<option>Other</option>';
+
+/* ---------- Reels ---------- */
+function rail(s){
+ const a=actorOf(s.actor),L=log[s.id]||{};
+ return `<a class="av" href="#${esc(a.id)}" style="--h:${a.hue|0}" aria-label="Open ${esc(a.name)}"><span class="ic">${esc(ini(a.name))}</span>Profile</a>
+ <button type="button" class="${L.seen?'on':''}" data-log="${s.id}" aria-pressed="${!!L.seen}"><span class="ic">${IC.log}</span>${L.seen?'Logged':'Log'}</button>
+ ${L.seen?`<button type="button" class="${L.rating?'on':''}" data-rate="${s.id}" aria-label="Rating ${L.rating|0} of 5, press to change"><span class="ic">${IC.star}</span>${L.rating?L.rating+' / 5':'Rate'}</button>`:''}
+ <a href="${esc(yt(s))}" target="_blank" rel="noopener"><span class="ic">${IC.out}</span>Watch</a>`;
+}
+function reels(){
+ const regs=['All',...new Set(actors().map(a=>a.region))];
+ $('rReg').innerHTML=regs.map(r=>`<option value="${esc(r)}"${r===rReg?' selected':''}>${r==='All'?'All cinemas':esc(r)}</option>`).join('');
+ $('rReg').classList.toggle('hide',!!rActor);
+ const ra=rActor&&actorOf(rActor);
+ $('rClr').classList.toggle('hide',!ra);$('rClr').textContent=ra?`${ra.name}  ✕`:'';
+ feedList=ra?byActor(ra.id):scenes().filter(s=>rReg==='All'||actorOf(s.actor)?.region===rReg).sort((x,y)=>mix(x.id)-mix(y.id));
+ const n=feedList.length;
+ $('feed').innerHTML=n?feedList.map((s,i)=>{const a=actorOf(s.actor);return `<section class="reel" id="r-${s.id}">
+  <div class="stage" style="--h:${a.hue|0}"><div class="art"></div>
+   <div class="tp"><span>${i+1} / ${n}</span><span>${esc(a.region)}</span></div>
+   <div class="big" aria-hidden="true">${esc(s.year)}</div>
+   <a class="play" href="${esc(yt(s))}" target="_blank" rel="noopener" aria-label="Watch ${esc(s.title)} on YouTube"><i></i></a>
+   <div class="cap"><a class="who" href="#${esc(a.id)}">${esc(a.name)}</a><h2>${esc(s.title)}</h2><div class="film">${esc(s.film)}, ${esc(s.year)}</div><p>${esc(s.why)}</p></div>
+   <div class="rail" id="rail-${s.id}">${rail(s)}</div>
+  </div></section>`}).join(''):'<p class="empty" style="text-align:center;padding-top:30vh">No reels here yet.</p>';
+ if(startAt){const el=$('r-'+startAt);startAt=null;if(el)requestAnimationFrame(()=>$('feed').scrollTop=el.offsetTop)}else $('feed').scrollTop=0;
+}
+const step=d=>{const f=$('feed');f.scrollBy({top:d*f.clientHeight,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+
+/* ---------- Actors ---------- */
+function poster(a){
+ const ss=byActor(a.id),seen=ss.filter(s=>log[s.id]?.seen).length;
+ return `<a class="poster" href="#${esc(a.id)}" style="--h:${a.hue|0}"><div class="pf">${a.img?`<img src="${esc(a.img)}" alt="">`:`<span class="mono">${esc(ini(a.name))}</span>`}<span class="ln"></span></div>
+  <div class="pn">${esc(a.name)}</div><div class="pm">${esc(a.region)} · ${ss.length} reel${ss.length==1?'':'s'}${seen?` · <b>${seen} logged</b>`:''}</div></a>`;
+}
+function gallery(){
+ const regs=['All',...new Set(actors().map(a=>a.region))];
+ $('chips').innerHTML=regs.map(r=>`<button type="button" data-r="${esc(r)}" aria-pressed="${r===region}">${esc(r)}</button>`).join('');
+ const t=q.toLowerCase();
+ const list=actors().filter(a=>(region==='All'||a.region===region)&&(!t||a.name.toLowerCase().includes(t)||byActor(a.id).some(s=>s.film.toLowerCase().includes(t))));
+ $('grid').innerHTML=list.length?list.map(poster).join(''):'<p class="empty">No one here yet. Try another cinema, or add them.</p>';
+}
+function actorView(a){
+ const ss=byActor(a.id),custom=a.id.endsWith('-x');
+ $('vActor').innerHTML=`<div class="ah" style="--h:${a.hue|0}">
+  <div class="pf">${a.img?`<img src="${esc(a.img)}" alt="">`:`<span class="mono">${esc(ini(a.name))}</span>`}<span class="ln"></span></div>
+  <div><h1>${esc(a.name)}</h1><p class="rg">${esc(a.region)} cinema · ${ss.length} reel${ss.length==1?'':'s'}</p>${a.tag?`<p class="tg">${esc(a.tag)}</p>`:'<p></p>'}
+  <div style="display:flex;gap:10px;flex-wrap:wrap">${ss.length?`<button type="button" class="solid" data-play="${esc(a.id)}">Play reels</button>`:''}<a class="btn" href="#add-new">Add a scene</a>${custom?`<button type="button" class="rmx" data-rma="${esc(a.id)}">Remove actor</button>`:''}</div></div>
+ </div>
+ <div class="rowh"><h2>Scenes</h2>${ss.length>2?'<div><button type="button" data-sc="-1" aria-label="Scroll left">←</button><button type="button" data-sc="1" aria-label="Scroll right">→</button></div>':''}</div>
+ ${ss.length?`<div class="strip" id="strip">${ss.map(s=>`<div class="th"><button type="button" data-open="${s.id}" data-a="${esc(a.id)}" style="--h:${a.hue|0}"><span class="art"></span>${log[s.id]?.seen?'<span class="dot">Logged</span>':''}<span class="in"><b>${esc(s.title)}</b><span>${esc(s.film)} · ${esc(s.year)}</span></span></button>${s.id.startsWith('c')?`<button type="button" class="rm" data-rms="${s.id}">Remove</button>`:''}</div>`).join('')}</div>`:'<p class="empty">No scenes yet.</p>'}
+ <div style="height:72px"></div>`;
+}
+
+/* ---------- Logbook ---------- */
+function logbook(){
+ const all=scenes();
+ const done=all.filter(s=>log[s.id]?.seen).sort((a,b)=>(log[b.id].at||0)-(log[a.id].at||0));
+ const rated=done.filter(s=>log[s.id].rating);
+ const avg=rated.length?(rated.reduce((t,s)=>t+log[s.id].rating,0)/rated.length).toFixed(1):'–';
+ const byReg=REG.concat('Other').map(r=>[r,done.filter(s=>actorOf(s.actor)?.region===r).length]).filter(x=>x[1]);
+ const max=Math.max(1,...byReg.map(x=>x[1]));
+ $('vLog').innerHTML=`<section class="pg"><h1>${done.length?`${done.length} scene${done.length==1?'':'s'} logged`:'Your logbook is empty'}</h1>
+ ${done.length?'':'<p class="lede">Swipe through the reels and tap Log on the scenes you’ve seen. <a href="#reels">Open reels</a></p>'}
+ <div class="stats"><div class="stat"><b>${done.length}</b><span>of ${all.length} scenes</span></div><div class="stat"><b>${new Set(done.map(s=>s.actor)).size}</b><span>actors</span></div><div class="stat"><b>${avg}</b><span>average rating</span></div><div class="stat"><b>${byReg.length}</b><span>cinemas</span></div></div>
+ ${byReg.map(([r,n])=>`<div class="bar"><span>${esc(r)}</span><i style="width:${n/max*100}%"></i><span>${n}</span></div>`).join('')}
+ <div style="margin-top:24px">${done.map(s=>{const a=actorOf(s.actor),L=log[s.id];return `<div class="entry"><span class="y">${esc(s.year)}</span><div><div class="t">${esc(s.title)}</div><small><a href="#${esc(s.actor)}">${esc(a?.name)}</a> · ${esc(s.film)}${L.rating?` · <span class="st">${'★'.repeat(L.rating)}</span>`:''}</small></div><textarea data-note="${s.id}" aria-label="Notes on ${esc(s.title)}" placeholder="What stayed with you?">${esc(L.note||'')}</textarea></div>`}).join('')}</div>
+ ${done.length?'<p style="margin-top:24px;display:flex;gap:12px;align-items:center"><button type="button" id="copy">Copy logbook</button><span class="note" id="cmsg"></span></p>':''}
+ </section>`;
+}
+function addView(){$('sAct').innerHTML=actors().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
+
+/* ---------- Routing ---------- */
+function route(){
+ const h=decodeURIComponent(location.hash.slice(1));
+ const a=actorOf(h);
+ const v=h==='actors'?'vActors':h==='logbook'?'vLog':h==='add-new'?'vAdd':a?'vActor':'vReels';
+ ['vReels','vActors','vActor','vLog','vAdd'].forEach(id=>$(id).classList.toggle('hide',id!==v));
+ document.body.classList.toggle('lock',v==='vReels');
+ const cur={vReels:'nReels',vActors:'nAct',vActor:'nAct',vLog:'nLog',vAdd:'nAdd'}[v];
+ ['nReels','nAct','nLog','nAdd'].forEach(id=>$(id).toggleAttribute('aria-current',id===cur));
+ if(v==='vReels')reels();else if(v==='vActors')gallery();else if(v==='vActor')actorView(a);else if(v==='vLog')logbook();else addView();
+}
+const rerender=()=>{const y=scrollY;route();scrollTo(0,y)};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+/* ---------- Events ---------- */
+$('nReels').addEventListener('click',()=>{rActor=null;if(location.hash==='#reels'||!location.hash)reels()});
+document.querySelector('.brand').addEventListener('click',()=>{rActor=null});
+$('rReg').addEventListener('change',e=>{rReg=e.target.value;reels()});
+$('rClr').addEventListener('click',()=>{rActor=null;reels()});
+$('up').addEventListener('click',()=>step(-1));$('dn').addEventListener('click',()=>step(1));
+addEventListener('keydown',e=>{if($('vReels').classList.contains('hide')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowDown'||e.key==='j'){e.preventDefault();step(1)}else if(e.key==='ArrowUp'||e.key==='k'){e.preventDefault();step(-1)}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){region=b.dataset.r;gallery()}});
+$('q').addEventListener('input',e=>{q=e.target.value;gallery()});
+const inReels=()=>!$('vReels').classList.contains('hide');
+const refresh=id=>{if(inReels()){const r=$('rail-'+id),s=scenes().find(x=>x.id===id);if(r&&s)r.innerHTML=rail(s)}else rerender()};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const d=t.dataset;
+ if(d.log){if(log[d.log]?.seen)delete log[d.log];else log[d.log]={seen:true,at:Date.now()};put(K.log,log);refresh(d.log)}
+ else if(d.rate){const L=log[d.rate];if(L){L.rating=((L.rating|0)+1)%6;put(K.log,log);refresh(d.rate)}}
+ else if(d.play){rActor=d.play;startAt=null;location.hash='reels'}
+ else if(d.open){rActor=d.a;startAt=d.open;if(location.hash==='#reels')reels();else location.hash='reels'}
+ else if(d.sc){const s=$('strip');if(s)s.scrollBy({left:+d.sc*s.clientWidth*.8,behavior:'smooth'})}
+ else if(d.rms||d.rma){
+  if(!d.armed){d.armed=1;t.textContent='Press again to remove';return}
+  if(d.rms){cus.scenes=cus.scenes.filter(s=>s.id!==d.rms);delete log[d.rms]}
+  else{const id=d.rma;cus.scenes.filter(s=>s.actor===id).forEach(s=>delete log[s.id]);cus.scenes=cus.scenes.filter(s=>s.actor!==id);cus.actors=cus.actors.filter(a=>a.id!==id);if(rActor===id)rActor=null;location.hash='actors'}
+  put(K.cus,cus);put(K.log,log);rerender()}
+ else if(t.id==='copy'){
+  const txt=scenes().filter(s=>log[s.id]?.seen).map(s=>{const L=log[s.id];return `${actorOf(s.actor)?.name} — ${s.title} (${s.film}, ${s.year})${L.rating?' '+L.rating+'/5':''}${L.note?'\n  '+L.note:''}`}).join('\n');
+  navigator.clipboard.writeText('My Marquee logbook\n\n'+txt).then(()=>$('cmsg').textContent='Copied.',()=>$('cmsg').textContent='Copy was blocked here; select the list instead.')}
+});
+document.addEventListener('change',e=>{const id=e.target.dataset?.note;if(id&&log[id]){log[id].note=e.target.value.trim();put(K.log,log)}});
+
+$('fA').addEventListener('submit',e=>{e.preventDefault();
+ const name=$('aName').value.trim();if(!name)return;
+ let base=name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'actor',id=base+'-x',n=2;
+ while(actors().some(a=>a.id===id))id=`${base}-${n++}-x`;
+ cus.actors.push({id,name,region:$('aReg').value,hue:hueOf(name),tag:$('aTag').value.trim()});put(K.cus,cus);
+ e.target.reset();$('mA').textContent=`${name} added.`;addView();$('sAct').value=id;
+});
+$('fS').addEventListener('submit',e=>{e.preventDefault();
+ const u=$('sUrl').value.trim(),ok=/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u);
+ if(u&&!ok){$('mS').textContent='Use a YouTube link, or leave it blank.';return}
+ const s={id:'c'+Date.now().toString(36),actor:$('sAct').value,film:$('sFilm').value.trim(),year:+$('sYr').value,title:$('sTitle').value.trim(),why:$('sWhy').value.trim(),url:ok?u:''};
+ cus.scenes.push(s);put(K.cus,cus);const keep=s.actor;e.target.reset();$('sAct').value=keep;
+ const a=actorOf(keep);$('mS').innerHTML=`Scene added to <a href="#${esc(keep)}">${esc(a?.name)}</a>.`;
+});
+
+route();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('.keep input,.keep textarea,.keep select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

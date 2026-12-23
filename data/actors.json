@@ -1,0 +1,162 @@
+[
+  {
+    "id": "meryl-streep",
+    "name": "Meryl Streep",
+    "region": "Hollywood",
+    "hue": 345,
+    "tagline": "Disappears into accents, eras and egos; the benchmark for screen versatility.",
+    "tmdbId": null
+  },
+  {
+    "id": "denzel-washington",
+    "name": "Denzel Washington",
+    "region": "Hollywood",
+    "hue": 20,
+    "tagline": "Commanding stillness that can flip to menace in a single line.",
+    "tmdbId": null
+  },
+  {
+    "id": "daniel-day-lewis",
+    "name": "Daniel Day-Lewis",
+    "region": "Hollywood",
+    "hue": 30,
+    "tagline": "Total immersion; every role feels lived in for years.",
+    "tmdbId": null
+  },
+  {
+    "id": "heath-ledger",
+    "name": "Heath Ledger",
+    "region": "Hollywood",
+    "hue": 265,
+    "tagline": "A short career with two performances that changed how roles are played.",
+    "tmdbId": null
+  },
+  {
+    "id": "viola-davis",
+    "name": "Viola Davis",
+    "region": "Hollywood",
+    "hue": 5,
+    "tagline": "Raw, unguarded emotion delivered with stage-trained precision.",
+    "tmdbId": null
+  },
+  {
+    "id": "al-pacino",
+    "name": "Al Pacino",
+    "region": "Hollywood",
+    "hue": 0,
+    "tagline": "From whisper-quiet Michael Corleone to operatic explosions.",
+    "tmdbId": null
+  },
+  {
+    "id": "cate-blanchett",
+    "name": "Cate Blanchett",
+    "region": "Hollywood",
+    "hue": 200,
+    "tagline": "Imperious, fragile and funny, often in the same scene.",
+    "tmdbId": null
+  },
+  {
+    "id": "leonardo-dicaprio",
+    "name": "Leonardo DiCaprio",
+    "region": "Hollywood",
+    "hue": 35,
+    "tagline": "Physical, all-in commitment, from manic comedy to survival epics.",
+    "tmdbId": null
+  },
+  {
+    "id": "amitabh-bachchan",
+    "name": "Amitabh Bachchan",
+    "region": "Hindi",
+    "hue": 15,
+    "tagline": "The Angry Young Man who defined 1970s Hindi cinema.",
+    "tmdbId": null
+  },
+  {
+    "id": "shah-rukh-khan",
+    "name": "Shah Rukh Khan",
+    "region": "Hindi",
+    "hue": 330,
+    "tagline": "Romance as an art form, and a quieter dramatic range than he gets credit for.",
+    "tmdbId": null
+  },
+  {
+    "id": "irrfan-khan",
+    "name": "Irrfan Khan",
+    "region": "Hindi",
+    "hue": 45,
+    "tagline": "Said more with his eyes than most actors do with a monologue.",
+    "tmdbId": null
+  },
+  {
+    "id": "madhubala",
+    "name": "Madhubala",
+    "region": "Hindi",
+    "hue": 310,
+    "tagline": "Luminous presence of Hindi cinema’s golden age.",
+    "tmdbId": null
+  },
+  {
+    "id": "alia-bhatt",
+    "name": "Alia Bhatt",
+    "region": "Hindi",
+    "hue": 285,
+    "tagline": "A new generation’s range, from road movies to period epics.",
+    "tmdbId": null
+  },
+  {
+    "id": "rajinikanth",
+    "name": "Rajinikanth",
+    "region": "Tamil",
+    "hue": 25,
+    "tagline": "Style, swagger and mass appeal turned into a cinematic language.",
+    "tmdbId": null
+  },
+  {
+    "id": "kamal-haasan",
+    "name": "Kamal Haasan",
+    "region": "Tamil",
+    "hue": 190,
+    "tagline": "Restless experimenter; a different person in every decade.",
+    "tmdbId": null
+  },
+  {
+    "id": "mohanlal",
+    "name": "Mohanlal",
+    "region": "Malayalam",
+    "hue": 150,
+    "tagline": "Effortless naturalism; makes extraordinary moments look ordinary.",
+    "tmdbId": null
+  },
+  {
+    "id": "fahadh-faasil",
+    "name": "Fahadh Faasil",
+    "region": "Malayalam",
+    "hue": 170,
+    "tagline": "Microscopic detail and unsettling unpredictability.",
+    "tmdbId": null
+  },
+  {
+    "id": "allu-arjun",
+    "name": "Allu Arjun",
+    "region": "Telugu",
+    "hue": 10,
+    "tagline": "High-energy star whose mannerisms become pop culture.",
+    "tmdbId": null
+  },
+  {
+    "id": "song-kang-ho",
+    "name": "Song Kang-ho",
+    "region": "Korean",
+    "hue": 130,
+    "tagline": "The everyman face of Korean cinema’s golden era.",
+    "tmdbId": null
+  },
+  {
+    "id": "toshiro-mifune",
+    "name": "Toshiro Mifune",
+    "region": "Japanese",
+    "hue": 355,
+    "tagline": "Wild, animal energy that powered Kurosawa’s greatest films.",
+    "tmdbId": null
+  }
+]
