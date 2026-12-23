@@ -115,17 +115,24 @@
   /*
    * An actor's scenes. Tiles are sized from the screen's height and rows fill its width, so the
    * number per row follows the screen's shape. At least two rows fit, and there are never fewer than two columns.
+   * On phones it is one sheet: edge to edge, square, with a hairline so that dark pictures don't merge.
    */
   .scene-grid {
-    --gap: 12px;
-    --tile: 19svh;
+    --gap: 1px;
+    /* The extra makes up for the page padding and gaps it takes over, which would otherwise squeeze in a third column. */
+    --tile: calc(19svh + 21px);
+    --corner: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - var(--gap) / 2), var(--tile)), 1fr));
     gap: var(--gap);
+    /* Cancels the page's side padding. */
+    margin-inline: -20px;
   }
   @media (width >= 760px) {
     .scene-grid {
       --gap: 16px;
+      --corner: 10px;
+      margin-inline: 0;
       --tile: clamp(240px, 40svh, 560px);
     }
     /* Room for the row that wide screens have space for. */
@@ -142,7 +149,7 @@
     left: 0;
     width: 100%;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--corner);
     outline: 1px solid transparent;
     transition:
       border-radius var(--move),
@@ -169,7 +176,7 @@
     inset: 0;
     isolation: isolate;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--corner);
     transition: border-radius var(--move);
     color: #f4f2ee;
   }
