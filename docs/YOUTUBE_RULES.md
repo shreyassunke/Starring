@@ -63,6 +63,7 @@ Keep this up to date.
 **Follows the rules**
 - Reels: nothing in front of the player, and it plays only when at least 60% visible.
 - Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. They name YouTube as the source.
+- The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
   - Nothing sits in front of the review page's player.
   - Video and channel names stay in `.data/review`, never in `data/`. The scene tools and the review page delete them once they are 30 days old, but only when one of them runs.
@@ -75,4 +76,4 @@ Keep this up to date.
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
 - Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`.
-- YouTube named beside thumbnails at rest. Now it shows only under a pointer or keyboard focus, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.
+- YouTube named beside thumbnails at rest on actor profiles. Now it shows only under a pointer or keyboard focus, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

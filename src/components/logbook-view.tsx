@@ -7,6 +7,7 @@ import { useCollection, useHydrated, useLogbook } from "@/lib/hooks";
 import { MAX_NOTE } from "@/lib/saved-data";
 import { type LoggedScene, logbookText, loggedScenes, logStats } from "@/lib/logbook";
 import { WhereSaved } from "./save-status";
+import { SceneThumb } from "./scene-thumb";
 
 export function LogbookView() {
   const { collection } = useCollection();
@@ -14,88 +15,112 @@ export function LogbookView() {
   if (!useHydrated()) return null;
 
   const logged = loggedScenes(collection, log);
-  const stats = logStats(logged);
-  const most = Math.max(1, ...stats.regions.map((r) => r.count));
+  if (!logged.length) return <EmptyLogbook />;
 
   return (
-    <>
-      <h1 className="text-[clamp(36px,6vw,56px)]">
-        {logged.length ? `${plural(logged.length, "scene")} logged` : "Your logbook is empty"}
-      </h1>
-      {logged.length === 0 && (
-        <p className="mt-3 max-w-[58ch] text-mute">
-          Swipe through the reels and tap Log on the scenes you’ve seen.{" "}
-          <Link href="/" className="text-ink underline underline-offset-4">
-            Open reels
-          </Link>
-        </p>
-      )}
-
-      <WhereSaved className="mt-3" />
-      <dl className="my-7 grid grid-cols-2 border-y border-line md:grid-cols-4">
-        <Stat value={logged.length} label={`of ${collection.scenes.length} scenes`} />
-        <Stat value={stats.actors} label="actors" />
-        <Stat value={stats.average?.toFixed(1) ?? "–"} label="average rating" />
-        <Stat value={stats.regions.length} label="cinemas" />
-      </dl>
-
-      {stats.regions.map(({ region, count }) => (
-        <div
-          key={region}
-          className="my-2 grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_28px] items-center gap-3 text-[14px]"
-        >
-          <span>{region}</span>
-          <span aria-hidden="true" className="h-0.5 bg-acc" style={{ width: `${(count / most) * 100}%` }} />
-          <span className="tabular-nums">{count}</span>
+    <div className="max-w-[1000px]">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div>
+          <h1 className="text-[clamp(36px,6vw,56px)]">{plural(logged.length, "scene")} logged</h1>
+          <Summary logged={logged} />
+          <WhereSaved className="mt-1 text-[15px]" />
         </div>
-      ))}
-
-      <ul className="mt-6">
-        {logged.map(({ scene, actor, rating, note }) => (
-          <li
-            key={scene.id}
-            className="grid grid-cols-[48px_minmax(0,1fr)] gap-x-[18px] gap-y-1 border-b border-line py-5 md:grid-cols-[64px_minmax(0,1fr)]"
-          >
-            <span className="font-display text-[22px] text-mute">{scene.year}</span>
-            <div>
-              <h2 className="text-[24px] leading-[1.15]">{scene.title}</h2>
-              <p className="text-[14px] text-mute">
-                <Link href={`/actors/${actor.id}`} className="underline underline-offset-4 hover:text-ink">
-                  {actor.name}
-                </Link>{" "}
-                · <i>{scene.film}</i>
-                {rating && (
-                  <>
-                    {" · "}
-                    <span role="img" aria-label={`Rated ${rating} of 5`} className="tracking-[2px] text-acc">
-                      {"★".repeat(rating)}
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-            <textarea
-              value={note ?? ""}
-              maxLength={MAX_NOTE}
-              onChange={(e) => setNote(scene.id, e.target.value)}
-              aria-label={`Notes on ${scene.title}`}
-              placeholder="What stayed with you?"
-              className="col-start-2 mt-2 min-h-[52px] w-full resize-y rounded-md border border-line bg-transparent px-3 py-2.5 focus-visible:border-acc"
-            />
-          </li>
+        <ExportButtons logged={logged} />
+      </header>
+      <ul className="mt-12 grid grid-cols-1 gap-12 md:mt-16 md:gap-14">
+        {logged.map((entry) => (
+          <Entry key={entry.scene.id} entry={entry} onNote={(note) => setNote(entry.scene.id, note)} />
         ))}
       </ul>
-      {logged.length > 0 && <ExportButtons logged={logged} />}
+    </div>
+  );
+}
+
+function EmptyLogbook() {
+  return (
+    <>
+      <h1 className="text-[clamp(36px,6vw,56px)]">Your logbook is empty</h1>
+      <p className="mt-3 max-w-[58ch] text-mute">
+        Swipe through the reels and tap Log on the scenes you’ve seen.{" "}
+        <Link href="/" className="text-ink underline underline-offset-4">
+          Open reels
+        </Link>
+      </p>
+      <WhereSaved className="mt-3" />
     </>
   );
 }
 
-function Stat({ value, label }: { value: number | string; label: string }) {
+/** The totals in one line and, once there is more than one cinema, how the scenes divide between them. */
+function Summary({ logged }: { logged: LoggedScene[] }) {
+  const { actors, average, regions } = logStats(logged);
+  const totals = [
+    plural(actors, "actor"),
+    plural(regions.length, "cinema"),
+    ...(average === null ? [] : [`${average.toFixed(1)} average rating`]),
+  ];
   return (
-    <div className="flex flex-col-reverse justify-end py-5">
-      <dt className="text-[14px] text-mute">{label}</dt>
-      <dd className="font-display text-[52px] leading-none">{value}</dd>
-    </div>
+    <>
+      <p className="mt-4">{totals.join(" · ")}</p>
+      {regions.length > 1 && (
+        <ul aria-label="Scenes from each cinema" className="mt-1 flex flex-wrap gap-x-5 text-[15px]">
+          {regions.map(({ region, count }) => (
+            <li key={region}>
+              {region} <span className="text-mute tabular-nums">{count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Entry({ entry: { scene, actor, rating, note }, onNote }: { entry: LoggedScene; onNote: (note: string) => void }) {
+  const reel = `/?actor=${actor.id}&scene=${scene.id}`;
+  return (
+    <li className="grid grid-cols-[132px_minmax(0,1fr)] gap-x-4 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8">
+      {/* The title is the same link, so keyboards and screen readers only need that one. */}
+      <Link
+        href={reel}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative isolate grid aspect-video place-items-center self-start overflow-hidden rounded-md md:row-span-2 md:rounded-[10px]"
+        style={{ "--h": actor.hue }}
+      >
+        {/* Behind the picture, so it only shows when there is none. */}
+        <span className="font-display text-[32px] text-white/25 md:text-[56px]">{scene.year}</span>
+        <SceneThumb scene={scene} />
+      </Link>
+      <div className="self-center md:self-start md:pt-1">
+        <h2 className="text-[22px] leading-[1.15] wrap-anywhere md:text-[28px]">
+          <Link href={reel} className="decoration-1 underline-offset-4 hover:underline">
+            {scene.title}
+          </Link>
+        </h2>
+        <p className="mt-1.5 text-[15px] leading-normal text-mute">
+          <Link href={`/actors/${actor.id}`} className="text-ink underline-offset-4 hover:underline">
+            {actor.name}
+          </Link>
+          {" · "}
+          <i>{scene.film}</i>, {scene.year}
+          {scene.youtubeId && " · YouTube"}
+        </p>
+        {rating && (
+          <p role="img" aria-label={`Rated ${rating} of 5`} className="mt-1 text-[15px] tracking-[2px] text-acc">
+            {"★".repeat(rating)}
+          </p>
+        )}
+      </div>
+      <textarea
+        value={note ?? ""}
+        maxLength={MAX_NOTE}
+        rows={1}
+        onChange={(e) => onNote(e.target.value)}
+        aria-label={`Notes on ${scene.title}`}
+        placeholder="What stayed with you?"
+        className="field col-span-2 mt-2 field-sizing-content self-start supports-[field-sizing:content]:resize-none md:col-span-1 md:col-start-2"
+      />
+    </li>
   );
 }
 
@@ -121,14 +146,14 @@ function ExportButtons({ logged }: { logged: LoggedScene[] }) {
   }
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3">
+    <div className="relative flex flex-wrap gap-3">
       <button type="button" onClick={copy} className="pill">
         Copy logbook
       </button>
       <button type="button" onClick={download} className="pill">
         Download
       </button>
-      <p role="status" className="text-[14px] text-mute">
+      <p role="status" className="absolute top-full left-0 mt-2 text-[14px] whitespace-nowrap text-mute md:right-0 md:left-auto">
         {message}
       </p>
     </div>
