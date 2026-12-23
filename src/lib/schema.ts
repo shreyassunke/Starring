@@ -41,10 +41,13 @@ export type Format = (typeof FORMATS)[number];
 
 const secureUrl = z.url({ protocol: /^https$/ }).max(4000);
 
+/** Another site's own player, and the page it was found on when the player alone doesn't say. */
+export const linkedPlayerSchema = z.object({ url: secureUrl, page: secureUrl.optional() });
+
 /** A scene's video or picture, when it isn't a YouTube clip. */
 export const mediaSchema = z.discriminatedUnion("kind", [
   /** Another site's own player, shown in a frame. */
-  z.object({ kind: z.literal("embed"), url: secureUrl }),
+  linkedPlayerSchema.extend({ kind: z.literal("embed") }),
   /** A video file on another site. */
   z.object({ kind: z.literal("video"), url: secureUrl }),
   /** A file the viewer uploaded. */
@@ -67,7 +70,7 @@ export const sceneSchema = z.object({
   format: z.enum(FORMATS).default("horizontal"),
   /** Set only when `youtubeId` is null. */
   media: mediaSchema.nullable().default(null),
-  /** An uploaded picture to show for the scene on its actor's profile. */
+  /** An uploaded picture to show for the scene on its actor's profile, instead of the video's own. */
   thumbnailId: z.string().min(1).max(100).nullable().default(null),
   /** On a scene with a seed scene's id: the viewer removed it. */
   hidden: z.boolean().default(false),

@@ -21,11 +21,20 @@ export function isPublicAddress(address: string): boolean {
   return family === 6 && publicV6.check(address, "ipv6") && !internal.check(address, "ipv6");
 }
 
+/** A picture small enough to pass on. */
+export type Picture = { type: string; bytes: Buffer };
+type Answer = Omit<Page, "body"> & { bytes: Buffer; complete: boolean };
+
 export type Page = { url: URL; status: number; headers: IncomingMessage["headers"]; body: string };
 
 const MAX_BODY = 2 * 1024 * 1024;
+/** Vercel refuses answers over 4.5 MB. */
+const MAX_PICTURE = 4 * 1024 * 1024;
+const PICTURES = /^image\/(jpeg|png|webp|gif|avif)\b/i;
 
-function getOnce(url: URL, signal: AbortSignal): Promise<Page> {
+type Wanted = { types: RegExp; max: number; accept: string };
+
+function getOnce(url: URL, signal: AbortSignal, wanted: Wanted): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (url.protocol !== "https:" || (url.port && url.port !== "443") || (isIP(host) && !isPublicAddress(host))) {
@@ -35,7 +44,7 @@ function getOnce(url: URL, signal: AbortSignal): Promise<Page> {
       url,
       {
         signal,
-        headers: { Accept: "text/html,application/json,video/*;q=0.9,*/*;q=0.5", "User-Agent": "Mozilla/5.0 (compatible; video link preview)" },
+        headers: { Accept: wanted.accept, "User-Agent": "Mozilla/5.0 (compatible; video link preview)" },
         // The connection uses the very address checked here, so a name can't change its mind in between.
         lookup: (name, options, done) =>
           lookup(name, { ...options, all: true }, (error, found) => {
@@ -47,10 +56,11 @@ function getOnce(url: URL, signal: AbortSignal): Promise<Page> {
           }),
       },
       (res) => {
-        const finish = (body: string) => resolve({ url, status: res.statusCode ?? 0, headers: res.headers, body });
-        const readable = /html|json/.test(res.headers["content-type"] ?? "");
+        const finish = (bytes: Buffer, complete: boolean) =>
+          resolve({ url, status: res.statusCode ?? 0, headers: res.headers, bytes, complete });
+        const readable = wanted.types.test(res.headers["content-type"] ?? "");
         if (!readable) {
-          finish("");
+          finish(Buffer.alloc(0), false);
           return res.destroy();
         }
         const chunks: Buffer[] = [];
@@ -58,12 +68,12 @@ function getOnce(url: URL, signal: AbortSignal): Promise<Page> {
         res.on("data", (chunk: Buffer) => {
           chunks.push(chunk);
           size += chunk.length;
-          if (size > MAX_BODY) {
-            finish(Buffer.concat(chunks).toString("utf8"));
+          if (size > wanted.max) {
+            finish(Buffer.concat(chunks), false);
             res.destroy();
           }
         });
-        res.on("end", () => finish(Buffer.concat(chunks).toString("utf8")));
+        res.on("end", () => finish(Buffer.concat(chunks), true));
         res.on("error", reject);
       },
     );
@@ -72,16 +82,29 @@ function getOnce(url: URL, signal: AbortSignal): Promise<Page> {
   });
 }
 
-/** Fetches a page someone pasted a link to. Only text is read; anything else gives an empty body. */
-export async function fetchPublicPage(start: URL, signal: AbortSignal): Promise<Page> {
+async function follow(start: URL, signal: AbortSignal, wanted: Wanted): Promise<Answer> {
   let url = start;
   for (let hop = 0; hop < 6; hop++) {
-    const page = await getOnce(url, signal);
+    const page = await getOnce(url, signal, wanted);
     const next = page.status >= 300 && page.status < 400 && page.headers.location;
     if (!next) return page;
     url = secure(new URL(next, url));
   }
   throw new Error("Too many redirects");
+}
+
+/** Fetches a page someone pasted a link to. Only text is read; anything else gives an empty body. */
+export async function fetchPublicPage(start: URL, signal: AbortSignal): Promise<Page> {
+  const accept = "text/html,application/json,video/*;q=0.9,*/*;q=0.5";
+  const { url, status, headers, bytes } = await follow(start, signal, { types: /html|json/, max: MAX_BODY, accept });
+  return { url, status, headers, body: bytes.toString("utf8") };
+}
+
+/** Fetches a picture from another site, or null when the address holds anything else. SVGs are refused because they can run scripts. */
+export async function fetchPublicPicture(start: URL, signal: AbortSignal): Promise<Picture | null> {
+  const { status, headers, bytes, complete } = await follow(start, signal, { types: PICTURES, max: MAX_PICTURE, accept: "image/*" });
+  const type = headers["content-type"]?.match(PICTURES)?.[0];
+  return status === 200 && complete && type ? { type, bytes } : null;
 }
 
 export function secure(url: URL): URL {

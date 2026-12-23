@@ -9,7 +9,7 @@ export class LinkProblem extends Error {}
 const NOT_FOUND = "We couldn’t find a video on that page. Try the video’s own page, or upload the file.";
 const BLOCKED = "That site doesn’t let its videos play anywhere else. Upload the file instead.";
 
-const unescape = (text: string) =>
+export const unescape = (text: string) =>
   text.replace(/&(?:amp|#38|#x26);/gi, "&").replace(/&(?:quot|#34);/gi, '"').replace(/&#(?:39|x27);/gi, "'").replace(/&#x2f;|&#47;/gi, "/");
 
 function attributes(tag: string): Record<string, string> {
@@ -20,7 +20,7 @@ function attributes(tag: string): Record<string, string> {
   return found;
 }
 
-const tags = (html: string, name: string) =>
+export const tags = (html: string, name: string) =>
   [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => attributes(m[0]));
 
 type Candidate = { url: string; kind: "embed" | "video" | "unknown" };
@@ -118,7 +118,7 @@ export async function findVideo(link: string, get = fetchPublicPage): Promise<Li
     if (isVideo(found)) return file(at);
     if (candidate.kind === "video") continue;
     if (allowsFraming(found.headers)) {
-      return { youtubeId: null, startSeconds: null, media: { kind: "embed", url: at.href } };
+      return { youtubeId: null, startSeconds: null, media: { kind: "embed", url: at.href, page: page.url.href } };
     }
     blocked = true;
   }

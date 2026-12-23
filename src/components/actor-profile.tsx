@@ -233,6 +233,7 @@ function SceneGrid({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
         <SceneEditor
           key={edited.id}
           scene={edited}
+          hue={actor.hue}
           canRestore={seed.scenes.some((s) => s.id === edited.id)}
           onClose={(done) => {
             setEditingId(undefined);

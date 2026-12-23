@@ -8,9 +8,11 @@ import { useCollection } from "@/lib/hooks";
 import type { Scene } from "@/lib/schema";
 import { ContentPicker, FormatChoice } from "./content-picker";
 import { PhotoInput } from "./photo-input";
+import { SceneThumb } from "./scene-thumb";
 
 type Props = {
   scene: Scene;
+  hue: number;
   /** It is a built-in scene, so removing it can be undone. */
   canRestore: boolean;
   /** `done` says what happened, when the editor closes because of it. */
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** Everything that can be done to one scene: replace, re-tag, choose a thumbnail, remove. */
-export function SceneEditor({ scene, canRestore, onClose }: Props) {
+export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
   const { removeScene } = useCollection();
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<"options" | "replace" | "remove">("options");
@@ -51,7 +53,7 @@ export function SceneEditor({ scene, canRestore, onClose }: Props) {
         {headings[view]}
       </h2>
       {view === "options" && (
-        <Options scene={scene} busy={busy} onBusy={setBusy} onView={setView} onClose={() => onClose()} />
+        <Options scene={scene} hue={hue} busy={busy} onBusy={setBusy} onView={setView} onClose={() => onClose()} />
       )}
       {view === "replace" && (
         <ReplaceForm
@@ -90,12 +92,14 @@ export function SceneEditor({ scene, canRestore, onClose }: Props) {
 
 function Options({
   scene,
+  hue,
   busy,
   onBusy,
   onView,
   onClose,
 }: {
   scene: Scene;
+  hue: number;
   busy: boolean;
   onBusy: (busy: boolean) => void;
   onView: (view: "replace" | "remove") => void;
@@ -103,6 +107,9 @@ function Options({
 }) {
   const { changeScene } = useCollection();
   const [message, setMessage] = useState("");
+  /** The video's site gave no thumbnail. */
+  const [missing, setMissing] = useState(false);
+  const thumbnail = useId();
 
   async function change(work: () => Promise<Partial<Scene>>, done: string) {
     onBusy(true);
@@ -127,26 +134,37 @@ function Options({
             onChange={(format) => change(async () => ({ format }), `Format changed to ${format}.`)}
           />
         )}
-        <p className="mt-5 text-[14px] text-mute">Thumbnail</p>
-        <div className="mt-2 flex flex-wrap gap-2.5">
-          <PhotoInput
-            onError={setMessage}
-            onPhoto={(picture) =>
-              change(async () => ({ thumbnailId: await accountStore.saveFile(picture, () => {}) }), "Thumbnail saved.")
-            }
+        <p id={thumbnail} className="mt-5 text-[14px] text-mute">
+          Thumbnail
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-4">
+          <span
+            className="relative isolate block aspect-video w-36 shrink-0 overflow-hidden rounded-sm"
+            style={{ "--h": hue }}
           >
-            {scene.thumbnailId ? "Change thumbnail" : "Choose a picture"}
-          </PhotoInput>
-          {scene.thumbnailId && (
+            <SceneThumb key={scene.thumbnailId} scene={scene} onMissing={() => setMissing(true)} />
+          </span>
+          <div role="group" aria-labelledby={thumbnail} className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => change(async () => ({ thumbnailId: null }), "Thumbnail removed.")}
-              className="pill"
+              aria-pressed={!scene.thumbnailId}
+              onClick={() => scene.thumbnailId && change(async () => ({ thumbnailId: null }), "Using the default thumbnail.")}
+              className={`pill ${scene.thumbnailId ? "" : "pill-solid"}`}
             >
-              Remove thumbnail
+              Default
             </button>
-          )}
+            <PhotoInput
+              className={scene.thumbnailId ? "pill-solid" : ""}
+              onError={setMessage}
+              onPhoto={(picture) =>
+                change(async () => ({ thumbnailId: await accountStore.saveFile(picture, () => {}) }), "Thumbnail saved.")
+              }
+            >
+              {scene.thumbnailId ? "Change picture" : "Choose a picture"}
+            </PhotoInput>
+          </div>
         </div>
+        <p className="mt-2 text-[14px] text-mute">{defaultHint(scene, missing)}</p>
         <p className="mt-5 text-[14px] text-mute">Content</p>
         <div className="mt-2 flex flex-wrap gap-2.5">
           <button type="button" onClick={() => onView("replace")} className="pill">
@@ -165,6 +183,14 @@ function Options({
       </button>
     </>
   );
+}
+
+function defaultHint(scene: Scene, missing: boolean): string {
+  if (!hasContent(scene)) return "Add a video to get a default thumbnail, or choose a picture.";
+  if (missing && !scene.thumbnailId) return "This video’s site doesn’t share a thumbnail, so choose a picture.";
+  if (scene.media?.kind === "upload" && scene.media.type === "picture") return "The default is the picture itself.";
+  if (scene.media && scene.media.kind !== "embed") return "The default is the video’s first frame.";
+  return "The default is the thumbnail from the video’s own site.";
 }
 
 /** The old content stays on show until the new one is saved. */

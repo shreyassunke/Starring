@@ -7,11 +7,13 @@ import { PHOTO_TYPES, preparePhoto } from "@/lib/photo";
 export function PhotoInput({
   id,
   children,
+  className = "",
   onPhoto,
   onError,
 }: {
   id?: string;
   children: React.ReactNode;
+  className?: string;
   onPhoto: (photo: Blob) => void | Promise<void>;
   onError: (message: string) => void;
 }) {
@@ -35,7 +37,7 @@ export function PhotoInput({
   }
 
   return (
-    <label className="pill relative cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-acc">
+    <label className={`pill relative cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-acc ${className}`}>
       <input
         id={id}
         type="file"

@@ -5,6 +5,8 @@ import { draftProblem, EMPTY_DRAFT } from "@/lib/content";
 import { playerFor } from "@/lib/video-sites";
 import { type Page, fetchPublicPage, isPublicAddress } from "./safe-fetch";
 import { allowsFraming, findVideo } from "./video-link";
+import { findPicture } from "./video-picture";
+import { defaultThumbnail } from "@/lib/thumbnail";
 
 /** Stands in for the web: a map of addresses to answers. */
 const web = (pages: Record<string, Partial<Page> & { to?: string }>) => async (url: URL): Promise<Page> => {
@@ -15,6 +17,29 @@ const web = (pages: Record<string, Partial<Page> & { to?: string }>) => async (u
 const embed = (url: string) => ({ youtubeId: null, startSeconds: null, media: { kind: "embed", url } });
 const video = (url: string) => ({ youtubeId: null, startSeconds: null, media: { kind: "video", url } });
 const mp4 = { headers: { "content-type": "video/mp4" } };
+
+describe("default thumbnails", () => {
+  const picture = async (url: URL) => (url.pathname.endsWith(".jpg") ? { type: "image/jpeg", bytes: Buffer.from(url.href) } : null);
+  const find = async (from: { url: string; page?: string }, pages: Parameters<typeof web>[0]) =>
+    (await findPicture(from, web(pages), picture))?.bytes.toString();
+
+  it("asks the video's own site", async () => {
+    const answer = { body: '{"thumbnail_url":"https://i.example/a.jpg"}' };
+    expect(await find({ url: "https://player.vimeo.com/video/123?h=ab&muted=1" }, { "https://vimeo.com/api/oembed.json?url=https%3A%2F%2Fvimeo.com%2F123%2Fab&width=1280": answer })).toBe("https://i.example/a.jpg");
+    expect(await find({ url: "https://www.tiktok.com/player/v1/99?loop=1" }, { "https://www.tiktok.com/@_/video/99": { body: '{"originCover":"https:\\u002F\\u002Fi.example\\u002Fa.jpg"}' } })).toBe("https://i.example/a.jpg");
+  });
+  it("reads the page the video was on, then the player", async () => {
+    const from = { url: "https://a.example/player", page: "https://a.example/p" };
+    expect(await find(from, { "https://a.example/p": { body: '<meta property="og:image" content="/x.jpg?a=1&amp;b=2">' } })).toBe("https://a.example/x.jpg?a=1&b=2");
+    expect(await find(from, { "https://a.example/player": { body: '<video poster="y.jpg">' } })).toBe("https://a.example/y.jpg");
+    expect(await find(from, { "https://a.example/p": { body: '<meta property="og:image" content="/not-a-picture">' } })).toBeUndefined();
+  });
+  it("needs no lookup for YouTube, files and uploads", () => {
+    expect(defaultThumbnail({ youtubeId: "aaaaaaaaaaa", media: null })?.sources.at(-1)).toBe("https://i.ytimg.com/vi/aaaaaaaaaaa/mqdefault.jpg");
+    expect(defaultThumbnail({ youtubeId: null, media: { kind: "video", url: "https://a.example/v.mp4" } })).toEqual({ kind: "video", sources: ["https://a.example/v.mp4"] });
+    expect(defaultThumbnail({ youtubeId: null, media: null })).toBeNull();
+  });
+});
 
 describe("links to videos", () => {
   it.each([
@@ -41,7 +66,10 @@ describe("links to videos", () => {
     const page = (body: string) => web({ "https://a.example/p": { body }, "https://a.example/v.mp4": mp4, "https://a.example/player?a=1&b=2": {} });
     const find = (body: string) => findVideo("https://a.example/p", page(body));
     expect(await find('<meta content="/v.mp4" property="og:video">')).toEqual(video("https://a.example/v.mp4"));
-    expect(await find("<meta name='twitter:player' content='https://a.example/player?a=1&amp;b=2'>")).toEqual(embed("https://a.example/player?a=1&b=2"));
+    expect(await find("<meta name='twitter:player' content='https://a.example/player?a=1&amp;b=2'>")).toEqual({
+      ...embed(""),
+      media: { kind: "embed", url: "https://a.example/player?a=1&b=2", page: "https://a.example/p" },
+    });
     expect(await find('<script type="application/ld+json">{"@graph":[{"@type":"VideoObject","contentUrl":"https://a.example/v.mp4"}]}</script>')).toEqual(video("https://a.example/v.mp4"));
     expect(await find("<video><source src=v.mp4></video>")).toEqual(video("https://a.example/v.mp4"));
     expect(await find('<iframe src="//www.youtube.com/embed/aaaaaaaaaaa"></iframe>')).toEqual({ youtubeId: "aaaaaaaaaaa", startSeconds: null, media: null });
