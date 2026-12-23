@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import { MAX_FILE, PART_SIZE, partCount, partLength } from "@/lib/file-parts";
 import type { Db } from "./db";
-import { TooMuchData, imageType } from "./user-data";
+import { TooMuchData, imageType, unused } from "./user-data";
 
 // As in user-data.ts, every query names the user.
 
@@ -28,8 +28,7 @@ export async function startFile(db: Db, userId: string, id: string, size: number
   if (size > MAX_FILE) throw new TooMuchData(`That file is too big. The limit is ${MAX_FILE / MB} MB.`);
   return db.transaction().execute(async (tx) => {
     // Uploads that were given up on, or whose scene was never saved.
-    await sql`delete from files f where f.user_id = ${userId} and f.created_at < now() - interval '1 day'
-      and not exists (select 1 from scenes s where s.user_id = f.user_id and s.media->>'fileId' = f.id)`.execute(tx);
+    await sql`delete from files where user_id = ${userId} and created_at < now() - interval '1 day' and ${unused}`.execute(tx);
     const old = await tx.selectFrom("files").select("type").where("user_id", "=", userId).where("id", "=", id).executeTakeFirst();
     if (old?.type) return true;
     await tx.deleteFrom("files").where("user_id", "=", userId).where("id", "=", id).execute();

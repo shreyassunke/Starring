@@ -32,6 +32,7 @@ export type Database = {
     start_seconds: number | null;
     format: "vertical" | "horizontal";
     media: Media | null;
+    thumbnail_id: string | null;
     hidden: boolean;
   };
   logs: { user_id: string; scene_id: string; seen_at: Date; rating: number | null; note: string | null };

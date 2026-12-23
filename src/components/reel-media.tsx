@@ -60,7 +60,7 @@ function Video({ src, format, title, active, muted, onMutedChange }: Omit<Props,
   if (failed) {
     return (
       <p role="status" className="absolute inset-0 grid place-items-center bg-[#0b0b0c] px-6 text-center text-[15px] text-white/80">
-        This video can’t be played here. Replace it from the actor’s profile, under Edit.
+        This video can’t be played here. Replace it with the edit button on the actor’s profile.
       </p>
     );
   }

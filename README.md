@@ -23,7 +23,7 @@ The database runs inside the app and lives in `.data/`. Back that folder up (wit
 
 - **Clips:** set `youtubeId` (and optionally `startSeconds`) for a scene in `data/scenes.json`. Use official or licensed channels only. 26 of the 45 scenes have one.
 - **Automatic clips (optional):** put a YouTube Data API v3 key in `.env.local` as `YOUTUBE_API_KEY`. For a scene without a clip, or whose clip is blocked, `/api/clips/<sceneId>` then looks for one on the trusted channels listed in `src/lib/clip-search.ts`. Without a key, the reel says there is no clip yet.
-- **Your own content:** in the app, open an actor's profile and choose Edit to paste a link or upload a file for any scene. Uploads are kept in the database: up to 50 MB each and 150 MB per person, set in `src/lib/file-parts.ts` and `src/server/files.ts`.
+- **Your own content:** in the app, use the edit button on any scene thumbnail on an actor's profile to paste a link, upload a file, or choose a thumbnail. Uploads are kept in the database: up to 50 MB each and 150 MB per person, set in `src/lib/file-parts.ts` and `src/server/files.ts`.
 - **Portraits:** the seed actors have photos from Wikimedia Commons in `public/portraits/`, credited in `data/portrait-credits.json` and on the About page. Replace a photo and its credit together. For actors without one, copy `.env.example` to `.env.local`, add a free TMDB API key, and run `npm run enrich:tmdb`. Before publishing portraits, add the TMDB logo to the About page, as their terms require.
 
 ## More

@@ -6,7 +6,7 @@ import { EMPTY_DRAFT, draftProblem, isChosen, saveDraft } from "@/lib/content";
 import { useCollection, usePhoto } from "@/lib/hooks";
 import type { Content } from "@/lib/schema";
 import { ActorFields, Field, readActorFields } from "./actor-fields";
-import { savingLabel } from "./content-editor";
+import { savingLabel } from "./scene-editor";
 import { ContentPicker } from "./content-picker";
 import { PhotoInput } from "./photo-input";
 

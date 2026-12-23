@@ -67,6 +67,8 @@ export const sceneSchema = z.object({
   format: z.enum(FORMATS).default("horizontal"),
   /** Set only when `youtubeId` is null. */
   media: mediaSchema.nullable().default(null),
+  /** An uploaded picture to show for the scene on its actor's profile. */
+  thumbnailId: z.string().min(1).max(100).nullable().default(null),
   /** On a scene with a seed scene's id: the viewer removed it. */
   hidden: z.boolean().default(false),
 });
@@ -74,6 +76,12 @@ export type Scene = z.infer<typeof sceneSchema>;
 
 /** What a scene plays. Replacing its content swaps all of these at once. */
 export type Content = Pick<Scene, "youtubeId" | "startSeconds" | "media" | "format">;
+
+/** The uploaded files a scene needs. Any other file can be deleted. */
+export const filesUsedBy = ({ media, thumbnailId }: Pick<Scene, "media" | "thumbnailId">): string[] => [
+  ...(media?.kind === "upload" ? [media.fileId] : []),
+  ...(thumbnailId ? [thumbnailId] : []),
+];
 
 /** The body of `POST /api/video-link`. */
 export const linkedVideoSchema = sceneSchema.pick({ youtubeId: true, startSeconds: true, media: true });

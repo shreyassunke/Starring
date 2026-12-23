@@ -92,31 +92,52 @@ export function ContentPicker({ draft, onChange, disabled }: { draft: Draft; onC
       )}
 
       {needsFormat(draft) && (
-        <fieldset className="mt-4">
-          <legend className="text-[14px] text-mute">Video format (choose one)</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(["vertical", "horizontal"] as const).map((format) => (
-              <label key={format} className={`${choice} gap-2.5 py-2`}>
-                <input
-                  type="radio"
-                  name={`${group}-format`}
-                  checked={draft.format === format}
-                  onChange={() => onChange({ ...draft, format })}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                />
-                <span
-                  aria-hidden="true"
-                  className={`rounded-[2px] border border-current ${format === "vertical" ? "h-[18px] w-[10px]" : "h-[10px] w-[18px]"}`}
-                />
-                <span className="leading-tight">
-                  {FORMAT_LABELS[format][0]}
-                  <span className="block text-[13px] opacity-70">{FORMAT_LABELS[format][1]}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <FormatChoice
+          legend="Video format (choose one)"
+          format={draft.format}
+          onChange={(format) => onChange({ ...draft, format })}
+        />
       )}
+    </fieldset>
+  );
+}
+
+export function FormatChoice({
+  legend,
+  format: chosen,
+  onChange,
+  disabled,
+}: {
+  legend: string;
+  format: Format | null;
+  onChange: (format: Format) => void;
+  disabled?: boolean;
+}) {
+  const group = useId();
+  return (
+    <fieldset disabled={disabled} className="mt-4 min-w-0">
+      <legend className="text-[14px] text-mute">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(["vertical", "horizontal"] as const).map((format) => (
+          <label key={format} className={`${choice} gap-2.5 py-2`}>
+            <input
+              type="radio"
+              name={`${group}-format`}
+              checked={chosen === format}
+              onChange={() => onChange(format)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+            <span
+              aria-hidden="true"
+              className={`rounded-[2px] border border-current ${format === "vertical" ? "h-[18px] w-[10px]" : "h-[10px] w-[18px]"}`}
+            />
+            <span className="leading-tight">
+              {FORMAT_LABELS[format][0]}
+              <span className="block text-[13px] opacity-70">{FORMAT_LABELS[format][1]}</span>
+            </span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

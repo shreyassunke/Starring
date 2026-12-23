@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { plural, scenesOf } from "@/lib/collection";
+import { plural, scenesOf, seed } from "@/lib/collection";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { ConfirmButton } from "./confirm-button";
-import { ContentEditor } from "./content-editor";
 import { Icon } from "./icons";
 import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
+import { SceneEditor } from "./scene-editor";
 import { SceneThumb } from "./scene-thumb";
 
 /** Client-side because added actors belong to the viewer, not the site. */
@@ -63,41 +63,25 @@ export function ActorProfile({ slug }: { slug: string }) {
             <Link href={`/add?actor=${actor.id}`} className="pill">
               Add a scene
             </Link>
-            {!editing && (
+            {added && !editing && (
               <button type="button" onClick={() => setEditing(true)} className="pill">
-                Edit
+                Edit details
               </button>
             )}
           </div>
         </div>
       </div>
-      {editing && (
-        <div className="border-b border-line py-8">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[30px]">Edit {actor.name}</h2>
-            <button type="button" onClick={() => setEditing(false)} className="pill">
-              Done
-            </button>
-          </div>
-          <div className="mt-7">
-            <ContentEditor actor={actor} scenes={scenes} />
-          </div>
-          {added && (
-            <EditActor
-              actor={actor}
-              onClose={() => setEditing(false)}
-              onRemove={() => {
-                removeActor(actor.id);
-                router.push("/actors");
-              }}
-            />
-          )}
-        </div>
+      {added && editing && (
+        <EditActor
+          actor={actor}
+          onClose={() => setEditing(false)}
+          onRemove={() => {
+            removeActor(actor.id);
+            router.push("/actors");
+          }}
+        />
       )}
-      <SceneStrip
-        actor={actor}
-        scenes={scenes}
-      />
+      <SceneStrip actor={actor} scenes={scenes} />
     </>
   );
 }
@@ -123,27 +107,29 @@ function EditActor({
   }
 
   return (
-    <form onSubmit={save} className="mt-10 max-w-[640px]">
-      <h3 className="text-[24px]">Details</h3>
-      <ActorFields actor={actor} />
-      <p className="mt-4 text-[14px] text-mute">Picture (changes straight away)</p>
-      <div className="mt-2 flex flex-wrap gap-2.5">
-        <PhotoButtons actorId={actor.id} />
+    <form onSubmit={save} className="border-b border-line py-8">
+      <div className="max-w-[640px]">
+        <h2 className="text-[30px]">Edit details</h2>
+        <ActorFields actor={actor} />
+        <p className="mt-4 text-[14px] text-mute">Picture (changes straight away)</p>
+        <div className="mt-2 flex flex-wrap gap-2.5">
+          <PhotoButtons actorId={actor.id} />
+        </div>
+        <div className="mt-8 flex flex-wrap gap-2.5">
+          <button type="submit" className="pill pill-solid">
+            Save changes
+          </button>
+          <button type="button" onClick={onClose} className="pill">
+            Cancel
+          </button>
+          <ConfirmButton className="pill sm:ml-auto" onConfirm={onRemove}>
+            Remove actor
+          </ConfirmButton>
+        </div>
+        <p role="status" className="mt-2.5 text-[14px] text-acc empty:hidden">
+          {error}
+        </p>
       </div>
-      <div className="mt-8 flex flex-wrap gap-2.5">
-        <button type="submit" className="pill pill-solid">
-          Save changes
-        </button>
-        <button type="button" onClick={onClose} className="pill">
-          Cancel
-        </button>
-        <ConfirmButton className="pill sm:ml-auto" onConfirm={onRemove}>
-          Remove actor
-        </ConfirmButton>
-      </div>
-      <p role="status" className="mt-2.5 text-[14px] text-acc empty:hidden">
-        {error}
-      </p>
     </form>
   );
 }
@@ -180,6 +166,12 @@ function PhotoButtons({ actorId }: { actorId: string }) {
 function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
   const strip = useRef<HTMLUListElement>(null);
   const { log } = useLogbook();
+  const { additions, restoreScenes } = useCollection();
+  const [editingId, setEditingId] = useState<string>();
+  const [message, setMessage] = useState("");
+  const edited = scenes.find((s) => s.id === editingId);
+  const changed = new Set(additions.scenes.map((s) => s.id));
+  const canRestore = seed.scenes.some((s) => s.actorId === actor.id && changed.has(s.id));
 
   function scroll(direction: 1 | -1) {
     const el = strip.current;
@@ -204,18 +196,21 @@ function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
           </div>
         )}
       </div>
+      <p role="status" className="mb-3 text-[14px] text-acc empty:hidden">
+        {message}
+      </p>
       {scenes.length ? (
         <ul ref={strip} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3.5 [scrollbar-width:thin]">
           {scenes.map((scene) => (
-            <li key={scene.id} className="flex-[0_0_min(46vw,200px)] snap-start">
+            <li key={scene.id} className="relative flex-[0_0_min(46vw,200px)] snap-start md:flex-[0_0_320px]">
               <Link
                 href={`/?actor=${actor.id}&scene=${scene.id}`}
-                className="relative isolate block aspect-9/16 overflow-hidden rounded-[10px] text-[#f4f2ee] focus-visible:-outline-offset-2"
+                className="relative isolate block aspect-9/16 md:aspect-video overflow-hidden rounded-[10px] text-[#f4f2ee] focus-visible:-outline-offset-2"
                 style={{ "--h": actor.hue }}
               >
                 <SceneThumb scene={scene} />
                 {log[scene.id] && (
-                  <span className="absolute top-3 right-3 rounded-full bg-[#8c1d34] px-2.5 py-0.5 text-[13px]">
+                  <span className="absolute top-3 left-3 rounded-full bg-[#8c1d34] px-2.5 py-0.5 text-[13px]">
                     Logged
                   </span>
                 )}
@@ -226,11 +221,45 @@ function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
                   </span>
                 </span>
               </Link>
+              <button
+                type="button"
+                aria-label={`Edit ${scene.title}`}
+                onClick={() => {
+                  setMessage("");
+                  setEditingId(scene.id);
+                }}
+                className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-full bg-black/60 text-[#f4f2ee] hover:bg-black/85"
+              >
+                <Icon name="edit" size={20} />
+              </button>
             </li>
           ))}
         </ul>
       ) : (
         <p className="py-8 text-mute">No scenes yet.</p>
+      )}
+      {canRestore && (
+        <ConfirmButton
+          armedLabel="Press again to restore. Your changes to them are lost."
+          onConfirm={() => {
+            restoreScenes(actor.id);
+            setMessage("The original scenes are back.");
+          }}
+          className="mt-2 min-h-11 text-[14px] text-mute underline underline-offset-4 hover:text-ink"
+        >
+          Restore the original scenes
+        </ConfirmButton>
+      )}
+      {edited && (
+        <SceneEditor
+          key={edited.id}
+          scene={edited}
+          canRestore={seed.scenes.some((s) => s.id === edited.id)}
+          onClose={(done) => {
+            setEditingId(undefined);
+            setMessage(done ?? "");
+          }}
+        />
       )}
     </section>
   );

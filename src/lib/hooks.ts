@@ -9,7 +9,6 @@ import {
   type Actor,
   type Clip,
   type Collection,
-  type Content,
   type Scene,
   clipResponseSchema,
 } from "./schema";
@@ -63,19 +62,19 @@ const collectionActions = {
       actors: c.actors.map((a) => (a.id === actorId ? { ...a, ...input } : a)),
     }));
   },
-  addScene(input: Omit<Scene, "id" | "hidden">): Scene {
-    const scene = { ...input, hidden: false, id: `c${Date.now().toString(36)}` };
+  addScene(input: Omit<Scene, "id" | "hidden" | "thumbnailId">): Scene {
+    const scene = { ...input, thumbnailId: null, hidden: false, id: `c${Date.now().toString(36)}` };
     accountStore.updateAdditions((c) => ({ ...c, scenes: [...c.scenes, scene] }));
     return scene;
   },
-  /** Swaps what a scene plays. If that can't be saved, the old content comes back and this throws. */
-  async replaceContent(scene: Scene, content: Content): Promise<void> {
+  /** Changes how a scene plays or looks. If that can't be saved, the old version comes back and this throws. */
+  async changeScene(scene: Scene, changes: Partial<Omit<Scene, "id">>): Promise<void> {
     const before = accountStore.getAdditions().scenes.find((s) => s.id === scene.id);
-    putScene({ ...scene, ...content });
+    putScene({ ...scene, ...changes });
     if (await accountStore.saveNow()) return;
     if (before) putScene(before);
     else dropScenes([scene.id]);
-    throw new Error("The new content couldn’t be saved, so the old one is still here.");
+    throw new Error("That couldn’t be saved, so nothing has changed.");
   },
   /** A seed scene can't be deleted, only hidden for this viewer. */
   removeScene(sceneId: string) {

@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { Kysely, PGliteDialect } from "kysely";
+import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createActor, seed } from "@/lib/collection";
 import { NOTHING_SAVED, type SavedData, changesSchema, diffData, savedDataSchema } from "@/lib/saved-data";
@@ -211,6 +211,19 @@ describe("uploaded files", () => {
     expect(await findFile(db, ann, "new")).not.toBeNull();
     await save(ann, showing("new"), NOTHING_SAVED);
     expect(await findFile(db, ann, "new")).toBeNull();
+  });
+  it("keeps a scene's thumbnail until it is changed or removed", async () => {
+    const withThumb = (thumbnailId: string | null): SavedData => ({ log: {}, additions: { actors: [], scenes: [{ ...scene, thumbnailId }] } });
+    await upload(ann, "t1", gif);
+    await save(ann, NOTHING_SAVED, withThumb("t1"));
+    expect((await load(ann)).saved).toEqual(withThumb("t1"));
+    await sql`update files set created_at = now() - interval '2 days'`.execute(db);
+    await upload(ann, "t2", gif);
+    expect(await findFile(db, ann, "t1")).not.toBeNull();
+    await save(ann, withThumb("t1"), withThumb("t2"));
+    expect(await findFile(db, ann, "t1")).toBeNull();
+    await save(ann, withThumb("t2"), withThumb(null));
+    expect(await findFile(db, ann, "t2")).toBeNull();
   });
   it("keeps the old file when saving the replacement fails", async () => {
     await upload(ann, "old", mp4(20));

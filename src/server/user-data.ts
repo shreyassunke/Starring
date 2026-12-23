@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Transaction, sql } from "kysely";
 import type { Changes, SavedData } from "@/lib/saved-data";
-import { type Actor, type Log, type LogEntry, type Scene, actorSchema, sceneSchema } from "@/lib/schema";
+import { type Actor, type Log, type LogEntry, type Scene, actorSchema, filesUsedBy, sceneSchema } from "@/lib/schema";
 import type { Database, Db } from "./db";
 
 // Every query here names the user. Nothing else keeps one person's data from another.
@@ -34,6 +34,7 @@ const sceneRow = (userId: string, s: Scene) => ({
   start_seconds: s.startSeconds,
   format: s.format,
   media: s.media,
+  thumbnail_id: s.thumbnailId,
   hidden: s.hidden,
 });
 
@@ -69,6 +70,7 @@ export async function loadUserData(
           actorId: s.actor_id,
           youtubeId: s.youtube_id,
           startSeconds: s.start_seconds,
+          thumbnailId: s.thumbnail_id,
         }),
       ),
     },
@@ -98,11 +100,15 @@ async function checkLimits(tx: Transaction<Database>, userId: string) {
   }
 }
 
+/** True for a row of `files` that no scene shows. */
+export const unused = sql<boolean>`not exists (select 1 from scenes s where s.user_id = files.user_id
+  and (s.media->>'fileId' = files.id or s.thumbnail_id = files.id))`;
+
 /** The uploaded files these scenes show now. */
 async function filesOf(tx: Transaction<Database>, userId: string, sceneIds: string[]): Promise<string[]> {
   if (!sceneIds.length) return [];
-  const rows = await tx.selectFrom("scenes").select("media").where("user_id", "=", userId).where("id", "in", sceneIds).execute();
-  return rows.flatMap(({ media }) => (media?.kind === "upload" ? [media.fileId] : []));
+  const rows = await tx.selectFrom("scenes").select(["media", "thumbnail_id"]).where("user_id", "=", userId).where("id", "in", sceneIds).execute();
+  return rows.flatMap(({ media, thumbnail_id }) => filesUsedBy({ media, thumbnailId: thumbnail_id }));
 }
 
 /** Part of the same transaction as the edit, so a file only goes once its replacement is saved. */
@@ -112,7 +118,7 @@ async function deleteUnused(tx: Transaction<Database>, userId: string, fileIds: 
     .deleteFrom("files")
     .where("user_id", "=", userId)
     .where("id", "in", fileIds)
-    .where(sql<boolean>`not exists (select 1 from scenes s where s.user_id = files.user_id and s.media->>'fileId' = files.id)`)
+    .where(unused)
     .execute();
 }
 

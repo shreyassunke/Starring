@@ -12,7 +12,7 @@ import {
   isEmpty,
   meSchema,
 } from "./saved-data";
-import { type Collection, type Log, collectionSchema, logSchema } from "./schema";
+import { type Collection, type Log, collectionSchema, filesUsedBy, logSchema } from "./schema";
 
 /**
  * Everything a person saves. For a guest it stays in this browser; for someone logged in it
@@ -204,8 +204,7 @@ async function sendChanges(): Promise<Outcome> {
   }
 }
 
-const fileIds = ({ scenes }: Collection) =>
-  scenes.flatMap(({ media }) => (media?.kind === "upload" ? [media.fileId] : []));
+const fileIds = ({ scenes }: Collection) => scenes.flatMap(filesUsedBy);
 
 function update(change: (data: SavedData) => SavedData) {
   if (state.account.status === "loading") {

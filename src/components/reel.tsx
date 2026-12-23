@@ -50,8 +50,8 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
                   : searching
                     ? "Looking for a clip…"
                     : scene.youtubeId
-                      ? "This clip can’t be played here. You can replace it from the actor’s profile, under Edit."
-                      : "There’s no clip of this scene yet. You can add one from the actor’s profile, under Edit."
+                      ? "This clip can’t be played here. You can replace it with the edit button on the actor’s profile."
+                      : "There’s no clip of this scene yet. You can add one with the edit button on the actor’s profile."
               }
             />
             {media && near && (
