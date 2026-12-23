@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { plural, scenesOf, seed } from "@/lib/collection";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
@@ -81,7 +81,7 @@ export function ActorProfile({ slug }: { slug: string }) {
           }}
         />
       )}
-      <SceneStrip actor={actor} scenes={scenes} />
+      <SceneGrid actor={actor} scenes={scenes} />
     </>
   );
 }
@@ -163,8 +163,7 @@ function PhotoButtons({ actorId }: { actorId: string }) {
   );
 }
 
-function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
-  const strip = useRef<HTMLUListElement>(null);
+function SceneGrid({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
   const { log } = useLogbook();
   const { additions, restoreScenes } = useCollection();
   const [editingId, setEditingId] = useState<string>();
@@ -173,36 +172,16 @@ function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
   const changed = new Set(additions.scenes.map((s) => s.id));
   const canRestore = seed.scenes.some((s) => s.actorId === actor.id && changed.has(s.id));
 
-  function scroll(direction: 1 | -1) {
-    const el = strip.current;
-    el?.scrollBy({
-      left: direction * el.clientWidth * 0.8,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  }
-
   return (
     <section>
-      <div className="mt-[34px] mb-4 flex min-h-11 items-center justify-between gap-3">
-        <h2 className="text-[30px]">Scenes</h2>
-        {scenes.length > 2 && (
-          <div className="flex gap-2">
-            <button type="button" aria-label="Scroll left" onClick={() => scroll(-1)} className="pill pill-icon">
-              <Icon name="left" size={18} />
-            </button>
-            <button type="button" aria-label="Scroll right" onClick={() => scroll(1)} className="pill pill-icon">
-              <Icon name="right" size={18} />
-            </button>
-          </div>
-        )}
-      </div>
+      <h2 className="mt-[34px] mb-4 text-[30px]">Scenes</h2>
       <p role="status" className="mb-3 text-[14px] text-acc empty:hidden">
         {message}
       </p>
       {scenes.length ? (
-        <ul ref={strip} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3.5 [scrollbar-width:thin]">
+        <ul className="scene-grid">
           {scenes.map((scene) => (
-            <li key={scene.id} className="relative flex-[0_0_min(46vw,200px)] snap-start md:flex-[0_0_320px]">
+            <li key={scene.id} className="relative">
               <Link
                 href={`/?actor=${actor.id}&scene=${scene.id}`}
                 className="relative isolate block aspect-9/16 md:aspect-video overflow-hidden rounded-[10px] text-[#f4f2ee] focus-visible:-outline-offset-2"
@@ -215,7 +194,7 @@ function SceneStrip({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
                   </span>
                 )}
                 <span className="absolute inset-x-0 bottom-0 bg-linear-to-b from-transparent to-black/80 px-3.5 pt-10 pb-3.5">
-                  <span className="block font-display text-[19px] leading-[1.1]">{scene.title}</span>
+                  <span className="block font-display text-[19px] leading-[1.1] wrap-anywhere">{scene.title}</span>
                   <span className="mt-1 block text-[13px] text-white/75">
                     {scene.film} · {scene.year}
                   </span>

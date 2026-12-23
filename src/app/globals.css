@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --page: 1240px;
   color-scheme: light dark;
   --bg: light-dark(#fafaf8, #0a0a0b);
   --ink: light-dark(#121212, #ecebe8);
@@ -111,6 +112,28 @@
     color: var(--ink);
   }
 
+  /*
+   * An actor's scenes. Tiles are sized from the screen's height and rows fill its width, so the
+   * number per row follows the screen's shape. At least two rows fit, and there are never fewer than two columns.
+   */
+  .scene-grid {
+    --gap: 12px;
+    --tile: 19svh;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - var(--gap) / 2), var(--tile)), 1fr));
+    gap: var(--gap);
+  }
+  @media (width >= 760px) {
+    .scene-grid {
+      --gap: 16px;
+      --tile: clamp(240px, 40svh, 560px);
+    }
+    /* Room for the row that wide screens have space for. */
+    body:has(.scene-grid) {
+      --page: 3840px;
+    }
+  }
+
   /* Reel stage: always dark, whatever the theme. */
   .art,
   .art::after {
@@ -196,7 +219,7 @@
     align-items: center;
     gap: 12px;
     height: 100%;
-    max-width: 1240px;
+    max-width: var(--page);
     margin-inline: auto;
     padding-inline: 20px;
   }
