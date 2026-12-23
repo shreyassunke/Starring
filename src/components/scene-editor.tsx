@@ -46,7 +46,10 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
       onCancel={(e) => {
         if (busy) e.preventDefault();
       }}
-      onClose={() => onClose()}
+      // React's development mode closes and reopens it on arrival, and the event comes after that.
+      onClose={(e) => {
+        if (!e.currentTarget.open) onClose();
+      }}
       className="m-auto max-h-[calc(100dvh-32px)] w-[min(480px,calc(100vw-32px))] overflow-y-auto rounded-[10px] border border-line bg-card p-6 text-ink backdrop:bg-black/60"
     >
       <h2 id={title} className="text-[26px] wrap-anywhere">

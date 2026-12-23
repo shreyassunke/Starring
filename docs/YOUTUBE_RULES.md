@@ -62,13 +62,7 @@ Keep this up to date.
 
 **Follows the rules**
 - Reels: nothing in front of the player, and it plays only when at least 60% visible.
-- Scene cards:
-  - The title, Watch and edit buttons sit below the player. Its clicks, links and pause button are its own.
-  - Square corners and an outside border, so the card cuts into no part of it.
-  - At least 480 × 270 for 16:9 cards and 204 px wide for 9:16 ones. It is never hidden, and starts only at full size and wholly on screen.
-  - It goes away when the page scrolls (the header would cover it), the pointer leaves or the tab is hidden.
-  - Pointing at our thumbnail starts it. Pointing at the player itself does nothing.
-  - The card names YouTube as the source.
+- Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. They name YouTube as the source.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
   - Nothing sits in front of the review page's player.
   - Video and channel names stay in `.data/review`, never in `data/`. The scene tools and the review page delete them once they are 30 days old, but only when one of them runs.
@@ -81,4 +75,4 @@ Keep this up to date.
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
 - Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`.
-- YouTube named beside thumbnails at rest. Now it shows only once a card is open, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.
+- YouTube named beside thumbnails at rest. Now it shows only under a pointer or keyboard focus, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.
