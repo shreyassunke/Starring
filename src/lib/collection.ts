@@ -1,0 +1,88 @@
+import actorsJson from "../../data/actors.json";
+import scenesJson from "../../data/scenes.json";
+import { type Actor, type Collection, type Region, type Scene, collectionSchema } from "./schema";
+
+export const seed: Collection = collectionSchema.parse({ actors: actorsJson, scenes: scenesJson });
+
+export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
+  return scenes.filter((s) => s.actorId === actorId).sort((a, b) => a.year - b.year);
+}
+
+/** Regions that have at least one actor, in the order they first appear. */
+export function regionsOf(actors: Actor[]): Region[] {
+  return [...new Set(actors.map((a) => a.region))];
+}
+
+/** A stable shuffle: the main feed mixes actors, but keeps its order between visits. */
+function shuffleKey(id: string): number {
+  return [...id].reduce((h, c) => (h * 131 + c.charCodeAt(0)) % 9973, 3);
+}
+
+export function buildFeed(
+  { actors, scenes }: Collection,
+  scope: { actorId?: string; region?: Region },
+): Scene[] {
+  if (scope.actorId) return scenesOf(scenes, scope.actorId);
+  const regionByActor = new Map(actors.map((a) => [a.id, a.region]));
+  return scenes
+    .filter((s) => !scope.region || regionByActor.get(s.actorId) === scope.region)
+    .sort((a, b) => shuffleKey(a.id) - shuffleKey(b.id));
+}
+
+export function searchActors(
+  { actors, scenes }: Collection,
+  { region, query }: { region?: Region; query: string },
+): Actor[] {
+  const q = query.trim().toLowerCase();
+  return actors.filter(
+    (a) =>
+      (!region || a.region === region) &&
+      (!q ||
+        a.name.toLowerCase().includes(q) ||
+        scenes.some((s) => s.actorId === a.id && s.film.toLowerCase().includes(q))),
+  );
+}
+
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map((w) => [...(w ?? "")][0] ?? "").join("").toUpperCase();
+}
+
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+function hueFor(name: string): number {
+  return [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+}
+
+/** The "-x" suffix keeps added actors from ever colliding with a future seed slug. */
+function slugFor(name: string, taken: ReadonlySet<string>): string {
+  const base =
+    name
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "actor";
+  let slug = `${base}-x`;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}-x`;
+  return slug;
+}
+
+export function createActor(
+  input: { name: string; region: Region; tagline: string },
+  existing: Actor[],
+): Actor {
+  const name = input.name.trim();
+  return {
+    id: slugFor(name, new Set(existing.map((a) => a.id))),
+    name,
+    region: input.region,
+    hue: hueFor(name),
+    tagline: input.tagline.trim(),
+    tmdbId: null,
+    portraitPath: null,
+  };
+}

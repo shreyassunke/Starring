@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+export const REGIONS = [
+  "Hollywood",
+  "Hindi",
+  "Tamil",
+  "Telugu",
+  "Malayalam",
+  "Korean",
+  "Japanese",
+  "Other",
+] as const;
+
+export const regionSchema = z.enum(REGIONS);
+export type Region = z.infer<typeof regionSchema>;
+
+export const actorSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  region: regionSchema,
+  hue: z.number().min(0).max(360),
+  tagline: z.string(),
+  tmdbId: z.number().int().nullable(),
+  /** TMDB `profile_path`, for example "/abc.jpg". */
+  portraitPath: z.string().startsWith("/").nullable().default(null),
+});
+export type Actor = z.infer<typeof actorSchema>;
+
+export const sceneSchema = z.object({
+  id: z.string().min(1),
+  actorId: z.string().min(1),
+  film: z.string().min(1),
+  year: z.number().int(),
+  title: z.string().min(1),
+  why: z.string(),
+  youtubeId: z
+    .string()
+    .regex(/^[\w-]{11}$/)
+    .nullable(),
+  startSeconds: z.number().int().min(0).nullable().default(null),
+});
+export type Scene = z.infer<typeof sceneSchema>;
+
+export const collectionSchema = z.object({
+  actors: z.array(actorSchema),
+  scenes: z.array(sceneSchema),
+});
+export type Collection = z.infer<typeof collectionSchema>;
+
+export const logEntrySchema = z.object({
+  seen: z.literal(true),
+  at: z.number(),
+  rating: z.number().int().min(1).max(5).optional(),
+  note: z.string().optional(),
+});
+export type LogEntry = z.infer<typeof logEntrySchema>;
+
+export const logSchema = z.record(z.string(), logEntrySchema);
+export type Log = Readonly<Partial<Record<string, LogEntry>>>;

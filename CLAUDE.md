@@ -6,9 +6,25 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 ## Status
 
-- `prototype/index.html` is a working single-file HTML/JS MVP. It is the **source of truth for UX and visual design**. Open it in a browser to see the intended behaviour.
-- `data/actors.json` and `data/scenes.json` are the seed collection (20 actors, 45 scenes). `tmdbId` and `youtubeId` are `null` and still need filling in.
-- No production code exists yet. Phase 1 (below) is the starting point.
+- **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
+- **Not filled in yet:** every seed `youtubeId`, `tmdbId` and `portraitPath` is `null`. Until a scene has a clip, its play button opens a YouTube search.
+- **Not started:** Phases 3 and 4.
+- `prototype/index.html` is a working single-file HTML/JS MVP and the **source of truth for UX and visual design**. Open it in a browser to see the intended behaviour.
+- `data/actors.json` and `data/scenes.json` are the seed collection (20 actors, 45 scenes).
+
+## Layout
+
+- `src/app/`: routes. `globals.css` holds the design tokens and the reel stage styles.
+- `src/components/`: UI. `reels-feed.tsx` owns scrolling, keys and which reel is active; `reel-player.tsx` wraps the YouTube IFrame API.
+- `src/lib/schema.ts`: zod schemas for all data. `collection.ts`, `logbook.ts` and `youtube.ts` are pure functions, tested in `lib.test.ts`.
+- `src/lib/hooks.ts`: `useLogbook` and `useCollection`, the only code that touches saved data. Swap their stores for Supabase in Phase 3.
+- `scripts/enrich-tmdb.ts`: fills in portraits.
+
+## Commands
+
+- `npm run dev`, `npm run build`
+- `npm test`, `npm run typecheck`, `npm run lint`: run all three before calling work done
+- `npm run enrich:tmdb`: needs `TMDB_API_KEY` in `.env.local`
 
 ## Product spec
 
@@ -78,3 +94,13 @@ logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rat
 - Accessibility: visible focus, labelled icon buttons, keyboard navigation in the feed.
 - Before building anything, check the prototype for the intended behaviour. Ask if the spec and prototype disagree.
 - Scene "why it matters" notes in the seed data were written as starter copy. Fact-check them before launch.
+
+## Skills
+
+Third-party skills live in `.claude/skills/`; `SOURCES.md` there lists where each came from and what was changed. This file wins wherever a skill disagrees with it.
+
+- Planning a feature: `gstack-plan`, or `grilling` when the idea itself is unsettled
+- Writing code: `karpathy-guidelines`, `typescript-best-practices`, `codebase-design`
+- Screens and copy: `impeccable`
+- Tests and bugs: `tdd`, `diagnosing-bugs`
+- Before committing: `gstack-review`
