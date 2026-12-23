@@ -31,7 +31,10 @@ const headers = new Headers({ host: "localhost:3000" });
 const signUp = async (email: string) =>
   (await auth.api.signUpEmail({ headers, body: { name: "Test", email, password: "test-password" } })).user.id;
 
-const actor = createActor({ name: "Kajal", regions: ["Telugu", "Tamil"], tagline: "It’s \"great\"" }, []);
+const actor = {
+  ...createActor({ name: "Kajal", regions: ["Telugu", "Tamil"], tagline: "It’s \"great\"" }, []),
+  personSlug: "kajal-aggarwal",
+};
 const scene = { ...seed.scenes[0]!, id: "c1", actorId: actor.id };
 const data: SavedData = {
   log: { c1: { seen: true, at: 1_700_000_000_123, rating: 4, note: "Wow" }, s0: { seen: true, at: 5 } },

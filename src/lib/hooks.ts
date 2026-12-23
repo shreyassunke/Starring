@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { accountStore } from "./account-store";
 import { type ActorInput, createActor, isOwnActor, mergeCollection, seed, withActorRestored, withScene } from "./collection";
+import { isFoundScene, withActorEdited } from "./found";
 import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
 import { NOTHING_SAVED, withoutActor } from "./saved-data";
 import {
@@ -36,13 +37,13 @@ export function useLogbook() {
   return { log, ...logActions };
 }
 
-function putScene(scene: Scene) {
-  accountStore.updateAdditions((c) => ({
-    ...c,
-    scenes: c.scenes.some((s) => s.id === scene.id)
-      ? c.scenes.map((s) => (s.id === scene.id ? scene : s))
-      : [...c.scenes, scene],
-  }));
+/** `actor` is saved too when the scene and they are new to the person's data. */
+function putScene(scene: Scene, actor?: Actor) {
+  accountStore.updateAdditions((c) =>
+    c.scenes.some((s) => s.id === scene.id)
+      ? { ...c, scenes: c.scenes.map((s) => (s.id === scene.id ? scene : s)) }
+      : withScene(c, scene, actor),
+  );
 }
 
 function dropScenes(ids: string[]) {
@@ -57,10 +58,7 @@ const collectionActions = {
   },
   /** The id stays, so links, scenes and the picture still belong to the actor after a rename. */
   updateActor(actorId: string, input: ActorInput) {
-    accountStore.updateAdditions((c) => ({
-      ...c,
-      actors: c.actors.map((a) => (a.id === actorId ? { ...a, ...input } : a)),
-    }));
+    accountStore.updateAdditions((c) => withActorEdited(c, actorId, input));
   },
   /** `actor` is whose scene it is. They are saved too if they come from the catalogue. */
   addScene(input: Omit<Scene, "id" | "hidden" | "thumbnailId">, actor?: Actor): Scene {
@@ -68,21 +66,26 @@ const collectionActions = {
     accountStore.updateAdditions((c) => withScene(c, scene, actor));
     return scene;
   },
-  /** Changes how a scene plays or looks. If that can't be saved, the old version comes back and this throws. */
-  async changeScene(scene: Scene, changes: Partial<Omit<Scene, "id">>): Promise<void> {
+  /** Saves a clip the app found, before the person logs it. The logbook wouldn't know the scene otherwise. */
+  keepScene(scene: Scene, actor: Actor) {
+    if (isFoundScene(scene.id) && !accountStore.getAdditions().scenes.some((s) => s.id === scene.id)) putScene(scene, actor);
+  },
+  /** Changes how a scene of `actor` plays or looks. If that can't be saved, the old version comes back and this throws. */
+  async changeScene(scene: Scene, changes: Partial<Omit<Scene, "id">>, actor: Actor): Promise<void> {
     const before = accountStore.getAdditions().scenes.find((s) => s.id === scene.id);
-    putScene({ ...scene, ...changes });
+    putScene({ ...scene, ...changes }, actor);
     if (await accountStore.saveNow()) return;
     if (before) putScene(before);
     else dropScenes([scene.id]);
     throw new Error("That couldn’t be saved, so nothing has changed.");
   },
-  /** A seed scene can't be deleted, only hidden for this viewer. */
-  removeScene(sceneId: string) {
-    const original = seed.scenes.find((s) => s.id === sceneId);
+  /** A seed scene can't be deleted, only hidden for this viewer. A found one is hidden too, or it would be found again. */
+  removeScene(scene: Scene, actor: Actor) {
+    const original = seed.scenes.find((s) => s.id === scene.id);
     if (original) putScene({ ...original, hidden: true });
-    else dropScenes([sceneId]);
-    accountStore.updateLog((l) => removeEntries(l, [sceneId]));
+    else if (isFoundScene(scene.id)) putScene({ ...scene, media: null, thumbnailId: null, hidden: true }, actor);
+    else dropScenes([scene.id]);
+    accountStore.updateLog((l) => removeEntries(l, [scene.id]));
   },
   /** Undoes every change to an actor's seed scenes. */
   restoreScenes(actorId: string) {

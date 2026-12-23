@@ -21,6 +21,7 @@ const actorRow = (userId: string, a: Actor) => ({
   tmdb_id: a.tmdbId,
   portrait_path: a.portraitPath,
   hidden: a.hidden ?? false,
+  person_slug: a.personSlug ?? null,
 });
 
 const sceneRow = (userId: string, s: Scene) => ({
@@ -50,6 +51,12 @@ const logRow = (userId: string, sceneId: string, entry: LogEntry) => ({
 const entriesOf = (log: Log) =>
   Object.entries(log).flatMap(([id, entry]) => (entry ? [[id, entry] as const] : []));
 
+/** Everyone who has added an actor themselves. Only for `npm run actors:fill`, which then loads each person's data by name. */
+export async function usersWithOwnActors(db: Db): Promise<string[]> {
+  const rows = await db.selectFrom("actors").select("user_id").distinct().where("id", "like", "%-x").execute();
+  return rows.map((r) => r.user_id);
+}
+
 export async function loadUserData(
   db: Db,
   userId: string,
@@ -63,7 +70,7 @@ export async function loadUserData(
   return {
     additions: {
       actors: actors.map((a) =>
-        actorSchema.parse({ ...a, tmdbId: a.tmdb_id, portraitPath: a.portrait_path, hidden: a.hidden || undefined }),
+        actorSchema.parse({ ...a, tmdbId: a.tmdb_id, portraitPath: a.portrait_path, hidden: a.hidden || undefined, personSlug: a.person_slug ?? undefined }),
       ),
       scenes: scenes.map((s) =>
         sceneSchema.parse({

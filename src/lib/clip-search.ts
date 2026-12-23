@@ -146,22 +146,15 @@ export async function askYouTube<T>(
   return schema.parse(await res.json());
 }
 
-/** Searches YouTube for a scene. YouTube allows 100 searches a day, counted apart from other requests, so answers are kept for a week. */
-export async function findClip(scene: Scene, actorName: string, key: string): Promise<Clip | null> {
+/** What YouTube finds, and the channel each video is from. One of the 100 searches it allows a day. */
+export async function searchYouTube(q: string, key: string): Promise<Candidate[]> {
   const { items } = await askYouTube(
     "search",
-    {
-      part: "snippet",
-      type: "video",
-      videoEmbeddable: "true",
-      maxResults: "50",
-      q: `${scene.film} ${scene.year} ${scene.title.replace(/["“”]/g, "")} ${actorName}`,
-    },
+    { part: "snippet", type: "video", videoEmbeddable: "true", maxResults: "50", q },
     searchSchema,
     key,
   );
-  if (items.length === 0) return null;
-
+  if (!items.length) return [];
   const channelIds = [...new Set(items.map((i) => i.snippet.channelId))].sort();
   const channels = await askYouTube(
     "channels",
@@ -170,12 +163,11 @@ export async function findClip(scene: Scene, actorName: string, key: string): Pr
     key,
   );
   const handles = new Map(channels.items.map((c) => [c.id, c.snippet.customUrl]));
-  return pickClip(
-    scene,
-    items.map((i) => ({
-      youtubeId: i.id.videoId,
-      title: i.snippet.title,
-      handle: handles.get(i.snippet.channelId) ?? "",
-    })),
-  );
+  return items.map((i) => ({ youtubeId: i.id.videoId, title: i.snippet.title, handle: handles.get(i.snippet.channelId) ?? "" }));
+}
+
+/** Searches YouTube for a scene. YouTube allows 100 searches a day, counted apart from other requests, so answers are kept for a week. */
+export async function findClip(scene: Scene, actorName: string, key: string): Promise<Clip | null> {
+  const q = `${scene.film} ${scene.year} ${scene.title.replace(/["“”]/g, "")} ${actorName}`;
+  return pickClip(scene, await searchYouTube(q, key));
 }

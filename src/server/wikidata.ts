@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Bio, Fact, Photo } from "@/lib/catalogue";
+import { type Bio, type Fact, type Photo, nameGap } from "@/lib/catalogue";
 import type { Region } from "@/lib/schema";
 import type { ImportedPerson } from "./catalogue";
 
@@ -8,6 +8,7 @@ import type { ImportedPerson } from "./catalogue";
 const SPARQL = "https://query.wikidata.org/sparql";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
+const SEARCH = "https://www.wikidata.org/w/api.php";
 
 /** Languages by the codes Wikidata gives them, and the cinema each stands for. */
 const CINEMAS: Record<string, { region: Region; item: string }> = {
@@ -19,6 +20,9 @@ const CINEMAS: Record<string, { region: Region; item: string }> = {
   ko: { region: "Korean", item: "Q9176" },
   ja: { region: "Japanese", item: "Q5287" },
 };
+
+/** Actor, and film, television, voice and stage actor. */
+const ACTOR_JOBS = ["Q33999", "Q10800557", "Q10798782", "Q2405480", "Q2259451"];
 
 /** Announced but unfinished films. Wikidata doesn't count these as a kind of film. */
 const FILM_PROJECT = "Q18011172";
@@ -47,6 +51,22 @@ const commonsSchema = z.object({
 
 const wikipediaSchema = z.object({
   query: z.object({ pages: z.array(z.object({ title: z.string(), extract: z.string().optional() })) }),
+});
+
+/** `query` is missing when nothing matches. */
+const nameSearchSchema = z.object({
+  query: z
+    .object({
+      pages: z.array(
+        z.object({
+          title: z.string().regex(/^Q\d+$/),
+          index: z.number(),
+          entityterms: z.object({ label: z.array(z.string()).default([]), alias: z.array(z.string()).default([]) }).default({ label: [], alias: [] }),
+        }),
+      ),
+    })
+    .optional(),
+  batchcomplete: z.boolean().optional(),
 });
 
 const idOf = (url: string | undefined) => url?.match(/\/entity\/(Q\d+)$/)?.[1];
@@ -114,7 +134,7 @@ WHERE {
 const topQuery = (language: string, top: number) => `SELECT ?person (SAMPLE(?links) AS ?fame) WHERE {
   ?film wdt:P364 wd:${language} ; wdt:P161 ?person .
   ?person wdt:P31 wd:Q5 ; wikibase:sitelinks ?links .
-  FILTER EXISTS { VALUES ?job { wd:Q33999 wd:Q10800557 wd:Q10798782 wd:Q2405480 wd:Q2259451 } ?person wdt:P106 ?job }
+  FILTER EXISTS { VALUES ?job { ${values(ACTOR_JOBS)} } ?person wdt:P106 ?job }
 } GROUP BY ?person HAVING(COUNT(DISTINCT ?film) >= 10) ORDER BY DESC(?fame) ?person LIMIT ${top}`;
 
 /** Commons describes authors in HTML. */
@@ -397,6 +417,32 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
       });
       const got = new Set(people.map((p) => p.id));
       return { people, missing: ids.filter((id) => !got.has(id)), untitled };
+    },
+
+    /** Actors called this, or nearly, by any name Wikidata has for them. The closest come first. */
+    async findByName(name: string): Promise<{ id: string; gap: number }[]> {
+      // "~" also finds words a letter or two away.
+      const words = (name.normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => (w.length > 3 ? `${w}~` : w));
+      if (!words.length) return [];
+      const params = new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        generator: "search",
+        gsrsearch: `${words.join(" ")} haswbstatement:${ACTOR_JOBS.map((job) => `P106=${job}`).join("|")}`,
+        gsrlimit: "10",
+        prop: "entityterms",
+        wbetterms: "label|alias",
+        uselang: "en",
+      });
+      const { query } = nameSearchSchema.parse(await request(`${SEARCH}?${params}`));
+      return (query?.pages ?? [])
+        .toSorted((a, b) => a.index - b.index)
+        .flatMap(({ title, entityterms: { label: labels, alias } }) => {
+          const gaps = [...labels, ...alias].flatMap((known) => nameGap(name, known) ?? []);
+          return gaps.length ? [{ id: title, gap: Math.min(...gaps) }] : [];
+        })
+        .sort((a, b) => a.gap - b.gap);
     },
 
     /** The best-known actors with 10 or more films in a cinema's language. */

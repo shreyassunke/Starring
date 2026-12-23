@@ -9,7 +9,7 @@ export default function ActorError({ retry }: { error: unknown; retry: () => voi
   const { slug } = useParams<{ slug: string }>();
   return (
     <Page>
-      <ActorProfile slug={slug} person="unavailable" />
+      <ActorProfile slug={slug} person="unavailable" today={new Date().toISOString().slice(0, 10)} />
       <section className="mt-12">
         <h2 className="text-[30px]">Filmography</h2>
         <p className="mt-3 text-mute">The film list couldn’t be loaded.</p>

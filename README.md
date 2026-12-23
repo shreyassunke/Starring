@@ -33,7 +33,8 @@ Film lists, awards and the actors beyond the collection come from Wikidata. Stop
 1. `npm run catalogue:import -- --seed` imports the collection's 20 actors.
 2. For more, set `WIKIMEDIA_CONTACT` in `.env.local` to a public page or address, then run `npm run catalogue:import -- --cinema Malayalam --top 200`. If it stops, run it again to carry on.
 3. `npm run scenes:find -- --actor mohanlal` looks for clips of an actor's films (needs `YOUTUBE_API_KEY`). Then start the app and approve or skip each one at http://localhost:3000/review. What you approve is written to `data/`.
-4. `npm run scenes:check` reports clips that stopped working. Run it at least every 30 days.
+4. `npm run actors:fill` finds every actor with no biography, films or clips, including those people added, and fills in what it can. Add `-- --dry-run` to only list them. The app also does this by itself when someone adds an actor.
+5. `npm run scenes:check` reports clips that stopped working. Run it at least every 30 days.
 
 On a published site, actor and film pages show a new import within a day.
 

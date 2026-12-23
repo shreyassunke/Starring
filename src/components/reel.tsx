@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useClip, useLogbook } from "@/lib/hooks";
+import { useClip, useCollection, useLogbook } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { Icon } from "./icons";
 import { Avatar } from "./portrait";
@@ -133,6 +133,7 @@ function Cover({ year, status }: { year: number; status?: string }) {
 
 function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
   const { log, toggleSeen, cycleRating } = useLogbook();
+  const { keepScene } = useCollection();
   const entry = log[scene.id];
 
   return (
@@ -143,7 +144,10 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
       </Link>
       <button
         type="button"
-        onClick={() => toggleSeen(scene.id)}
+        onClick={() => {
+          keepScene(scene, actor);
+          toggleSeen(scene.id);
+        }}
         aria-pressed={!!entry}
         data-on={!!entry}
         className="rail-item"

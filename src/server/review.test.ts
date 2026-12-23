@@ -15,6 +15,7 @@ const video = (over: Partial<Video> = {}): Video => ({
   madeForKids: false,
   onlyIn: null,
   blockedIn: [],
+  format: "horizontal",
   ...over,
 });
 
@@ -93,6 +94,7 @@ describe("approving a clip", () => {
     namesActor: true,
     onlyIn: null,
     blockedIn: [],
+    format: "horizontal",
   };
   const person: Person = {
     id: "Q2050534",
@@ -105,6 +107,8 @@ describe("approving a clip", () => {
     bio: NO_BIO,
     films: [],
     awards: [],
+    clips: [],
+    checkedOn: "2026-12-23",
   };
   const newcomer: Person = { ...person, id: "Q55", slug: "tovino-thomas", name: "Tovino Thomas" };
   const approval: Approval = {

@@ -10,10 +10,12 @@ import {
   type PersonSummary,
   type Photo,
   handFactsSchema,
+  nameGap,
+  sharesCinema,
   withoutMinorsBody,
 } from "@/lib/catalogue";
 import { slugBase } from "@/lib/collection";
-import type { Region } from "@/lib/schema";
+import type { FoundClip, Region } from "@/lib/schema";
 import handFactsJson from "../../data/bio-facts.json";
 import seedPeople from "../../data/seed-people.json";
 import type { Database, Db } from "./db";
@@ -132,12 +134,13 @@ const filmColumns = ["films.id", "films.title", "films.year", "films.kind", "fil
 
 /** Someone with their whole filmography, or null. The best-known films come first. */
 export async function findPerson(db: Db, slug: string): Promise<Person | null> {
-  const person = await db
+  const found = await db
     .selectFrom("people")
-    .select(["id", "slug", "name", "regions", "tmdb_id as tmdbId", "photo", "bio"])
+    .select(["id", "slug", "name", "regions", "tmdb_id as tmdbId", "photo", "bio", "clips", "imported_at"])
     .where("slug", "=", slug)
     .executeTakeFirst();
-  if (!person) return null;
+  if (!found) return null;
+  const { imported_at, ...person } = found;
   const films = await db
     .selectFrom("credits")
     .innerJoin("films", "films.id", "credits.film_id")
@@ -159,12 +162,52 @@ export async function findPerson(db: Db, slug: string): Promise<Person | null> {
     ...person,
     portraitPath: person.photo && `/commons/${person.photo.file}`,
     bio: withoutMinorsBody({ ...NO_BIO, ...person.bio, ...handFacts[slug] }, new Date().toISOString().slice(0, 10)),
+    checkedOn: imported_at.toISOString().slice(0, 10),
     films: films.map((f) => ({ ...f, posterPath: null })),
     awards: awards.map(({ film_id, ...award }): Award => {
       const title = film_id && titles.get(film_id);
       return { ...award, film: film_id && title ? { id: film_id, title } : null };
     }),
   };
+}
+
+/** The slug of whoever has this name, near enough, and works in one of these cinemas. The closest name wins, then the best known. */
+export async function findByName(db: Db, { name, regions }: { name: string; regions: Region[] }): Promise<string | null> {
+  const likely = await db
+    .selectFrom("people")
+    .select(["slug", "name", "regions", "fame"])
+    .where(sql<boolean>`similarity(${name}, name) >= 0.3`)
+    .orderBy(sql`similarity(${name}, name)`, "desc")
+    .limit(20)
+    .execute();
+  const [best] = likely
+    .flatMap((person) => {
+      const gap = sharesCinema(person, { regions }) ? nameGap(name, person.name) : null;
+      return gap === null ? [] : [{ ...person, gap }];
+    })
+    .sort((a, b) => a.gap - b.gap || b.fame - a.fame);
+  return best?.slug ?? null;
+}
+
+/** Everyone in the catalogue, best known first. */
+export async function allSlugs(db: Db): Promise<string[]> {
+  const rows = await db.selectFrom("people").select("slug").orderBy("fame", "desc").orderBy("id").execute();
+  return rows.map((r) => r.slug);
+}
+
+/** When someone last looked for clips of this person, or null. */
+export async function clipsCheckedAt(db: Db, slug: string): Promise<Date | null> {
+  const row = await db.selectFrom("people").select("clips_at").where("slug", "=", slug).executeTakeFirst();
+  return row?.clips_at ?? null;
+}
+
+export async function saveClips(db: Db, slug: string, clips: FoundClip[]): Promise<void> {
+  await db
+    .updateTable("people")
+    // The driver would send an array as a Postgres array, and this column is JSON.
+    .set({ clips: sql`${JSON.stringify(clips)}::jsonb`, clips_at: new Date() })
+    .where("slug", "=", slug)
+    .execute();
 }
 
 export async function findFilmChoices(db: Db, slug: string): Promise<FilmChoices["films"]> {

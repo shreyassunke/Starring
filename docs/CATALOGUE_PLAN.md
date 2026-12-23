@@ -219,6 +219,13 @@ An actor who is new to the collection gets their name, cinemas and credited phot
 - Wikipedia's text is CC BY-SA 4.0, so each summary links to its article and says it was shortened.
 - `scenes:find` also looks for clips of series.
 
+### Actors people add (built after step 5)
+
+- An actor someone adds is linked to who they are in the catalogue (`actors.person_slug`), and their profile shows that person's biography, films and awards. Someone who isn't in the catalogue yet is imported from Wikidata.
+- A match needs nearly the same name, or one of Wikidata's other names for them, and a shared cinema. The better known of two namesakes wins.
+- Nobody approves the clips found this way, unlike those of `scenes:find`. So the rules are stricter: a trusted channel, a title that names both the film and the actor, playable everywhere, one from each film, and six at most. They are called "Official clip" and have no note, because nobody has watched them.
+- They are kept in `people.clips` and looked for again after 30 days, or after 7 when there were none.
+
 ### Step 6: Automatic updates
 
 A weekly job that refreshes the oldest entries first. Leave it until the import has run cleanly by hand a few times.
@@ -258,7 +265,8 @@ Database tests use the in-app Postgres, as `server.test.ts` does now. No test ca
 ## Security
 
 - The catalogue has no user data, and its code never touches user tables. The rule that every user query names the user is unchanged.
-- No web address can start an import, so nobody can use the site to flood Wikidata.
+- One web address can start an import: `POST /api/actors/lookup`, for an actor someone added. It takes a name and cinemas, answers only the app's own pages, and imports one person at a time. The whole site may ask Wikidata 30 times a day (300 with `WIKIMEDIA_CONTACT`) and YouTube 40 times. A name nobody was found for isn't asked about again for an hour.
+- `lookups` holds the names asked about, what came back and why anything failed, for 90 days. It holds nothing about who asked.
 - Search text is limited to 100 characters and always passed as a parameter.
 - Clip lookup stays limited to built-in scenes, so a bigger catalogue can't use up the YouTube quota.
 - Imported facts about people are their name, dates, place of birth, a short Wikipedia summary, films, awards, and height and weight when Wikidata has them. Nothing is imported about health, religion, family or relationships.

@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { askYouTube, isNotAScene, readClipTitle } from "@/lib/clip-search";
+import type { FilmCredit, Person } from "@/lib/catalogue";
+import { TRUSTED_HANDLES, askYouTube, isNotAScene, readClipTitle, searchYouTube } from "@/lib/clip-search";
+import { FORMATS, type Format, type FoundClip } from "@/lib/schema";
+import { findOfficialClips } from "./tmdb";
 
 /** What the scene tools ask YouTube. Listing uploads and checking videos cost 1 unit per 50, out of 10,000 a day. */
 
@@ -21,6 +24,7 @@ export const candidateSchema = z.object({
   /** Two-letter country codes. Null means it plays everywhere. */
   onlyIn: z.array(z.string()).nullable(),
   blockedIn: z.array(z.string()),
+  format: z.enum(FORMATS).default("horizontal"),
 });
 export type Candidate = z.infer<typeof candidateSchema>;
 
@@ -33,6 +37,7 @@ export type Video = {
   madeForKids: boolean;
   onlyIn: string[] | null;
   blockedIn: string[];
+  format: Format;
 };
 
 const channelSchema = z.object({
@@ -52,6 +57,8 @@ const videosSchema = z.object({
         regionRestriction: z.object({ allowed: z.array(z.string()).optional(), blocked: z.array(z.string()).optional() }).optional(),
       }),
       status: z.object({ privacyStatus: z.string(), embeddable: z.boolean(), madeForKids: z.boolean().default(false) }),
+      /** How big its player would be, given the height we ask about. */
+      player: z.object({ embedWidth: z.coerce.number().optional(), embedHeight: z.coerce.number().optional() }).default({}),
     }),
   ),
 });
@@ -90,11 +97,11 @@ export async function loadVideos(ids: string[], key: string): Promise<Map<string
   for (let i = 0; i < ids.length; i += 50) {
     const { items } = await askYouTube(
       "videos",
-      { part: "snippet,contentDetails,status", maxResults: "50", id: ids.slice(i, i + 50).join(",") },
+      { part: "snippet,contentDetails,status,player", maxHeight: "720", maxResults: "50", id: ids.slice(i, i + 50).join(",") },
       videosSchema,
       key,
     );
-    for (const { id, snippet, contentDetails, status } of items) {
+    for (const { id, snippet, contentDetails, status, player } of items) {
       found.set(id, {
         title: snippet.title,
         channel: snippet.channelTitle,
@@ -104,6 +111,7 @@ export async function loadVideos(ids: string[], key: string): Promise<Map<string
         madeForKids: status.madeForKids,
         onlyIn: contentDetails.regionRestriction?.allowed ?? null,
         blockedIn: contentDetails.regionRestriction?.blocked ?? [],
+        format: (player.embedHeight ?? 0) > (player.embedWidth ?? 0) ? "vertical" : "horizontal",
       });
     }
   }
@@ -148,16 +156,78 @@ export function rankCandidates(
       const video = videos.get(youtubeId);
       if (!video || seen.has(youtubeId)) return [];
       seen.add(youtubeId);
-      const { title, channel, seconds, onlyIn, blockedIn } = video;
+      const { title, channel, seconds, onlyIn, blockedIn, format } = video;
       if (!video.isPublic || !video.embeddable || video.madeForKids) return [];
       if (seconds < 10 || seconds > LONGEST_SCENE || isNotAScene(title)) return [];
       const { namesActor } = readClipTitle(title)({ film, year, actorName });
-      return [{ youtubeId, filmId, film, year, foundBy, videoTitle: title, channel, seconds, namesActor, onlyIn, blockedIn }];
+      return [{ youtubeId, filmId, film, year, foundBy, videoTitle: title, channel, seconds, namesActor, onlyIn, blockedIn, format }];
     })
     .sort((a, b) => score(b) - score(a));
   const byFilm = Map.groupBy(usable, (c) => c.filmId);
   const order = [...new Set(found.map((f) => f.filmId))];
   return Array.from({ length: MOST_PER_FILM }, (_, turn) => order.flatMap((id) => byFilm.get(id)?.[turn] ?? [])).flat();
+}
+
+type Keys = { youtube: string; tmdb?: string };
+
+const dated = (films: FilmCredit[]) =>
+  films.flatMap((f): WantedFilm[] => (f.year ? [{ filmId: f.id, film: f.title, year: f.year }] : []));
+
+/**
+ * Likely clips of `films`, from TMDB's lists of official videos and from `uploads`. Films keep the order given.
+ * `skip` holds clips that were judged already.
+ */
+export async function findCandidates(
+  person: Person,
+  films: FilmCredit[],
+  { uploads, keys, skip = new Set() }: { uploads: Upload[]; keys: Keys; skip?: ReadonlySet<string | null | undefined> },
+): Promise<Candidate[]> {
+  const wanted = dated(films);
+  const chosen = new Set(films);
+  const fromTmdb = await Promise.all(
+    films.map(async (film) => {
+      const [named] = dated([film]);
+      if (!keys.tmdb || !film.tmdbId || !named) return [];
+      try {
+        const ids = await findOfficialClips({ kind: film.kind, tmdbId: film.tmdbId }, keys.tmdb);
+        return ids.map((youtubeId) => ({ ...named, youtubeId, foundBy: "TMDB" as const }));
+      } catch (error) {
+        console.error(`TMDB has no videos for ${film.title}:`, error instanceof Error ? error.message : "failed");
+        return [];
+      }
+    }),
+  );
+  const others = dated(person.films.filter((f) => !chosen.has(f)));
+  const fromChannels = matchUploads(uploads, wanted, person.name, others).map((m) => ({ ...m, foundBy: "YouTube" as const }));
+  const rankOf = new Map(films.map((f, i) => [f.id, i]));
+  const found = [...fromTmdb.flat(), ...fromChannels]
+    .filter((c) => !skip.has(c.youtubeId))
+    .sort((a, b) => (rankOf.get(a.filmId) ?? 0) - (rankOf.get(b.filmId) ?? 0));
+  const videos = await loadVideos([...new Set(found.map((c) => c.youtubeId))], keys.youtube);
+  return rankCandidates(found, videos, person.name);
+}
+
+/** Uploads about someone, from the channels whose clips we may play. */
+export async function searchTrusted(actorName: string, key: string): Promise<Upload[]> {
+  const found = await searchYouTube(`${actorName} movie scene`, key);
+  return found.filter((c) => TRUSTED_HANDLES.has(c.handle.toLowerCase())).map(({ youtubeId, title }) => ({ youtubeId, title }));
+}
+
+const MOST_CLIPS = 6;
+/** In seconds. Anything shorter is usually an advert. */
+const SHORTEST = 20;
+/** Titles that name a film and an actor without being from the film. */
+const ABOUT_A_FILM = /\b(talks?|appearances?|launch|event|watch now|streaming|coming soon|in (?:cinemas|theat(?:er|re)s)|lyric(?:s|al)?|stop motion|bts|poster|announcement|gets? candid|fans?)\b/i;
+
+/**
+ * The clips good enough to show with nobody checking them: one from each film, best-known film first. The title
+ * must name the actor, because a film's other clips may not have them in it. They must play in every country.
+ */
+export function clipsToTrust(candidates: Candidate[]): FoundClip[] {
+  const usable = candidates.filter((c) => c.namesActor && !c.onlyIn && c.seconds >= SHORTEST && !ABOUT_A_FILM.test(c.videoTitle));
+  const byFilm = new Map<string, Candidate>();
+  for (const c of usable) if (!byFilm.has(c.filmId)) byFilm.set(c.filmId, c);
+  return [...byFilm.values()].slice(0, MOST_CLIPS).map(({ youtubeId, film, year, format }) => ({ youtubeId, film, year, format }));
 }
 
 /** Why a scene's clip needs attention, in words for whoever looks after the collection. */

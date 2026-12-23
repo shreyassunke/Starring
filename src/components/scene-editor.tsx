@@ -5,7 +5,7 @@ import { accountStore } from "@/lib/account-store";
 import { hasContent } from "@/lib/collection";
 import { EMPTY_DRAFT, draftProblem, saveDraft } from "@/lib/content";
 import { useCollection } from "@/lib/hooks";
-import type { Scene } from "@/lib/schema";
+import type { Actor, Scene } from "@/lib/schema";
 import { ContentPicker, FormatChoice } from "./content-picker";
 import { Dialog } from "./dialog";
 import { PhotoInput } from "./photo-input";
@@ -13,7 +13,7 @@ import { SceneThumb } from "./scene-thumb";
 
 type Props = {
   scene: Scene;
-  hue: number;
+  actor: Actor;
   /** It is a built-in scene, so removing it can be undone. */
   canRestore: boolean;
   /** `done` says what happened, when the editor closes because of it. */
@@ -21,7 +21,7 @@ type Props = {
 };
 
 /** Everything that can be done to one scene: replace, re-tag, choose a thumbnail, remove. */
-export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
+export function SceneEditor({ scene, actor, canRestore, onClose }: Props) {
   const { removeScene } = useCollection();
   const [view, setView] = useState<"options" | "replace" | "remove">("options");
   const [busy, setBusy] = useState(false);
@@ -35,11 +35,12 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
   return (
     <Dialog title={headings[view]} busy={busy} onClose={() => onClose()}>
       {view === "options" && (
-        <Options scene={scene} hue={hue} busy={busy} onBusy={setBusy} onView={setView} onClose={() => onClose()} />
+        <Options scene={scene} actor={actor} busy={busy} onBusy={setBusy} onView={setView} onClose={() => onClose()} />
       )}
       {view === "replace" && (
         <ReplaceForm
           scene={scene}
+          actor={actor}
           onBusy={setBusy}
           onBack={() => setView("options")}
           onSaved={() => onClose(`“${scene.title}” updated.`)}
@@ -55,7 +56,7 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
             <button
               type="button"
               onClick={() => {
-                removeScene(scene.id);
+                removeScene(scene, actor);
                 onClose(`“${scene.title}” removed.`);
               }}
               className="pill pill-solid"
@@ -74,14 +75,14 @@ export function SceneEditor({ scene, hue, canRestore, onClose }: Props) {
 
 function Options({
   scene,
-  hue,
+  actor,
   busy,
   onBusy,
   onView,
   onClose,
 }: {
   scene: Scene;
-  hue: number;
+  actor: Actor;
   busy: boolean;
   onBusy: (busy: boolean) => void;
   onView: (view: "replace" | "remove") => void;
@@ -97,7 +98,7 @@ function Options({
     onBusy(true);
     setMessage("Saving…");
     try {
-      await changeScene(scene, await work());
+      await changeScene(scene, await work(), actor);
       setMessage(done);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
@@ -122,7 +123,7 @@ function Options({
         <div className="mt-2 flex flex-wrap items-center gap-4">
           <span
             className="relative isolate block aspect-video w-36 shrink-0 overflow-hidden rounded-sm"
-            style={{ "--h": hue }}
+            style={{ "--h": actor.hue }}
           >
             <SceneThumb key={scene.thumbnailId} scene={scene} onMissing={() => setMissing(true)} />
           </span>
@@ -178,11 +179,13 @@ function defaultHint(scene: Scene, missing: boolean): string {
 /** The old content stays on show until the new one is saved. */
 function ReplaceForm({
   scene,
+  actor,
   onBusy,
   onBack,
   onSaved,
 }: {
   scene: Scene;
+  actor: Actor;
   onBusy: (busy: boolean) => void;
   onBack: () => void;
   onSaved: () => void;
@@ -201,7 +204,7 @@ function ReplaceForm({
     setProgress(0);
     onBusy(true);
     try {
-      await changeScene(scene, await saveDraft(draft, setProgress));
+      await changeScene(scene, await saveDraft(draft, setProgress), actor);
       onSaved();
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : "Something went wrong.";

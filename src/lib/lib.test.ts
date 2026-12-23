@@ -5,13 +5,14 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
+import { clipScene, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { fitPhoto, photoProblem } from "./photo";
 import { type SavedData, withoutActor } from "./saved-data";
-import { type Log, actorSchema, logSchema } from "./schema";
+import { type Log, actorSchema, collectionSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
@@ -100,6 +101,85 @@ describe("catalogue", () => {
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 1973 })).toEqual([own]);
     expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 2005 })).toEqual([]);
   });
+});
+
+describe("facts and clips for an actor someone added", () => {
+  const kajal = createActor({ name: "Kajal Agarwal", regions: ["Telugu"], tagline: "Mine" }, []);
+  const person = { slug: "kajal-aggarwal", name: "Kajal Aggarwal", regions: ["Tamil" as const], tmdbId: null, portraitPath: null };
+  const clip = { youtubeId: "aaaaaaaaaaa", film: "Magadheera", year: 2009, format: "horizontal" as const };
+  const found = { person: { slug: "kajal-aggarwal", portraitPath: "/commons/K.jpg" }, clips: [clip] };
+  const saved = { actors: [kajal], scenes: [] };
+
+  it("links them and adds the clips, leaving what the person wrote alone", () => {
+    const { actors, scenes } = withFound(saved, kajal, found);
+    expect(actors).toEqual([{ ...kajal, personSlug: "kajal-aggarwal", portraitPath: "/commons/K.jpg" }]);
+    expect(scenes).toMatchObject([{ actorId: kajal.id, film: "Magadheera", year: 2009, youtubeId: "aaaaaaaaaaa", why: "" }]);
+    expect(collectionSchema.safeParse({ actors, scenes }).success).toBe(true);
+  });
+  it("never stores a TMDB headshot", () => {
+    const tmdb = { ...found, person: { ...found.person, portraitPath: "/tmdb.jpg" } };
+    expect(withFound(saved, kajal, tmdb).actors[0]?.portraitPath).toBeNull();
+  });
+  it("adds nothing twice, even a clip the person had added or removed themselves", () => {
+    const once = withFound(saved, kajal, found);
+    expect(withFound(once, kajal, found).scenes).toEqual(once.scenes);
+    const removed = { ...once, scenes: once.scenes.map((s) => ({ ...s, hidden: true })) };
+    expect(withFound(removed, kajal, found).scenes).toEqual(removed.scenes);
+    const own = { ...clipScene(kajal.id, clip), id: "c1", title: "My favourite" };
+    expect(withFound({ ...saved, scenes: [own] }, kajal, found).scenes).toEqual([own]);
+  });
+  it("changes nothing for an actor deleted or renamed meanwhile", () => {
+    expect(withFound({ actors: [], scenes: [] }, kajal, found)).toEqual({ actors: [], scenes: [] });
+    const renamed = { ...saved, actors: [{ ...kajal, name: "Someone Else" }] };
+    expect(withFound(renamed, kajal, found)).toEqual(renamed);
+  });
+  it("forgets what it found under a wrong name, but not what the person did", () => {
+    const once = withFound(saved, kajal, found);
+    const input = { name: "Kajol", regions: kajal.regions, tagline: "Mine" };
+    const renamed = withActorEdited(once, kajal.id, input);
+    expect(renamed).toMatchObject({ actors: [{ name: "Kajol", portraitPath: null }], scenes: [] });
+    expect(incompleteActors(renamed)).toHaveLength(1);
+    expect(withActorEdited(once, kajal.id, { ...input, name: kajal.name, tagline: "New" })).toMatchObject({
+      actors: [{ tagline: "New", personSlug: "kajal-aggarwal" }],
+      scenes: once.scenes,
+    });
+    const removed = { ...once, scenes: [{ ...once.scenes[0]!, hidden: true }, { ...clipScene(kajal.id, clip), id: "c1" }] };
+    expect(withActorEdited(removed, kajal.id, input).scenes).toEqual(removed.scenes);
+    const catalogue = { actors: [{ ...toActor(person), portraitPath: "/commons/K.jpg" }], scenes: [clipScene(person.slug, clip)] };
+    expect(withActorEdited(catalogue, person.slug, input)).toMatchObject({ actors: [{ portraitPath: "/commons/K.jpg" }], scenes: catalogue.scenes });
+  });
+  it("shows a catalogue actor's clips without saving them, and never one the person removed", () => {
+    const actor = toActor(person);
+    const nothing = { actors: [], scenes: [] };
+    const seen = withSharedClips(seed, nothing, actor, [clip]);
+    expect(seen.actors.at(-1)).toEqual(actor);
+    expect(seen.scenes.at(-1)).toEqual(clipScene(actor.id, clip));
+    const removed = { actors: [actor], scenes: [{ ...clipScene(actor.id, clip), hidden: true }] };
+    expect(withSharedClips(mergeCollection(seed, removed), removed, actor, [clip]).scenes).toEqual(seed.scenes);
+    const deleted = { actors: [{ ...actor, hidden: true as const }], scenes: [] };
+    expect(withSharedClips(seed, deleted, actor, [clip])).toBe(seed);
+  });
+  it("knows who still needs them", () => {
+    const linked = withFound(saved, kajal, { ...found, clips: [] });
+    const complete = withFound(saved, kajal, found);
+    expect(incompleteActors(saved)).toEqual([kajal]);
+    expect(incompleteActors(linked)).toHaveLength(1);
+    expect(incompleteActors(complete)).toEqual([]);
+    expect(incompleteActors({ actors: [toActor(person)], scenes: [] })).toEqual([]);
+  });
+  it("lists a linked actor once, however their name is spelled", () => {
+    const odd = { ...kajal, name: "Kajol A.", personSlug: "kajal-aggarwal" };
+    expect(oneList([odd], [odd], [person])).toEqual([odd]);
+  });
+  it.each([
+    ["Kajal Agarwal", "Kajal Aggarwal", 0],
+    ["Illeana D'Cruz", "Ileana D’Cruz", 0],
+    ["Kajal Agrawal", "Kajal Aggarwal", 2],
+    ["Srileela", "Sreeleela", 1],
+    ["Vijay", "Ajay", null],
+    ["Vijay Kumar", "Ajay Kumar", null],
+    ["Anil Kapoor", "Amit Kapoor", null],
+  ])("compares %s with %s", (a, b, gap) => expect(nameGap(a, b)).toBe(gap));
 });
 
 describe("deleting an actor", () => {

@@ -33,6 +33,8 @@ const currentActorSchema = z.object({
   portraitPath: z.string().startsWith("/").nullable().default(null),
   /** The viewer deleted them. Only for actors from the seed or the catalogue: a person's own are really removed. */
   hidden: z.literal(true).optional(),
+  /** Who in the catalogue an actor someone added is. Their biography, films and awards come from there. */
+  personSlug: z.string().min(1).max(100).optional(),
 });
 export const actorSchema = z.preprocess(upgradeActor, currentActorSchema);
 export type Actor = z.infer<typeof actorSchema>;
@@ -97,6 +99,12 @@ export const clipSchema = sceneSchema
   .pick({ startSeconds: true })
   .extend({ youtubeId: sceneSchema.shape.youtubeId.unwrap() });
 export type Clip = z.infer<typeof clipSchema>;
+
+/** A clip the app found for an actor by itself. */
+export const foundClipSchema = sceneSchema
+  .pick({ film: true, year: true, format: true })
+  .extend({ youtubeId: sceneSchema.shape.youtubeId.unwrap() });
+export type FoundClip = z.infer<typeof foundClipSchema>;
 
 /** The body of `GET /api/clips/[sceneId]`. */
 export const clipResponseSchema = z.object({ clip: clipSchema.nullable() });

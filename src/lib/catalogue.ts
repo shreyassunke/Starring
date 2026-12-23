@@ -1,7 +1,7 @@
 import { z } from "zod";
 import sceneFilms from "../../data/scene-films.json";
 import { hueFor, isOwnActor } from "./collection";
-import { type Actor, type Region, type Scene, regionSchema } from "./schema";
+import { type Actor, type FoundClip, type Region, type Scene, foundClipSchema, regionSchema } from "./schema";
 
 /** What the catalogue tells the screens. The facts live in Postgres and only `src/server/catalogue.ts` reads them. */
 
@@ -88,7 +88,57 @@ export type Person = PersonSummary & {
   bio: Bio;
   films: FilmCredit[];
   awards: Award[];
+  /** Found by the app, and chosen by nobody. */
+  clips: FoundClip[];
+  /** The day these facts were last taken from their sources, like "2026-12-23". */
+  checkedOn: string;
 };
+
+const nullableText = z.string().nullable();
+const filmSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  year: z.number().nullable(),
+  kind: z.enum(["film", "tv"]),
+  tmdbId: z.number().nullable(),
+  role: nullableText,
+  posterPath: nullableText,
+});
+const textFact = factSchema(z.string()).nullable();
+const numberFact = factSchema(z.number()).nullable();
+
+/** The body of `GET /api/actors/[slug]`. */
+export const personSchema: z.ZodType<Person> = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  regions: z.array(regionSchema),
+  tmdbId: z.number().nullable(),
+  portraitPath: z.string().startsWith("/").nullable(),
+  photo: z
+    .object({ file: z.string(), author: z.string(), license: z.string(), licenseUrl: nullableText, source: z.string() })
+    .nullable(),
+  bio: z.object({
+    born: textFact,
+    died: textFact,
+    birthplace: textFact,
+    summary: textFact,
+    height: numberFact,
+    weight: numberFact,
+    measurements: textFact,
+  }),
+  films: z.array(filmSchema),
+  awards: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      year: z.number().nullable(),
+      film: z.object({ id: z.string(), title: z.string() }).nullable(),
+    }),
+  ),
+  clips: z.array(foundClipSchema),
+  checkedOn: z.string(),
+});
 
 /** The body of `GET /api/actors`. `after` asks for the next page, and is null on the last. */
 export const actorsPageSchema = z.object({
@@ -119,12 +169,35 @@ export function toActor({ slug, name, regions, portraitPath }: PersonSummary): A
 /** A name without what people often get wrong: accents, punctuation, spaces and doubled letters. */
 const looseName = (name: string) => plain(name).replace(/(.)\1+/gu, "$1");
 
-/** Whether this is someone in the collection. An actor a person added is matched by name, if they share a cinema. */
+/**
+ * How many letters apart two names are, or null when that is too many for one person. Accents, punctuation
+ * and doubled letters don't count. A letter in six may differ, so "Agrawal" is "Aggarwal", but "Ajay" isn't "Vijay".
+ */
+export function nameGap(first: string, second: string): number | null {
+  const [a, b] = [[...looseName(first)], [...looseName(second)]];
+  let row = b.map((_, i) => i + 1);
+  a.forEach((letter, i) => {
+    const next: number[] = [];
+    b.forEach((other, j) => {
+      const diagonal = j ? row[j - 1]! : i;
+      next.push(Math.min((row[j] ?? 0) + 1, (j ? next[j - 1]! : i + 1) + 1, diagonal + Number(letter !== other)));
+    });
+    row = next;
+  });
+  const gap = row.at(-1) ?? a.length;
+  return gap <= Math.floor(Math.max(a.length, b.length) / 6) ? gap : null;
+}
+
+export const sharesCinema = (a: { regions: Region[] }, b: { regions: Region[] }) => a.regions.some((r) => b.regions.includes(r));
+
+/** Whether this is someone in the collection. An actor a person added is matched by their link or, without one, by name and cinema. */
 const isSamePerson = (actor: Actor, person: PersonSummary) =>
   actor.id === person.slug ||
+  actor.personSlug === person.slug ||
   (isOwnActor(actor.id) &&
+    !actor.personSlug &&
     looseName(actor.name) === looseName(person.name) &&
-    actor.regions.some((r) => person.regions.includes(r)));
+    sharesCinema(actor, person));
 
 /**
  * Everyone who matches a search, once: `matches` from the collection, then `people` from the catalogue.

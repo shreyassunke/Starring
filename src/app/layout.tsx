@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Jost } from "next/font/google";
+import { ActorFinder } from "@/components/actor-finder";
 import { Header } from "@/components/header";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${bodoni.variable} ${jost.variable}`}>
       <body>
         <Header />
+        <ActorFinder />
         {children}
       </body>
     </html>

@@ -68,6 +68,10 @@ Keep this up to date.
   - Nothing sits in front of the review page's player.
   - Video and channel names stay in `.data/review`, never in `data/`. The scene tools and the review page delete them once they are 30 days old, but only when one of them runs.
   - Clips that are made for kids or can't be embedded are left out.
+- Clips the app finds by itself for an actor (`src/server/actor-lookup.ts`):
+  - They come only from trusted channels, and those made for kids or not embeddable are left out.
+  - Only the video's id, its shape, and the film's name and year from our own catalogue are kept. YouTube's titles and channel names aren't stored, not even in the log of lookups.
+  - They play like any other reel, and only as thumbnails on profiles.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
 
 **Known breaches**
@@ -75,5 +79,5 @@ Keep this up to date.
 
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
-- Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`.
+- Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`. Found clips are checked when found, and again only when an actor's clips are looked for again.
 - YouTube named beside thumbnails at rest on actor profiles. Now it shows only under a pointer or keyboard focus, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

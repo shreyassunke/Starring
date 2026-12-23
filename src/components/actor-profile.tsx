@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { type Person, type Photo, toActor } from "@/lib/catalogue";
-import { plural, scenesOf, seed } from "@/lib/collection";
+import { useCataloguePerson } from "@/lib/catalogue-search";
+import { isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
+import { withSharedClips } from "@/lib/found";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
+import { LookupMessage, LookupStatus } from "./actor-finder";
+import { Biography } from "./bio";
 import { ConfirmButton } from "./confirm-button";
 import { DeleteActor } from "./delete-actor";
+import { Awards, Filmography } from "./filmography";
 import { PhotoInput } from "./photo-input";
 import { Portrait } from "./portrait";
 import { SceneCard } from "./scene-card";
@@ -19,18 +24,11 @@ const takeFocus = (el: HTMLElement | null) => el?.focus();
 
 const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
 
-/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. `children` go above the scenes and `work` below. */
-export function ActorProfile({
-  slug,
-  person,
-  children,
-  work,
-}: {
-  slug: string;
-  person: Person | "unavailable" | null;
-  children?: React.ReactNode;
-  work?: React.ReactNode;
-}) {
+/**
+ * Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this
+ * address. For an actor someone added, it is loaded here instead, from the person they are linked to.
+ */
+export function ActorProfile({ slug, person, today }: { slug: string; person: Person | "unavailable" | null; today: string }) {
   const hydrated = useHydrated();
   const { collection, additions, restoreActor } = useCollection();
   const [editing, setEditing] = useState(false);
@@ -42,7 +40,11 @@ export function ActorProfile({
   const known = person === "unavailable" || inSeed(slug) ? null : person;
   const fromCatalogue = known && toActor(known);
   // The catalogue's photo may have changed since a viewer saved this actor, and the credit must match it.
-  const actor = fromCatalogue ? { ...fromCatalogue, ...inCollection, portraitPath: fromCatalogue.portraitPath } : inCollection;
+  const linked = useCataloguePerson(inCollection?.personSlug);
+  const actor = fromCatalogue
+    ? { ...fromCatalogue, ...inCollection, portraitPath: fromCatalogue.portraitPath }
+    : inCollection && { ...inCollection, portraitPath: linked.person?.portraitPath ?? inCollection.portraitPath };
+  const facts = person === "unavailable" ? null : (person ?? linked.person);
 
   const gone = hidden?.name ?? deletedName;
   if (gone) {
@@ -86,7 +88,9 @@ export function ActorProfile({
     );
   }
 
-  const scenes = scenesOf(collection.scenes, actor.id);
+  // Clips found for an actor someone added are already among their own scenes.
+  const shown = person && person !== "unavailable" ? withSharedClips(collection, additions, actor, person.clips) : collection;
+  const scenes = scenesOf(shown.scenes, actor.id);
   const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
   return (
@@ -94,7 +98,7 @@ export function ActorProfile({
       <div className="grid gap-6 border-b border-line pb-10 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:items-end md:gap-11">
         <div className="max-w-60 md:max-w-none">
           <Portrait actor={actor} sizes="300px" priority />
-          {known?.photo && <PhotoCredit actorId={actor.id} photo={known.photo} />}
+          {facts?.photo && actor.portraitPath === `/commons/${facts.photo.file}` && <PhotoCredit actorId={actor.id} photo={facts.photo} />}
         </div>
         <div>
           <h1 className="text-[clamp(42px,7vw,76px)]">{actor.name}</h1>
@@ -139,10 +143,19 @@ export function ActorProfile({
         />
       )}
       {added && editing && <EditActor actor={actor} onClose={() => setEditing(false)} />}
-      {children}
+      {isOwnActor(actor.id) && (
+        <div className="mt-8 empty:hidden">
+          <LookupStatus actor={actor} />
+          {linked.failed && (
+            <LookupMessage onRetry={linked.retry}>The biography and films couldn’t be loaded.</LookupMessage>
+          )}
+        </div>
+      )}
+      {facts && <Biography bio={facts.bio} today={today} checkedOn={facts.checkedOn} />}
       {/* A catalogue actor nobody has added scenes to: the button above says what to do. */}
       {(scenes.length > 0 || !known) && <SceneGrid actor={actor} scenes={scenes} />}
-      {work}
+      {facts && <Filmography films={facts.films} thisYear={Number(today.slice(0, 4))} />}
+      {facts && <Awards awards={facts.awards} />}
     </>
   );
 }
@@ -283,7 +296,7 @@ function SceneGrid({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
         <SceneEditor
           key={edited.id}
           scene={edited}
-          hue={actor.hue}
+          actor={actor}
           canRestore={seed.scenes.some((s) => s.id === edited.id)}
           onClose={(done) => {
             setEditingId(undefined);

@@ -8,7 +8,7 @@ function inFeet(centimetres: number): string {
 }
 
 /** Who someone is. Facts nobody has recorded are left out. */
-export function Biography({ bio, today }: { bio: Bio; today: string }) {
+export function Biography({ bio, today, checkedOn }: { bio: Bio; today: string; checkedOn: string }) {
   const { born, died, birthplace, summary, height, weight, measurements } = bio;
   const age = ageOf(bio, today);
   const rows = [
@@ -55,9 +55,10 @@ export function Biography({ bio, today }: { bio: Bio; today: string }) {
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" className={link}>
               CC BY-SA 4.0
             </a>
-            .
+            .{" "}
           </>
         )}
+        Checked {dateInWords(checkedOn)}.
       </p>
     </section>
   );

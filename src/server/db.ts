@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Bio, Photo } from "@/lib/catalogue";
-import type { Media, Region } from "@/lib/schema";
+import type { FoundClip, Media, Region } from "@/lib/schema";
 import { type Generated, Kysely, PGliteDialect, PostgresDialect } from "kysely";
 import pg from "pg";
 import { migrate } from "./migrate";
@@ -20,6 +20,7 @@ export type Database = {
     tmdb_id: number | null;
     portrait_path: string | null;
     hidden: boolean;
+    person_slug: string | null;
   };
   scenes: {
     user_id: string;
@@ -54,6 +55,17 @@ export type Database = {
     /** Empty for anyone imported before there were bios. */
     bio: Partial<Bio>;
     imported_at: Date;
+    clips: Generated<FoundClip[]>;
+    clips_at: Date | null;
+  };
+  /** Each time the app asked another site about an actor someone added. Only `actor-lookup.ts` uses this. */
+  lookups: {
+    id: Generated<string>;
+    at: Generated<Date>;
+    source: "Wikidata" | "YouTube";
+    name: string;
+    outcome: "found" | "none" | "failed";
+    detail: string | null;
   };
   films: { id: string; title: string; year: number | null; fame: number; kind: "film" | "tv"; tmdb_id: number | null };
   credits: { person_id: string; film_id: string; role: string | null };

@@ -7,6 +7,7 @@ import { EMPTY_DRAFT, draftProblem, isChosen, saveDraft } from "@/lib/content";
 import { useCollection, usePhoto } from "@/lib/hooks";
 import type { Actor, Content } from "@/lib/schema";
 import { ActorFields, Field, readActorFields } from "./actor-fields";
+import { LookupStatus } from "./actor-finder";
 import { savingLabel } from "./scene-editor";
 import { ContentPicker } from "./content-picker";
 import { PhotoInput } from "./photo-input";
@@ -18,7 +19,7 @@ const text = (data: FormData, name: string) => {
   return typeof value === "string" ? value.trim() : "";
 };
 
-/** The films the catalogue has for an actor, to save typing. None for actors people added, or if loading fails. */
+/** The films the catalogue has for an actor, to save typing. None for someone who isn't in it, or if loading fails. */
 function useFilmChoices(actorId: string): FilmChoices["films"] {
   const [loaded, setLoaded] = useState<{ actorId: string; films: FilmChoices["films"] }>();
   useEffect(() => {
@@ -42,6 +43,7 @@ export function AddForms({ initialActorId, catalogueActor }: { initialActorId?: 
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [photoError, setPhotoError] = useState("");
   const [actorMessage, setActorMessage] = useState("");
+  const [newActorId, setNewActorId] = useState<string>();
   const [sceneMessage, setSceneMessage] = useState<React.ReactNode>("");
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [progress, setProgress] = useState<number | null>(null);
@@ -51,8 +53,9 @@ export function AddForms({ initialActorId, catalogueActor }: { initialActorId?: 
     a.name.localeCompare(b.name),
   );
   const actorId = actors.find((a) => a.id === chosenActorId)?.id ?? actors[0]?.id ?? "";
-  const films = useFilmChoices(actorId);
+  const films = useFilmChoices(actors.find((a) => a.id === actorId)?.personSlug ?? actorId);
   const filmList = useId();
+  const newActor = collection.actors.find((a) => a.id === newActorId);
 
   /** A film picked from the list brings its year, unless two films share the title. */
   function fillYear(e: React.ChangeEvent<HTMLInputElement>) {
@@ -76,6 +79,7 @@ export function AddForms({ initialActorId, catalogueActor }: { initialActorId?: 
     form.reset();
     choosePhoto(null);
     setChosenActorId(actor.id);
+    setNewActorId(actor.id);
     try {
       if (photo) await savePhoto(actor.id, photo.blob);
       setActorMessage(`${actor.name} added. Now add a scene.`);
@@ -165,6 +169,14 @@ export function AddForms({ initialActorId, catalogueActor }: { initialActorId?: 
         <p role="status" className="mt-2.5 min-h-[1.6em] text-[14px] text-acc">
           {actorMessage}
         </p>
+        {newActor && (
+          <div className="mt-2">
+            <LookupStatus actor={newActor} />
+            <Link href={`/actors/${newActor.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+              Open {newActor.name}’s profile
+            </Link>
+          </div>
+        )}
       </form>
 
       <form onSubmit={submitScene}>
