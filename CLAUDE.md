@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Starring
 
 A minimal, luxury-styled web app for great screen performances. Users swipe through a vertical **reels feed** of actors' defining scenes, open **actor profiles**, and keep a personal **logbook** (seen / rating / notes). It starts with Hollywood and expands into world cinema: Hindi, Tamil, Telugu, Malayalam, Korean, Japanese and more.
@@ -7,6 +9,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ## Status
 
 - **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
+- **Catalogue:** steps 1 to 5 of `docs/CATALOGUE_PLAN.md`: filmographies, awards, film pages and actor search from Wikidata, with posters from TMDB when `TMDB_API_KEY` is set. It is empty until `npm run catalogue:import` runs. Not built: the weekly update (step 6).
 - **Clips:** 26 of 45 seed scenes have a `youtubeId`. For the rest, `/api/clips/[sceneId]` searches trusted YouTube channels when `YOUTUBE_API_KEY` is set; otherwise the reel says there is no clip yet. The app never links out to YouTube.
 - **Viewers' own content:** any scene can be given a pasted link or an uploaded video or picture, and be replaced, removed, re-tagged or given a thumbnail, with the edit button on its thumbnail. Only that person sees it.
 - **Portraits:** all 20 seed actors have a photo from Wikimedia Commons in `public/portraits/`. Their licences require the credits in `data/portrait-credits.json`, shown on `/about`. Every `tmdbId` is still `null`.
@@ -31,6 +34,11 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - **Default thumbnails** are worked out when shown, never stored: `src/lib/thumbnail.ts` uses YouTube's picture or the first frame of a file, and `src/server/video-picture.ts` finds the picture for other sites' players.
 - `src/server/files.ts`: uploads, stored in Postgres in 3 MB parts because Vercel caps requests at 4.5 MB. Limits: 50 MB a file, 150 MB a person, 300 MB in all (the free database is about 500 MB). A file is deleted in the same transaction that stops using it.
 - A saved scene with a seed scene's id stands in for it, or hides it when `hidden` is true.
+- **The collection and the catalogue are separate.** The collection (`data/actors.json`, `data/scenes.json`) is what we chose. The catalogue is facts about people and films in Postgres, shared by everyone and holding nothing about users.
+- `src/server/catalogue.ts` holds every query for the catalogue, and `src/lib/catalogue.ts` the types and pure functions the screens use. `src/server/wikidata.ts` is the only file that knows Wikidata's replies; `src/server/tmdb.ts` adds posters and roles, never stores them and never fails a page.
+- Actor and film pages are made on their first visit and kept for a day. **Don't pre-render them in the build**: it would open the local database from several processes at once.
+- `data/seed-people.json` links seed actors to Wikidata ids and `data/scene-films.json` links scenes to films. A catalogue actor keeps their slug for good. Someone who adds a scene to one saves that actor too.
+- `src/server/clip-finder.ts` finds likely clips, and `src/server/review.ts` turns approved ones into scenes. `/review` and `/api/review` work only in development, because they edit `data/`.
 - `scripts/enrich-tmdb.ts`: fills in portraits.
 
 ## Commands
@@ -40,6 +48,9 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - `npm run enrich:tmdb`: needs `TMDB_API_KEY` in `.env.local`
 - `npm run db:migrate`: brings the database in `DATABASE_URL` up to date. Without `DATABASE_URL`, Postgres runs inside the app, keeps its files in `.data/` and migrates itself; only one copy of the app can use it at a time.
 - `YOUTUBE_API_KEY` in `.env.local` (optional) turns on the clip lookup
+- `npm run catalogue:import -- --seed`, or `-- --cinema Malayalam --top 200`: fills the catalogue. More than 30 people needs `WIKIMEDIA_CONTACT`. Stop the dev server first when using the local database.
+- `npm run scenes:find -- --actor <slug>`: queues clips to judge at `/review`. A person approves each one.
+- `npm run scenes:check`: reports clips that were removed, blocked or made for kids. Run it at least every 30 days.
 
 ## Product spec
 
@@ -51,12 +62,13 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
    - **Nothing may sit in front of the YouTube player, or another site's**, on any screen size: no overlays, covers or invisible layers. YouTube's terms forbid it.
    - Filter by cinema/region, in the header on wide screens and in a bar under it on smaller ones. You can also open a feed scoped to one actor, ordered by year, and start at a given scene.
    - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible, even with reduced motion on, and pauses when scrolled away.
-2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, cinemas · reel count · logged count. Region chips and search across actor name and film title.
-3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, cinemas, tagline, a "Play reels" button, and a grid of scene thumbnails: 9:16 below 760px, 16:9 from there up. Tiles are sized from the screen's height, so the number per row follows its shape (`.scene-grid`). On phones the grid runs edge to edge, with square tiles and only a hairline between them. (This replaces the prototype's scrolling strip.) At rest a tile is only its picture and any Logged badge; a tile with no picture keeps its title. Under a mouse pointer (or keyboard focus) it opens into a card (`scene-card.tsx`) with the title, a Watch button and the edit button **below** the picture, and under a pointer plays a silent preview. The card has two parts: clicks on a playing YouTube, Vimeo or Streamable preview belong to that player, and the row below opens the scene. Before the player starts, and over a person's own file (which stops after 15 seconds), a click on the picture opens the scene too. Open cards have square corners and an outside border, so nothing cuts into the player. It starts only once the card has finished growing (480px wide or more for 16:9) and is wholly on screen below the header, and goes away on scrolling. `src/lib/preview.ts` lists the sites whose players can do this. Touch screens can't hover, so they always show the title and edit button. Tapping a thumbnail opens the feed at that scene. Each thumbnail has an **edit button**: replace the content, change its format, use the default thumbnail or choose a picture, or remove the scene after a confirmation. A failed replacement keeps the old content, and a new video asks for its format again. Built-in scenes can be restored.
+2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, cinemas · reel count · logged count. Region chips and search across actor name and film title. Below the collection, "More actors" lists the catalogue's, best known first, and its search forgives spelling.
+3. **Actor profile (`/actors/[slug]`)**: a large portrait, name, cinemas, tagline, a "Play reels" button, and a grid of scene thumbnails: 9:16 below 760px, 16:9 from there up. Tiles are sized from the screen's height, so the number per row follows its shape (`.scene-grid`). On phones the grid runs edge to edge, with square tiles and only a hairline between them. (This replaces the prototype's scrolling strip.) At rest a tile is only its picture and any Logged badge; a tile with no picture keeps its title. Under a mouse pointer (or keyboard focus) it opens into a card (`scene-card.tsx`) with the title, a Watch button and the edit button **below** the picture, and under a pointer plays a silent preview. The card has two parts: clicks on a playing YouTube, Vimeo or Streamable preview belong to that player, and the row below opens the scene. Before the player starts, and over a person's own file (which stops after 15 seconds), a click on the picture opens the scene too. Open cards have square corners and an outside border, so nothing cuts into the player. It starts only once the card has finished growing (480px wide or more for 16:9) and is wholly on screen below the header, and goes away on scrolling. `src/lib/preview.ts` lists the sites whose players can do this. Touch screens can't hover, so they always show the title and edit button. Tapping a thumbnail opens the feed at that scene. Each thumbnail has an **edit button**: replace the content, change its format, use the default thumbnail or choose a picture, or remove the scene after a confirmation. A failed replacement keeps the old content, and a new video asks for its format again. Built-in scenes can be restored. Below the scenes come the filmography by decade, television and awards. Catalogue photos need their credit underneath.
 4. **Logbook (`/logbook`)**: stats (scenes logged, actors, average rating, cinemas), per-region bars, and a list of logged scenes with editable notes. Export/copy.
 5. **Add (`/add`)**: forms to add an actor, with one or more cinemas and an optional profile photo or GIF, and a scene, with an optional link or uploaded video or picture. A video needs a format. Actors you added have an Edit details button on their profile. Later this becomes a submission and moderation flow.
 
 6. **Log in, sign up and account (`/login`, `/signup`, `/account`)**: the account page has log out, change password and delete account. Browsing and saving work without an account; that data stays in the browser until log-in.
+7. **Film (`/films/[id]`)**: the scenes from it, the actors we know are in it, and their awards for it.
 
 ### Logbook rules
 - Logging a scene stores `{ seen: true, at: timestamp }`. Rating (1–5) is available only after logging. Notes are free text.
@@ -79,7 +91,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 - Keep the TMDB API key server-side only (route handler / server component). Cache TMDB responses.
 
 ### Data model (Postgres)
-The plan for Phase 4, when added actors and scenes become shared. What exists now is in `db/migrations/`: each person has their own rows, and the seed collection stays in `data/*.json`.
+The plan for Phase 4, when added actors and scenes become shared. What exists now is in `db/migrations/`: each person has their own rows, the catalogue's tables are shared, and the seed collection stays in `data/*.json`.
 ```
 actors   (id uuid pk, slug text unique, name text, regions text[], hue int, tagline text,
           tmdb_id int null, portrait_path text null, created_by uuid null, status text default 'published')
@@ -120,8 +132,10 @@ logs     (user_id uuid fk auth.users, scene_id uuid fk, seen_at timestamptz, rat
 
 Third-party skills live in `.claude/skills/`; `SOURCES.md` there lists where each came from and what was changed. This file wins wherever a skill disagrees with it.
 
-- Planning a feature: `gstack-plan`, or `grilling` when the idea itself is unsettled
+**Check every prompt from the user against this list before doing anything else.** Load each skill that fits with the Skill tool and follow it, even if the user doesn't name it. If the work changes partway, such as from planning to coding, check again. If none fits, as with a quick question, just answer. `AGENTS.md` is loaded at the top of this file and always applies.
+
+- Planning or architecture: `gstack-plan`, or `grilling` when the idea itself is unsettled
 - Writing code: `karpathy-guidelines`, `typescript-best-practices`, `codebase-design`
-- Screens and copy: `impeccable`
-- Tests and bugs: `tdd`, `diagnosing-bugs`
-- Before committing: `gstack-review`
+- Anything people see, including screens, styling and copy: `impeccable`
+- New behaviour: `tdd`. Bugs and slowness: `diagnosing-bugs`
+- Reviewing changes, and before every commit: `gstack-review`

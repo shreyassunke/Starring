@@ -29,7 +29,7 @@ const currentActorSchema = z.object({
   hue: z.number().min(0).max(360),
   tagline: z.string(),
   tmdbId: z.number().int().nullable(),
-  /** A photo in `public`, such as "/portraits/abc.webp", or a TMDB `profile_path`, such as "/abc.jpg". */
+  /** A photo in `public` ("/portraits/abc.webp"), on Wikimedia Commons ("/commons/Abc.jpg"), or a TMDB `profile_path` ("/abc.jpg"). */
   portraitPath: z.string().startsWith("/").nullable().default(null),
 });
 export const actorSchema = z.preprocess(upgradeActor, currentActorSchema);

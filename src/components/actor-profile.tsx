@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { type Person, type Photo, summaryOf, toActor } from "@/lib/catalogue";
 import { plural, scenesOf, seed } from "@/lib/collection";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
@@ -13,16 +14,23 @@ import { Portrait } from "./portrait";
 import { SceneCard } from "./scene-card";
 import { SceneEditor } from "./scene-editor";
 
-/** Client-side because added actors belong to the viewer, not the site. */
-export function ActorProfile({ slug }: { slug: string }) {
+const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
+
+/** Client-side because added actors belong to the viewer, not the site. `person` is who the catalogue has at this address. */
+export function ActorProfile({ slug, person }: { slug: string; person: Person | "unavailable" | null }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const { collection, additions, removeActor } = useCollection();
   const [editing, setEditing] = useState(false);
-  const actor = collection.actors.find((a) => a.id === slug);
+  const inCollection = collection.actors.find((a) => a.id === slug);
+  const known = person === "unavailable" || inSeed(slug) ? null : person;
+  const fromCatalogue = known && toActor(summaryOf(known));
+  // The catalogue's photo may have changed since a viewer saved this actor, and the credit must match it.
+  const actor = fromCatalogue ? { ...fromCatalogue, ...inCollection, portraitPath: fromCatalogue.portraitPath } : inCollection;
 
   if (!actor) {
     if (!hydrated) return null;
+    if (person === "unavailable") return <h1 className="text-[clamp(36px,6vw,56px)]">This actor couldn’t be loaded</h1>;
     return (
       <>
         <h1 className="text-[clamp(36px,6vw,56px)]">Actor not found</h1>
@@ -35,18 +43,20 @@ export function ActorProfile({ slug }: { slug: string }) {
   }
 
   const scenes = scenesOf(collection.scenes, actor.id);
-  const added = additions.actors.some((a) => a.id === actor.id);
+  const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
   return (
     <>
       <div className="grid gap-6 border-b border-line pb-10 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:items-end md:gap-11">
         <div className="max-w-60 md:max-w-none">
           <Portrait actor={actor} sizes="300px" priority />
+          {known?.photo && <PhotoCredit actorId={actor.id} photo={known.photo} />}
         </div>
         <div>
           <h1 className="text-[clamp(42px,7vw,76px)]">{actor.name}</h1>
           <p className="mt-2.5 text-mute">
-            {actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema · {plural(scenes.length, "reel")}
+            {actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema
+            {(scenes.length > 0 || !known) && ` · ${plural(scenes.length, "reel")}`}
           </p>
           {actor.tagline && (
             <p className="mt-[18px] max-w-[34ch] font-display text-[21px] leading-[1.4] italic">
@@ -59,7 +69,7 @@ export function ActorProfile({ slug }: { slug: string }) {
                 Play reels
               </Link>
             )}
-            <Link href={`/add?actor=${actor.id}`} className="pill">
+            <Link href={`/add?actor=${actor.id}`} className={`pill ${known && !scenes.length ? "pill-solid" : ""}`}>
               Add a scene
             </Link>
             {added && !editing && (
@@ -80,8 +90,30 @@ export function ActorProfile({ slug }: { slug: string }) {
           }}
         />
       )}
-      <SceneGrid actor={actor} scenes={scenes} />
+      {/* A catalogue actor nobody has added scenes to: the button above says what to do. */}
+      {(scenes.length > 0 || !known) && <SceneGrid actor={actor} scenes={scenes} />}
     </>
+  );
+}
+
+/** Its licence asks for this wherever the photo is shown large. */
+function PhotoCredit({ actorId, photo }: { actorId: string; photo: Photo }) {
+  const { photo: own } = usePhoto(actorId);
+  if (own) return null;
+  return (
+    <p className="mt-2 text-[13px] text-mute [overflow-wrap:anywhere]">
+      <a href={photo.source} className="underline underline-offset-4 hover:text-ink">
+        Photo
+      </a>{" "}
+      by {photo.author},{" "}
+      {photo.licenseUrl ? (
+        <a href={photo.licenseUrl} className="underline underline-offset-4 hover:text-ink">
+          {photo.license}
+        </a>
+      ) : (
+        photo.license
+      )}
+    </p>
   );
 }
 

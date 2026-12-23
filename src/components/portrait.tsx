@@ -10,8 +10,9 @@ function usePortrait(actor: Actor): string | null {
   return photo ?? portraitUrl(actor);
 }
 
-/** Pictures from an account are private, so the image optimizer can't fetch them. */
-const isOwn = (src: string) => src.startsWith("/api/") || src.startsWith("blob:");
+/** The image optimizer can't fetch private pictures, and Wikimedia already gives its own at the right size. */
+const isReady = (src: string) =>
+  src.startsWith("/api/") || src.startsWith("blob:") || src.startsWith("https://commons.wikimedia.org/");
 
 /** A 3:4 portrait, or the actor's monogram until there is one. */
 export function Portrait({ actor, sizes, priority }: { actor: Actor; sizes: string; priority?: boolean }) {
@@ -22,7 +23,7 @@ export function Portrait({ actor, sizes, priority }: { actor: Actor; sizes: stri
       style={{ "--h": actor.hue }}
     >
       {src ? (
-        <Image src={src} alt="" fill sizes={sizes} preload={priority} unoptimized={isOwn(src)} className="portrait-photo" />
+        <Image src={src} alt="" fill sizes={sizes} preload={priority} unoptimized={isReady(src)} className="portrait-photo" />
       ) : (
         <span className="monogram" aria-hidden="true">
           {initials(actor.name)}
@@ -38,7 +39,7 @@ export function Avatar({ actor }: { actor: Actor }) {
   const src = usePortrait(actor);
   return (
     <span className="rail-icon rail-avatar">
-      {src ? <Image src={src} alt="" fill sizes="48px" unoptimized={isOwn(src)} className="portrait-photo" /> : initials(actor.name)}
+      {src ? <Image src={src} alt="" fill sizes="48px" unoptimized={isReady(src)} className="portrait-photo" /> : initials(actor.name)}
     </span>
   );
 }

@@ -1,0 +1,604 @@
+{
+ "kinds": {
+  "head": {
+   "vars": [
+    "type",
+    "kind"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "type": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q18011172"
+     },
+     "kind": {
+      "type": "literal",
+      "value": "film"
+     }
+    },
+    {
+     "type": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q11424"
+     },
+     "kind": {
+      "type": "literal",
+      "value": "film"
+     }
+    },
+    {
+     "type": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q5398426"
+     },
+     "kind": {
+      "type": "literal",
+      "value": "tv"
+     }
+    }
+   ]
+  }
+ },
+ "people": {
+  "head": {
+   "vars": [
+    "person",
+    "name",
+    "nameAny",
+    "born",
+    "died",
+    "photo",
+    "tmdb",
+    "imdb",
+    "fame"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Toshirō Mifune"
+     },
+     "nameAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Toshirō Mifune"
+     },
+     "born": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1920-04-01T00:00:00Z"
+     },
+     "died": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1997-12-24T00:00:00Z"
+     },
+     "photo": {
+      "type": "uri",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Toshiro%20Mifune%201954%20Scan10003%20160913.jpg"
+     },
+     "tmdb": {
+      "type": "literal",
+      "value": "7450"
+     },
+     "imdb": {
+      "type": "literal",
+      "value": "nm0001536"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "125"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Leonardo DiCaprio"
+     },
+     "nameAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Leonardo DiCaprio"
+     },
+     "born": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1974-11-11T00:00:00Z"
+     },
+     "photo": {
+      "type": "uri",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20DiCaprio%20-%20BFI%20Southbank%203%20%28crop%29.jpg"
+     },
+     "tmdb": {
+      "type": "literal",
+      "value": "6193"
+     },
+     "imdb": {
+      "type": "literal",
+      "value": "nm0000138"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "150"
+     }
+    }
+   ]
+  }
+ },
+ "credits": {
+  "head": {
+   "vars": [
+    "person",
+    "film",
+    "title",
+    "titleAny",
+    "released",
+    "languages",
+    "types",
+    "fame",
+    "tmdbFilm",
+    "tmdbTv",
+    "role",
+    "roleAny"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1123463"
+     },
+     "titleAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "The Man in the Iron Mask"
+     },
+     "released": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1998-03-13T00:00:00Z"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "en"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q11424"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "45"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "9313"
+     },
+     "role": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Louis XIV of France"
+     },
+     "roleAny": {
+      "type": "literal",
+      "value": "King Louis XIV"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q25188"
+     },
+     "titleAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Inception"
+     },
+     "released": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2010-07-08T00:00:00Z"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "ja en fr"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q11424"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "97"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "27205"
+     },
+     "role": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Dominick Cobb"
+     },
+     "title": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Inception"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q44578"
+     },
+     "titleAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Titanic"
+     },
+     "released": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1997-11-01T00:00:00Z"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "en"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q11424"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "139"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "597"
+     },
+     "role": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Jack Dawson"
+     },
+     "roleAny": {
+      "type": "literal",
+      "value": "Jack Dawson"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q135898677"
+     },
+     "titleAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "Heat 2"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "en"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q18011172"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "2"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "1047807"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1061246"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "en"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q5398426"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "26"
+     },
+     "title": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Growing Pains"
+     },
+     "tmdbTv": {
+      "type": "literal",
+      "value": "54"
+     },
+     "began": {
+      "type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "value": "1985-09-24T00:00:00Z"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q135465"
+     },
+     "titleAny": {
+      "xml:lang": "mul",
+      "type": "literal",
+      "value": "羅生門"
+     },
+     "released": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1950-08-25T00:00:00Z"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "ja"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q11424"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "63"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "548"
+     },
+     "title": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Rashomon"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q189540"
+     },
+     "released": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1954-01-01T00:00:00Z"
+     },
+     "languages": {
+      "type": "literal",
+      "value": "ja"
+     },
+     "types": {
+      "type": "literal",
+      "value": "Q11424"
+     },
+     "fame": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+      "type": "literal",
+      "value": "74"
+     },
+     "tmdbFilm": {
+      "type": "literal",
+      "value": "346"
+     },
+     "title": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Seven Samurai"
+     },
+     "roleAny": {
+      "type": "literal",
+      "value": "Kikuchiyo"
+     }
+    }
+   ]
+  }
+ },
+ "awards": {
+  "head": {
+   "vars": [
+    "person",
+    "won",
+    "award",
+    "awardAny",
+    "when",
+    "film"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "won": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/statement/Q37001-8d2024e6-4e2c-f81a-680f-b8bd18a142c9"
+     },
+     "award": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Volpi Cup for Best Actor"
+     },
+     "when": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1965-01-01T00:00:00Z"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q847709"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q37001"
+     },
+     "won": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/statement/Q37001-b5c9ef98-48a2-f081-b047-ad854c483be7"
+     },
+     "award": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Volpi Cup for Best Actor"
+     },
+     "when": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1961-01-01T00:00:00Z"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q20475"
+     }
+    },
+    {
+     "person": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q38111"
+     },
+     "won": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/statement/Q38111-de014f8d-470d-8201-5316-60cff8324350"
+     },
+     "award": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Academy Award for Best Actor"
+     },
+     "when": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2016-02-28T00:00:00Z"
+     },
+     "film": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q18002795"
+     }
+    }
+   ]
+  }
+ },
+ "commons": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 51372872,
+     "ns": 6,
+     "title": "File:Toshiro Mifune 1954 Scan10003 160913.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Toshiro_Mifune_1954_Scan10003_160913.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Toshiro_Mifune_1954_Scan10003_160913.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51372872",
+       "extmetadata": {
+        "Artist": {
+         "value": "映画世界社 (Eiga Sekai Publications, Inc.)",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       }
+      }
+     ]
+    },
+    {
+     "pageid": 179775181,
+     "ns": 6,
+     "title": "File:Leonardo DiCaprio - BFI Southbank 3 (crop).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Leonardo_DiCaprio_-_BFI_Southbank_3_%28crop%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Leonardo_DiCaprio_-_BFI_Southbank_3_(crop).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/179775181",
+       "extmetadata": {
+        "Artist": {
+         "value": "Raph_PH",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 4.0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/4.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

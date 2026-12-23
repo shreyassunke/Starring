@@ -8,7 +8,7 @@ const WEEK = 60 * 60 * 24 * 7;
  * Studios, streamers, distributors and labels whose uploads may be played.
  * Matched by handle, which is unique on YouTube; channel names are not.
  */
-const TRUSTED_HANDLES = new Set([
+export const TRUSTED_HANDLES: ReadonlySet<string> = new Set([
   "@movieclips",
   "@20thcenturystudios",
   "@aashirvadcinemasofficial",
@@ -40,9 +40,42 @@ const TRUSTED_HANDLES = new Set([
 ]);
 
 const NOT_A_SCENE =
-  /\b(trailer|teaser|promo|making|behind the scenes|interview|reaction|review|deleted|audio|jukebox|full movie)\b/i;
+  /\b(trailer|teaser|promo|making|behind the scenes|interview|reaction|review|deleted|audio|soundtrack|ost|title track|jukebox|full movie)\b/i;
 
 const FILLER = new Set(["the", "and", "his", "her", "with", "you", "your", "scene", "from", "into"]);
+
+/** Whether an upload's title rules it out, such as a trailer. */
+export const isNotAScene = (title: string) => NOT_A_SCENE.test(title);
+
+const known = new Map<string, string[]>();
+/** The same few films and actors are compared with a hundred thousand titles. */
+function knownWords(text: string): string[] {
+  const found = known.get(text) ?? words(text);
+  known.set(text, found);
+  return found;
+}
+
+export type FilmNames = { film: string; year: number; actorName: string };
+
+/**
+ * Reads an upload's title. The answer says whether it names a film, and whether it names the actor.
+ * A film with a one-word title, such as "Black", also needs the actor or the year: that word alone
+ * is in too many titles. "Drishyam 3" doesn't name "Drishyam".
+ */
+export function readClipTitle(title: string): (names: FilmNames) => { namesFilm: boolean; namesActor: boolean } {
+  const inOrder = words(title);
+  const found = new Set(inOrder);
+  return ({ film, year, actorName }) => {
+    const wanted = knownWords(film);
+    if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false };
+    const namesActor = knownWords(actorName).every((w) => found.has(w));
+    const last = wanted.at(-1) ?? "";
+    const isSequel = inOrder.some(
+      (w, i) => (inOrder[i - 1] === last && /^[2-9]$/.test(w)) || (w.startsWith(last) && /^[2-9]$/.test(w.slice(last.length))),
+    );
+    return { namesFilm: !isSequel && (wanted.length > 1 || namesActor || found.has(String(year))), namesActor };
+  };
+}
 
 export type Candidate = { youtubeId: string; title: string; handle: string };
 
@@ -96,7 +129,8 @@ const channelsSchema = z.object({
     .default([]),
 });
 
-async function get<T>(
+/** Asks the YouTube Data API. */
+export async function askYouTube<T>(
   path: string,
   params: Record<string, string>,
   schema: z.ZodType<T>,
@@ -112,9 +146,9 @@ async function get<T>(
   return schema.parse(await res.json());
 }
 
-/** Searches YouTube for a scene. Costs 101 of the 10,000 free daily quota units, cached for a week. */
+/** Searches YouTube for a scene. YouTube allows 100 searches a day, counted apart from other requests, so answers are kept for a week. */
 export async function findClip(scene: Scene, actorName: string, key: string): Promise<Clip | null> {
-  const { items } = await get(
+  const { items } = await askYouTube(
     "search",
     {
       part: "snippet",
@@ -129,7 +163,7 @@ export async function findClip(scene: Scene, actorName: string, key: string): Pr
   if (items.length === 0) return null;
 
   const channelIds = [...new Set(items.map((i) => i.snippet.channelId))].sort();
-  const channels = await get(
+  const channels = await askYouTube(
     "channels",
     { part: "snippet", maxResults: "50", id: channelIds.join(",") },
     channelsSchema,

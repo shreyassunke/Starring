@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { type FilmChoices, filmChoicesSchema } from "@/lib/catalogue";
 import { EMPTY_DRAFT, draftProblem, isChosen, saveDraft } from "@/lib/content";
 import { useCollection, usePhoto } from "@/lib/hooks";
-import type { Content } from "@/lib/schema";
+import type { Actor, Content } from "@/lib/schema";
 import { ActorFields, Field, readActorFields } from "./actor-fields";
 import { savingLabel } from "./scene-editor";
 import { ContentPicker } from "./content-picker";
@@ -17,7 +18,24 @@ const text = (data: FormData, name: string) => {
   return typeof value === "string" ? value.trim() : "";
 };
 
-export function AddForms({ initialActorId }: { initialActorId?: string }) {
+/** The films the catalogue has for an actor, to save typing. None for actors people added, or if loading fails. */
+function useFilmChoices(actorId: string): FilmChoices["films"] {
+  const [loaded, setLoaded] = useState<{ actorId: string; films: FilmChoices["films"] }>();
+  useEffect(() => {
+    if (!actorId || actorId.endsWith("-x")) return;
+    const controller = new AbortController();
+    fetch(`/api/actors/${encodeURIComponent(actorId)}/films`, { signal: controller.signal })
+      .then(async (res) => {
+        if (res.ok) setLoaded({ actorId, films: filmChoicesSchema.parse(await res.json()).films });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [actorId]);
+  return loaded?.actorId === actorId ? loaded.films : [];
+}
+
+/** `catalogueActor` is the actor being added to, when they aren't in the viewer's collection yet. */
+export function AddForms({ initialActorId, catalogueActor }: { initialActorId?: string; catalogueActor?: Actor }) {
   const { collection, addActor, addScene } = useCollection();
   const [chosenActorId, setChosenActorId] = useState(initialActorId);
   const { savePhoto } = usePhoto("");
@@ -28,8 +46,20 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [progress, setProgress] = useState<number | null>(null);
 
-  const actors = [...collection.actors].sort((a, b) => a.name.localeCompare(b.name));
+  const listed = collection.actors.some((a) => a.id === catalogueActor?.id);
+  const actors = [...collection.actors, ...(catalogueActor && !listed ? [catalogueActor] : [])].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
   const actorId = actors.find((a) => a.id === chosenActorId)?.id ?? actors[0]?.id ?? "";
+  const films = useFilmChoices(actorId);
+  const filmList = useId();
+
+  /** A film picked from the list brings its year, unless two films share the title. */
+  function fillYear(e: React.ChangeEvent<HTMLInputElement>) {
+    const matches = films.filter((f) => f.title === e.currentTarget.value);
+    const year = e.currentTarget.form?.elements.namedItem("year");
+    if (matches.length === 1 && matches[0]?.year && year instanceof HTMLInputElement) year.value = String(matches[0].year);
+  }
 
   function choosePhoto(blob: Blob | null) {
     if (photo) URL.revokeObjectURL(photo.url);
@@ -74,14 +104,17 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
         setProgress(null);
       }
     }
-    const scene = addScene({
-      actorId,
-      film,
-      title,
-      year: Number(data.get("year")),
-      why: text(data, "why"),
-      ...content,
-    });
+    const scene = addScene(
+      {
+        actorId,
+        film,
+        title,
+        year: Number(data.get("year")),
+        why: text(data, "why"),
+        ...content,
+      },
+      actors.find((a) => a.id === actorId),
+    );
     form.reset();
     setDraft(EMPTY_DRAFT);
     setSceneMessage(
@@ -149,7 +182,18 @@ export function AddForms({ initialActorId }: { initialActorId?: string }) {
         </Field>
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3.5">
           <Field label="Film">
-            {(id) => <input id={id} name="film" required maxLength={80} className="field" />}
+            {(id) => (
+              <>
+                <input id={id} name="film" required maxLength={80} list={filmList} autoComplete="off" onChange={fillYear} className="field" />
+                <datalist id={filmList}>
+                  {films.map((f, i) => (
+                    <option key={i} value={f.title}>
+                      {f.year}
+                    </option>
+                  ))}
+                </datalist>
+              </>
+            )}
           </Field>
           <Field label="Year">
             {(id) => (

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { accountStore } from "./account-store";
-import { type ActorInput, createActor, mergeCollection, seed } from "./collection";
+import { type ActorInput, createActor, mergeCollection, seed, withScene } from "./collection";
 import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
 import { NOTHING_SAVED } from "./saved-data";
 import {
@@ -62,9 +62,10 @@ const collectionActions = {
       actors: c.actors.map((a) => (a.id === actorId ? { ...a, ...input } : a)),
     }));
   },
-  addScene(input: Omit<Scene, "id" | "hidden" | "thumbnailId">): Scene {
+  /** `actor` is whose scene it is. They are saved too if they come from the catalogue. */
+  addScene(input: Omit<Scene, "id" | "hidden" | "thumbnailId">, actor?: Actor): Scene {
     const scene = { ...input, thumbnailId: null, hidden: false, id: `c${Date.now().toString(36)}` };
-    accountStore.updateAdditions((c) => ({ ...c, scenes: [...c.scenes, scene] }));
+    accountStore.updateAdditions((c) => withScene(c, scene, actor));
     return scene;
   },
   /** Changes how a scene plays or looks. If that can't be saved, the old version comes back and this throws. */

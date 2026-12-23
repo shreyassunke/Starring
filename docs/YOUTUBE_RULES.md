@@ -69,11 +69,16 @@ Keep this up to date.
   - It goes away when the page scrolls (the header would cover it), the pointer leaves or the tab is hidden.
   - Pointing at our thumbnail starts it. Pointing at the player itself does nothing.
   - The card names YouTube as the source.
+- Finding clips (`npm run scenes:find`, then `/review` in development):
+  - Nothing sits in front of the review page's player.
+  - Video and channel names stay in `.data/review`, never in `data/`. The scene tools and the review page delete them once they are 30 days old, but only when one of them runs.
+  - Clips that are made for kids or can't be embedded are left out.
+- `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
 
 **Known breaches**
 - None in the players. The list below still has to be done.
 
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
-- Made for Kids check
+- Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`.
 - YouTube named beside thumbnails at rest. Now it shows only once a card is open, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

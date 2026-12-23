@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { Media } from "@/lib/schema";
+import type { Photo } from "@/lib/catalogue";
+import type { Media, Region } from "@/lib/schema";
 import { type Generated, Kysely, PGliteDialect, PostgresDialect } from "kysely";
 import pg from "pg";
 import { migrate } from "./migrate";
@@ -39,6 +40,23 @@ export type Database = {
   photos: { user_id: string; actor_id: string; type: string; bytes: Uint8Array; version: string };
   files: { user_id: string; id: string; type: string | null; size: number; created_at: Generated<Date> };
   file_parts: { user_id: string; file_id: string; part: number; bytes: Uint8Array };
+  /** The catalogue, shared by everyone. Only `catalogue.ts` uses these. */
+  people: {
+    id: string;
+    slug: string;
+    name: string;
+    regions: Region[];
+    born: string | null;
+    died: string | null;
+    tmdb_id: number | null;
+    imdb_id: string | null;
+    fame: number;
+    photo: Photo | null;
+    imported_at: Date;
+  };
+  films: { id: string; title: string; year: number | null; fame: number; kind: "film" | "tv"; tmdb_id: number | null };
+  credits: { person_id: string; film_id: string; role: string | null };
+  awards: { person_id: string; id: string; name: string; year: number | null; film_id: string | null };
 };
 export type Db = Kysely<Database>;
 
@@ -94,7 +112,8 @@ async function open(): Promise<Db> {
   }
   lockLocalFolder();
   const { PGlite } = await import("@electric-sql/pglite");
-  const pglite = await PGlite.create(path.join(localFolder(), "db"));
+  const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
+  const pglite = await PGlite.create(path.join(localFolder(), "db"), { extensions: { pg_trgm } });
   const db = new Kysely<Database>({ dialect: new PGliteDialect({ pglite }) });
   await migrate(db);
   return db;

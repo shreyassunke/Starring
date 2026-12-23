@@ -11,7 +11,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate-db.ts",
-    "enrich:tmdb": "tsx scripts/enrich-tmdb.ts"
+    "enrich:tmdb": "tsx scripts/enrich-tmdb.ts",
+    "catalogue:import": "tsx scripts/import-people.ts",
+    "scenes:find": "tsx scripts/find-scenes.ts",
+    "scenes:check": "tsx scripts/check-scenes.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",

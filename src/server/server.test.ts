@@ -1,7 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createActor, seed } from "@/lib/collection";
+import { toActor } from "@/lib/catalogue";
+import { createActor, mergeCollection, seed, withScene } from "@/lib/collection";
+import { loggedScenes } from "@/lib/logbook";
 import { NOTHING_SAVED, type SavedData, changesSchema, diffData, savedDataSchema } from "@/lib/saved-data";
 import { createAuth } from "./auth";
 import type { Database, Db } from "./db";
@@ -47,7 +50,7 @@ const load = async (userId: string) => {
 };
 
 beforeAll(async () => {
-  db = new Kysely<Database>({ dialect: new PGliteDialect({ pglite: new PGlite() }) });
+  db = new Kysely<Database>({ dialect: new PGliteDialect({ pglite: new PGlite({ extensions: { pg_trgm } }) }) });
   await migrate(db);
   auth = createAuth(db, "a-secret-used-only-by-these-tests");
 }, 60_000);
@@ -96,6 +99,16 @@ describe("saved data", () => {
     await savePhoto(db, ann, actor.id, { type: "image/gif", bytes: gif });
     await save(ann, edited, NOTHING_SAVED);
     expect(await load(ann)).toEqual({ saved: NOTHING_SAVED, photos: {} });
+  });
+  it("keeps a logged scene of a catalogue actor in the logbook", async () => {
+    const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], photoFile: "A.jpg" };
+    const own = { ...scene, id: "c9", actorId: person.slug };
+    await save(ann, NOTHING_SAVED, {
+      log: { c9: { seen: true, at: 1 } },
+      additions: withScene(NOTHING_SAVED.additions, own, toActor(person)),
+    });
+    const { log, additions } = (await load(ann)).saved;
+    expect(loggedScenes(mergeCollection(seed, additions), log).map((l) => l.actor.name)).toEqual(["Tovino Thomas"]);
   });
   it("keeps the order things were added in", async () => {
     const actors = ["B", "A", "C"].map((name) => ({ ...actor, id: name, name }));

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { plural, regionsOf, scenesOf, searchActors } from "@/lib/collection";
 import { useCollection, useLogbook } from "@/lib/hooks";
 import type { Region } from "@/lib/schema";
+import { ACTOR_GRID, MoreActors } from "./more-actors";
 import { Portrait } from "./portrait";
 
 export function ActorsGallery() {
@@ -40,8 +41,8 @@ export function ActorsGallery() {
         />
       </div>
 
-      {actors.length ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(42%,200px),1fr))] gap-x-[22px] gap-y-[34px]">
+      {actors.length > 0 && (
+        <ul className={ACTOR_GRID}>
           {actors.map((actor) => {
             const scenes = scenesOf(collection.scenes, actor.id);
             const logged = scenes.filter((s) => log[s.id]).length;
@@ -61,15 +62,8 @@ export function ActorsGallery() {
             );
           })}
         </ul>
-      ) : (
-        <p className="py-8 text-mute">
-          No actors match. Try another cinema, or{" "}
-          <Link href="/add" className="text-ink underline underline-offset-4">
-            add them
-          </Link>
-          .
-        </p>
       )}
+      <MoreActors query={query} region={region} shown={new Set(actors.map((a) => a.id))} />
     </>
   );
 }

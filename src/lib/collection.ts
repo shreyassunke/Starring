@@ -10,13 +10,26 @@ export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
 
 export const hasContent = (s: Scene) => !!(s.youtubeId || s.media);
 
-/** The seed plus what the viewer added. A saved scene with a seed scene's id stands in for it. */
+/**
+ * The seed plus what the viewer added. A saved scene with a seed scene's id stands in for it.
+ * For actors the seed wins: someone may have saved an actor who joined the seed later.
+ */
 export function mergeCollection(base: Collection, additions: Collection): Collection {
   const replaced = new Set(additions.scenes.map((s) => s.id));
+  const builtIn = new Set(base.actors.map((a) => a.id));
   return {
-    actors: [...base.actors, ...additions.actors],
+    actors: [...base.actors, ...additions.actors.filter((a) => !builtIn.has(a.id))],
     scenes: [...base.scenes.filter((s) => !replaced.has(s.id)), ...additions.scenes].filter((s) => !s.hidden),
   };
+}
+
+/**
+ * Adds a scene to what someone has saved. An actor from the catalogue is saved with it: without
+ * them, the feed and logbook wouldn't know whose scene it is.
+ */
+export function withScene(additions: Collection, scene: Scene, actor: Actor | undefined): Collection {
+  const known = !actor || [...seed.actors, ...additions.actors].some((a) => a.id === actor.id);
+  return { actors: known ? additions.actors : [...additions.actors, actor], scenes: [...additions.scenes, scene] };
 }
 
 /** Regions that have at least one actor, in the order they first appear. */
@@ -69,27 +82,38 @@ export function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-function hueFor(name: string): number {
+export function hueFor(name: string): number {
   return [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 }
 
-/** The "-x" suffix keeps added actors from ever colliding with a future seed slug. */
-function slugFor(name: string, taken: ReadonlySet<string>): string {
-  const base =
+/** A name in the letters a web address allows. */
+export function slugBase(name: string): string {
+  return (
     name
       .toLowerCase()
       .normalize("NFKD")
       .replace(/\p{M}/gu, "")
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "actor";
+      .replace(/^-|-$/g, "") || "actor"
+  );
+}
+
+/** The "-x" suffix keeps added actors from ever colliding with the seed or the catalogue. */
+function slugFor(name: string, taken: ReadonlySet<string>): string {
+  const base = slugBase(name);
   let slug = `${base}-x`;
   for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}-x`;
   return slug;
 }
 
-/** Photos kept in `public/portraits`, or else on TMDB. */
+const COMMONS = "/commons/";
+
+/** Photos kept in `public/portraits`, on Wikimedia Commons, or else on TMDB. */
 export function portraitUrl({ portraitPath }: Pick<Actor, "portraitPath">): string | null {
   if (!portraitPath) return null;
+  if (portraitPath.startsWith(COMMONS)) {
+    return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(portraitPath.slice(COMMONS.length))}?width=500`;
+  }
   return portraitPath.startsWith("/portraits/")
     ? portraitPath
     : `https://image.tmdb.org/t/p/w500${portraitPath}`;

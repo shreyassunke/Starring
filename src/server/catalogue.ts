@@ -1,0 +1,258 @@
+import { type SelectQueryBuilder, sql } from "kysely";
+import type { ActorsPage, Award, Film, FilmChoices, Person, PersonSummary, Photo } from "@/lib/catalogue";
+import { slugBase } from "@/lib/collection";
+import type { Region } from "@/lib/schema";
+import seedPeople from "../../data/seed-people.json";
+import type { Database, Db } from "./db";
+
+/** Every query for the catalogue: people, films, credits and awards. It never touches a user's data. */
+
+export type ImportedPerson = {
+  id: string;
+  name: string;
+  regions: Region[];
+  born: string | null;
+  died: string | null;
+  tmdbId: number | null;
+  imdbId: string | null;
+  fame: number;
+  photo: Photo | null;
+  films: (Film & { fame: number; role: string | null })[];
+  /** `filmId` must be one of `films`. */
+  awards: { id: string; name: string; year: number | null; filmId: string | null }[];
+};
+
+/** Actors in the seed keep the address they have always had. */
+const seedSlugs = new Map<string, string>(Object.entries(seedPeople).map(([slug, id]) => [id, slug]));
+
+async function newSlug(db: Db, { id, name }: ImportedPerson): Promise<string> {
+  const seedSlug = seedSlugs.get(id);
+  if (seedSlug) return seedSlug;
+  const base = slugBase(name);
+  const rows = await db.selectFrom("people").select("slug").where("slug", "like", `${base}%`).execute();
+  const taken = new Set([...rows.map((r) => r.slug), ...seedSlugs.values()]);
+  // Addresses ending in "-x" belong to actors people add themselves.
+  const free = (slug: string) => !taken.has(slug) && !slug.endsWith("-x");
+  let slug = base;
+  for (let n = 2; !free(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+/** Postgres allows a limited number of values in one statement. */
+function chunks<T>(rows: T[]): T[][] {
+  return Array.from({ length: Math.ceil(rows.length / 1000) }, (_, i) => rows.slice(i * 1000, (i + 1) * 1000));
+}
+
+/**
+ * Adds or refreshes one person, all or nothing. Refuses when they would lose more than half their
+ * credits, because that is far likelier to be a bad edit or a cut-off reply than the truth.
+ */
+export async function savePerson(db: Db, person: ImportedPerson): Promise<{ saved: true } | { saved: false; reason: string }> {
+  if (!person.films.length) return { saved: false, reason: "no films found" };
+  return db.transaction().execute(async (tx) => {
+    const existing = await tx.selectFrom("people").select("slug").where("id", "=", person.id).executeTakeFirst();
+    const before = await tx.selectFrom("credits").select("film_id").where("person_id", "=", person.id).execute();
+    const now = new Set(person.films.map((f) => f.id));
+    const lost = before.filter((c) => !now.has(c.film_id)).length;
+    if (lost > before.length / 2) return { saved: false, reason: `would lose ${lost} of ${before.length} credits` };
+
+    const facts = {
+      name: person.name,
+      regions: person.regions,
+      born: person.born,
+      died: person.died,
+      tmdb_id: person.tmdbId,
+      imdb_id: person.imdbId,
+      fame: person.fame,
+      photo: person.photo,
+      imported_at: new Date(),
+    };
+    const slug = existing?.slug ?? (await newSlug(tx, person));
+    await tx
+      .insertInto("people")
+      .values({ id: person.id, slug, ...facts })
+      .onConflict((oc) => oc.column("id").doUpdateSet(facts))
+      .execute();
+
+    // Always in the same order. Two imports saving a shared film would otherwise wait on each other for ever.
+    const films = person.films
+      .map(({ id, title, year, fame, kind, tmdbId }) => ({ id, title, year, fame, kind, tmdb_id: tmdbId }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    for (const rows of chunks(films)) {
+      await tx
+        .insertInto("films")
+        .values(rows)
+        .onConflict((oc) =>
+          oc.column("id").doUpdateSet((eb) => ({
+            title: eb.ref("excluded.title"),
+            year: eb.ref("excluded.year"),
+            fame: eb.ref("excluded.fame"),
+            kind: eb.ref("excluded.kind"),
+            tmdb_id: eb.ref("excluded.tmdb_id"),
+          })),
+        )
+        .execute();
+    }
+    await tx.deleteFrom("credits").where("person_id", "=", person.id).execute();
+    for (const rows of chunks(person.films)) {
+      await tx.insertInto("credits").values(rows.map((f) => ({ person_id: person.id, film_id: f.id, role: f.role }))).execute();
+    }
+    await tx.deleteFrom("awards").where("person_id", "=", person.id).execute();
+    for (const rows of chunks(person.awards)) {
+      await tx
+        .insertInto("awards")
+        .values(rows.map((a) => ({ person_id: person.id, id: a.id, name: a.name, year: a.year, film_id: a.filmId })))
+        .execute();
+    }
+    return { saved: true };
+  });
+}
+
+/** Which of these people were imported since `since`, so that a stopped import can carry on. */
+export async function importedSince(db: Db, ids: string[], since: Date): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await db.selectFrom("people").select("id").where("id", "in", ids).where("imported_at", ">=", since).execute();
+  return new Set(rows.map((r) => r.id));
+}
+
+const filmColumns = ["films.id", "films.title", "films.year", "films.kind", "films.tmdb_id as tmdbId"] as const;
+
+/** Someone with their whole filmography, or null. The best-known films come first. */
+export async function findPerson(db: Db, slug: string): Promise<Person | null> {
+  const person = await db
+    .selectFrom("people")
+    .select(["id", "slug", "name", "regions", "tmdb_id as tmdbId", "photo"])
+    .where("slug", "=", slug)
+    .executeTakeFirst();
+  if (!person) return null;
+  const films = await db
+    .selectFrom("credits")
+    .innerJoin("films", "films.id", "credits.film_id")
+    .select([...filmColumns, "credits.role"])
+    .where("credits.person_id", "=", person.id)
+    .orderBy("films.fame", "desc")
+    .orderBy("films.id")
+    .execute();
+  const awards = await db
+    .selectFrom("awards")
+    .select(["id", "name", "year", "film_id"])
+    .where("person_id", "=", person.id)
+    .orderBy("year", (o) => o.desc().nullsLast())
+    .orderBy("name")
+    .orderBy("id")
+    .execute();
+  const titles = new Map(films.map((f) => [f.id, f.title]));
+  return {
+    ...person,
+    films: films.map((f) => ({ ...f, posterPath: null })),
+    awards: awards.map(({ film_id, ...award }): Award => {
+      const title = film_id && titles.get(film_id);
+      return { ...award, film: film_id && title ? { id: film_id, title } : null };
+    }),
+  };
+}
+
+export async function findFilmChoices(db: Db, slug: string): Promise<FilmChoices["films"]> {
+  return db
+    .selectFrom("credits")
+    .innerJoin("films", "films.id", "credits.film_id")
+    .innerJoin("people", "people.id", "credits.person_id")
+    .select(["films.title", "films.year"])
+    .where("people.slug", "=", slug)
+    .orderBy("films.fame", "desc")
+    .orderBy("films.id")
+    .execute();
+}
+
+export type FilmPage = Film & {
+  cast: (PersonSummary & { role: string | null })[];
+  awards: { id: string; name: string; year: number | null; winner: string }[];
+};
+
+/** A film with the people in our catalogue who are in it, which is rarely its whole cast. */
+export async function findFilm(db: Db, id: string): Promise<FilmPage | null> {
+  const film = await db.selectFrom("films").select(filmColumns).where("id", "=", id).executeTakeFirst();
+  if (!film) return null;
+  const cast = await db
+    .selectFrom("credits")
+    .innerJoin("people", "people.id", "credits.person_id")
+    .select([...summaryColumns, "credits.role"])
+    .where("credits.film_id", "=", id)
+    .orderBy("people.fame", "desc")
+    .orderBy("people.id")
+    .execute();
+  const awards = await db
+    .selectFrom("awards")
+    .innerJoin("people", "people.id", "awards.person_id")
+    .select(["awards.id", "awards.name", "awards.year", "people.name as winner"])
+    .where("awards.film_id", "=", id)
+    .orderBy("awards.year")
+    .orderBy("awards.name")
+    .orderBy("awards.id")
+    .execute();
+  return { ...film, cast, awards };
+}
+
+const summaryColumns = [
+  "people.slug",
+  "people.name",
+  "people.regions",
+  sql<string | null>`people.photo->>'file'`.as("photoFile"),
+] as const;
+
+const PAGE_SIZE = 48;
+const cursorPattern = /^([0-2])\.(\d{1,6})\.(Q\d{1,12})$/;
+export const isCursor = (text: string) => cursorPattern.test(text);
+
+/**
+ * People outside the seed, best known first, 48 at a time. A search puts names that contain the
+ * text first, then names spelled like it, then people in films of that title.
+ */
+export async function searchPeople(
+  db: Db,
+  { query, region, after }: { query: string; region?: Region; after?: string },
+): Promise<ActorsPage> {
+  const q = query.trim();
+  const contains = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  // Half is loose enough for "mamooty" to find Mammootty. Postgres's own limit of 0.6 isn't.
+  const similar = sql<boolean>`word_similarity(${q}, people.name) >= 0.5`;
+  const rank = q
+    ? sql<number>`case when people.name ilike ${contains} then 2 when ${similar} then 1 else 0 end`
+    : sql<number>`0`;
+  let matches: SelectQueryBuilder<Database, "people", object> = db
+    .selectFrom("people")
+    .where("people.slug", "not in", [...seedSlugs.values()]);
+  if (region) matches = matches.where(sql<boolean>`${region} = any(people.regions)`);
+  if (q) {
+    const inFilm = sql<boolean>`people.id in (
+      select credits.person_id from credits join films on films.id = credits.film_id where films.title ilike ${contains})`;
+    matches = matches.where((eb) =>
+      eb.or([
+        eb("people.name", "ilike", contains),
+        similar,
+        // One or two letters are in nearly every title.
+        ...(q.length > 2 ? [inFilm] : []),
+      ]),
+    );
+  }
+  const from = after?.match(cursorPattern);
+  if (from) {
+    const [, lastRank, fame, id] = from;
+    matches = matches.where(
+      sql<boolean>`(${rank}, people.fame, people.id) < (${Number(lastRank)}::int, ${Number(fame)}::int, ${id}::text)`,
+    );
+  }
+  const rows = await matches
+    .select([...summaryColumns, "people.id", "people.fame", rank.as("rank")])
+    .orderBy("rank", "desc")
+    .orderBy("people.fame", "desc")
+    .orderBy("people.id", "desc")
+    .limit(PAGE_SIZE + 1)
+    .execute();
+  const page = rows.slice(0, PAGE_SIZE);
+  const last = page.at(-1);
+  return {
+    people: page.map(({ slug, name, regions, photoFile }) => ({ slug, name, regions, photoFile })),
+    after: rows.length > PAGE_SIZE && last ? `${last.rank}.${last.fame}.${last.id}` : null,
+  };
+}

@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getClip } from "../app/api/clips/[sceneId]/route";
 import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
-import { buildFeed, createActor, initials, portraitUrl, regionsOf, searchActors, seed } from "./collection";
+import sceneFilms from "../../data/scene-films.json";
+import seedPeople from "../../data/seed-people.json";
+import { firstFilms, groupByDecade, scenesInFilm, toActor } from "./catalogue";
+import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withScene } from "./collection";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { fitPhoto, photoProblem } from "./photo";
@@ -11,18 +14,71 @@ import { type Log, actorSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
-  it("has 20 actors, 45 scenes, unique ids and no orphan scenes", () => {
+  it("has unique ids, no orphan scenes, and no clip twice", () => {
     const actorIds = new Set(seed.actors.map((a) => a.id));
-    expect(actorIds.size).toBe(20);
-    expect(new Set(seed.scenes.map((s) => s.id)).size).toBe(45);
+    expect(actorIds.size).toBe(seed.actors.length);
+    expect(new Set(seed.scenes.map((s) => s.id)).size).toBe(seed.scenes.length);
+    const clips = seed.scenes.flatMap((s) => s.youtubeId ?? []);
+    expect(new Set(clips).size).toBe(clips.length);
     expect(seed.scenes.filter((s) => !actorIds.has(s.actorId))).toEqual([]);
   });
 });
 
+describe("catalogue", () => {
+  const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], photoFile: "Tovino & co.jpg" };
+  const scene = { ...seed.scenes[0]!, id: "c1", actorId: person.slug };
+  const nothing = { actors: [], scenes: [] };
+
+  it("knows every built-in actor and scene", () => {
+    expect(Object.keys(seedPeople).sort()).toEqual(seed.actors.map((a) => a.id).sort());
+    expect(Object.keys(sceneFilms).sort()).toEqual(seed.scenes.map((s) => s.id).sort());
+    for (const id of [...Object.values(seedPeople), ...Object.values(sceneFilms)]) expect(id).toMatch(/^Q\d+$/);
+  });
+  it("keeps a logged scene of a catalogue actor in the logbook", () => {
+    const saved = withScene(nothing, scene, toActor(person));
+    const logged = loggedScenes(mergeCollection(seed, saved), { c1: { seen: true, at: 1 } });
+    expect(logged.map((l) => l.actor.name)).toEqual(["Tovino Thomas"]);
+  });
+  it("saves an actor once, and never a built-in one", () => {
+    const twice = withScene(withScene(nothing, scene, toActor(person)), { ...scene, id: "c2" }, toActor(person));
+    expect(twice.actors).toHaveLength(1);
+    expect(withScene(nothing, scene, seed.actors[0]).actors).toEqual([]);
+  });
+  it("never lists a built-in actor twice, and shows the built-in one", () => {
+    const saved = { ...seed.actors[0]!, name: "Old name" };
+    expect(mergeCollection(seed, { actors: [saved], scenes: [] }).actors).toEqual(seed.actors);
+  });
+  it("shows photos from Wikimedia Commons", () => {
+    expect(portraitUrl(toActor(person))).toBe(
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Tovino%20%26%20co.jpg?width=500",
+    );
+    expect(portraitUrl(toActor({ ...person, photoFile: null }))).toBeNull();
+  });
+  it("groups films by decade, newest first, with unreleased and undated ones apart", () => {
+    const films = [["A", 1999], ["B", 2001], ["C", null], ["D", 2027], ["E", 2009]] as const;
+    const groups = groupByDecade(films.map(([title, year]) => ({ title, year })), 2026);
+    const titles = (g: typeof groups) => g.map(({ heading, films }) => `${heading}: ${films.map((f) => f.title).join()}`);
+    expect(titles(groups)).toEqual(["Upcoming: D", "2000s: E,B", "1990s: A", "Undated: C"]);
+    expect(titles(firstFilms(groups, 2))).toEqual(["Upcoming: D", "2000s: E"]);
+  });
+  it("finds a film's scenes, built-in and a person's own", () => {
+    const own = { ...scene, film: "Dont Look Now!", year: 1974 };
+    const all = [...seed.scenes, own];
+    expect(scenesInFilm(all, { id: "Q640450", title: "Anything", year: null }).map((s) => s.id)).toEqual(
+      expect.arrayContaining(["s2", "s12"]),
+    );
+    expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 1973 })).toEqual([own]);
+    expect(scenesInFilm(all, { id: "Q1", title: "Don’t Look Now", year: 2005 })).toEqual([]);
+  });
+});
+
 describe("portraits", () => {
-  it("has a photo file and a full credit for every seed actor", () => {
-    expect(Object.keys(credits).sort()).toEqual(seed.actors.map((a) => a.id).sort());
-    for (const actor of seed.actors) expect(existsSync(`public${actor.portraitPath}`)).toBe(true);
+  it("has a full credit for every seed actor's photo, and the file for those kept here", () => {
+    const pictured = seed.actors.filter((a) => a.portraitPath);
+    expect(Object.keys(credits).sort()).toEqual(pictured.map((a) => a.id).sort());
+    for (const { portraitPath } of pictured) {
+      if (portraitPath?.startsWith("/portraits/")) expect(existsSync(`public${portraitPath}`)).toBe(true);
+    }
     for (const c of Object.values(credits)) {
       expect(c.author && c.license).toBeTruthy();
       expect(c.source).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
@@ -54,28 +110,32 @@ describe("uploaded pictures", () => {
 describe("feed", () => {
   it("contains every scene once and keeps a stable order", () => {
     const feed = buildFeed(seed, {});
-    expect(new Set(feed).size).toBe(45);
+    expect(new Set(feed)).toEqual(new Set(seed.scenes));
     expect(buildFeed(seed, {})).toEqual(feed);
   });
   it("puts scenes that have a clip first", () => {
     const feed = buildFeed(seed, {});
-    const firstWithout = feed.findIndex((s) => !s.youtubeId);
-    expect(firstWithout).toBeGreaterThan(0);
-    expect(feed.slice(firstWithout).filter((s) => s.youtubeId)).toEqual([]);
+    const clips = feed.filter((s) => s.youtubeId);
+    expect(clips.length).toBeGreaterThan(0);
+    expect(feed.slice(0, clips.length)).toEqual(clips);
   });
   it("orders an actor's feed by year", () => {
-    expect(buildFeed(seed, { actorId: "meryl-streep" }).map((s) => s.year)).toEqual([1982, 2006, 2008]);
+    const years = buildFeed(seed, { actorId: "meryl-streep" }).map((s) => s.year);
+    expect(years.length).toBeGreaterThan(2);
+    expect(years).toEqual(years.toSorted((a, b) => a - b));
   });
   it("filters by region", () => {
-    expect(new Set(buildFeed(seed, { region: "Malayalam" }).map((s) => s.actorId))).toEqual(
-      new Set(["mohanlal", "fahadh-faasil"]),
-    );
+    const actorIds = new Set(buildFeed(seed, { region: "Malayalam" }).map((s) => s.actorId));
+    expect([...actorIds]).toEqual(expect.arrayContaining(["mohanlal", "fahadh-faasil"]));
+    for (const a of seed.actors.filter((a) => actorIds.has(a.id))) expect(a.regions).toContain("Malayalam");
   });
 });
 
 describe("actors", () => {
   it("searches names and film titles within a region", () => {
-    expect(searchActors(seed, { query: "doubt" }).map((a) => a.id)).toEqual(["meryl-streep", "viola-davis"]);
+    expect(searchActors(seed, { query: "doubt" }).map((a) => a.id)).toEqual(
+      expect.arrayContaining(["meryl-streep", "viola-davis"]),
+    );
     expect(searchActors(seed, { query: "doubt", region: "Hindi" })).toEqual([]);
     expect(searchActors(seed, { query: " MIFUNE " }).map((a) => a.id)).toEqual(["toshiro-mifune"]);
   });
