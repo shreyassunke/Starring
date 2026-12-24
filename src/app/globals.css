@@ -639,7 +639,6 @@
     aspect-ratio: 16 / 9;
     /* The smallest player YouTube allows. */
     min-height: 200px;
-    margin-top: 4vh;
   }
   .reel-media iframe,
   .reel-file {
@@ -737,6 +736,48 @@
     color: #fff;
     border: 1px solid rgb(255 255 255 / 0.5);
     background: hsl(var(--h) 25% 22%);
+  }
+  /*
+   * A phone and a wide video, which stands in the middle of the screen: the sound button above it, the caption below.
+   * The first row is what centres it. That row gives way when the caption or the rail needs the room, so neither
+   * can reach the player.
+   */
+  @media (width < 760px) {
+    .stage[data-format="horizontal"] {
+      --video: max(56.25vw, 200px);
+      --rail: 272px;
+      .stage-frame {
+        display: grid;
+        grid-template-rows:
+          minmax(min-content, calc(50dvh - var(--header) - var(--feed-bar) - var(--video) / 2))
+          var(--video)
+          minmax(max-content, 1fr);
+      }
+      .reel-info {
+        display: contents;
+      }
+      .reel-media {
+        grid-row: 2;
+      }
+      .reel-meta {
+        grid-row: 1;
+        align-self: end;
+        padding-block: 0 4px;
+      }
+      .reel-caption {
+        grid-row: 3;
+        align-content: end;
+        /* The rail with all three buttons, so that logging a scene doesn't move the video. */
+        min-height: var(--rail);
+        margin: 0;
+        padding-top: 16px;
+      }
+    }
+  }
+  @media (width < 760px) and (height < 700px) {
+    .stage[data-format="horizontal"] {
+      --rail: 216px;
+    }
   }
   /* A phone and an upright video. The viewer's own fills the screen, behind the caption. */
   @media (width < 760px) {
@@ -939,11 +980,54 @@
     }
   }
   @media (width < 760px) and (height < 600px) {
-    .reel-media {
-      margin-top: 0;
+    .stage[data-format="horizontal"] {
+      --rail: 158px;
+      .rail-icon {
+        width: 44px;
+        height: 44px;
+      }
+      /* Screen readers still get the labels. */
+      .rail-item {
+        gap: 0;
+        font-size: 0;
+      }
     }
     .reel-caption > p {
       display: none;
+    }
+  }
+  /* A small phone on its side: the video at full height, and everything else beside it. */
+  @media (width < 760px) and (height < 450px) {
+    .stage[data-format="horizontal"] {
+      .stage-frame {
+        grid-template:
+          auto minmax(0, 1fr) / min((100dvh - var(--header) - var(--feed-bar)) * 16 / 9, 100vw - 230px)
+          minmax(0, 1fr);
+      }
+      .reel-media {
+        grid-area: 1 / 1 / -1;
+        aspect-ratio: auto;
+      }
+      .reel-meta {
+        grid-area: 1 / 2;
+        gap: 4px;
+        padding: 0 14px;
+      }
+      /* There is only room for the sound button. "Important" outranks the utility classes here too. */
+      .reel-meta > span {
+        display: none !important;
+      }
+      .reel-caption {
+        grid-area: 2 / 2;
+        min-height: 0;
+        padding: 0 72px 12px 14px;
+      }
+      .reel-caption h2 {
+        font-size: 20px !important;
+      }
+      .reel-caption h2 + p {
+        font-size: 15px !important;
+      }
     }
   }
   /* A phone on its side: one line of caption, so the player keeps its height. */

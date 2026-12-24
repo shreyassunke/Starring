@@ -64,7 +64,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 ### Views
 1. **Reels (home, `/`)**: a vertical, snap-scrolling feed of scenes, one per screen.
-   - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate.
+   - Mobile (<760px): full-bleed and full-screen. The caption sits bottom-left (actor, scene title, film + year, "why it matters"). The action rail sits on the right: Profile, Log, Rate. A horizontal video stands in the middle of the screen, as on Instagram, with the sound button above it. It moves up only when the caption or the rail needs the room, so neither reaches the player. On a small phone turned sideways it fills the height on the left, with everything else beside it.
    - Laptop: the video fills the window between the top bar and a slim strip below it, which holds the caption, sound button, action rail and ↑/↓ buttons. (This replaces the prototype's 9:16 stage.) Support the ArrowUp/ArrowDown and j/k keys.
    - Every scene has a **format**. Vertical fills a phone screen and stands at full height, centred, on a laptop; horizontal fills a laptop window and is 16:9 on a phone. Only a viewer's own file may have the caption over it.
    - **Nothing may sit in front of the YouTube player, or another site's**, on any screen size: no overlays, covers or invisible layers. YouTube's terms forbid it.
