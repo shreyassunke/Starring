@@ -255,6 +255,13 @@ export async function findFilm(db: Db, id: string): Promise<CatalogueFilm | null
   return { ...film, cast: cast.map((p) => ({ ...p, clips: p.clips.filter((c) => !isBlocked(c.youtubeId)) })), awards };
 }
 
+/** The clips found for each of these people whom the catalogue has. */
+export async function findClipsOf(db: Db, slugs: string[]): Promise<(PersonSummary & { clips: FoundClip[] })[]> {
+  if (!slugs.length) return [];
+  const people = await db.selectFrom("people").select([...summaryColumns, "people.clips"]).where("slug", "in", slugs).execute();
+  return people.map((p) => ({ ...p, clips: p.clips.filter((c) => !isBlocked(c.youtubeId)) }));
+}
+
 /** Whoever the catalogue has among these people. */
 export async function findByTmdbIds(db: Db, tmdbIds: number[]): Promise<PersonSummary[]> {
   if (!tmdbIds.length) return [];

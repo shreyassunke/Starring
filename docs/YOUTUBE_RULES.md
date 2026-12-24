@@ -61,7 +61,7 @@ There is no exception for small, private or unfinished apps. YouTube can suspend
 Keep this up to date.
 
 **Follows the rules**
-- Reels: nothing in front of the player, and it plays only when at least 60% visible. The phone's floating icon bar stands clear of it, and hides during a swipe, when players pass behind it.
+- Reels: nothing in front of the player, and it plays only when at least 60% visible. The phone's floating icon bar stands clear of it, and hides during a swipe, when players pass behind it. The row along a phone's top is part of the layout: the reels scroll under its lower edge, never behind it. Its cinema filter swaps places with the views in that row, because a sheet or menu would lie over the player.
 - Scene cards on film pages show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Scenes heading always says the clips are from YouTube, and each card names it under a pointer. Actor profiles show film posters, not thumbnails.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):

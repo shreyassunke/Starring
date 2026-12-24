@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { accountStore } from "./account-store";
 import { type ActorInput, createActor, isOwnActor, mergeCollection, seed, withActorRestored, withScene } from "./collection";
 import { isFoundScene, withActorEdited } from "./found";
-import { cycleRating, removeEntries, setNote, toggleSeen } from "./logbook";
+import { cycleRating, removeEntries, setNote, toggleMark, toggleSeen } from "./logbook";
 import { NOTHING_SAVED, withoutActor } from "./saved-data";
 import {
   type Actor,
@@ -37,6 +37,25 @@ export function useLogbook() {
   return { log, ...logActions };
 }
 
+const markActions = {
+  toggleLike: (sceneId: string) => accountStore.updateLikes((l) => toggleMark(l, sceneId, Date.now())),
+  toggleFollow: (actorId: string) => accountStore.updateFollows((f) => toggleMark(f, actorId, Date.now())),
+};
+
+/** The scenes the viewer likes and the actors they follow. */
+export function useMarks() {
+  const likes = useSyncExternalStore(accountStore.subscribe, accountStore.getLikes, () => NOTHING_SAVED.likes);
+  const follows = useSyncExternalStore(accountStore.subscribe, accountStore.getFollows, () => NOTHING_SAVED.follows);
+  return { likes, follows, ...markActions };
+}
+
+/** Every scene the viewer logged or likes, which found clips must not drop. */
+export function useKept() {
+  const { log } = useLogbook();
+  const { likes } = useMarks();
+  return useMemo(() => ({ ...log, ...likes }), [log, likes]);
+}
+
 /** `actor` is saved too when the scene and they are new to the person's data. */
 function putScene(scene: Scene, actor?: Actor) {
   accountStore.updateAdditions((c) =>
@@ -66,7 +85,7 @@ const collectionActions = {
     accountStore.updateAdditions((c) => withScene(c, scene, actor));
     return scene;
   },
-  /** Saves a clip the app found, before the person logs it. The logbook wouldn't know the scene otherwise. */
+  /** Saves a clip the app found, before the person logs or likes it. The logbook wouldn't know the scene otherwise. */
   keepScene(scene: Scene, actor: Actor) {
     if (isFoundScene(scene.id) && !accountStore.getAdditions().scenes.some((s) => s.id === scene.id)) putScene(scene, actor);
   },
@@ -86,6 +105,7 @@ const collectionActions = {
     else if (isFoundScene(scene.id)) putScene({ ...scene, media: null, thumbnailId: null, hidden: true }, actor);
     else dropScenes([scene.id]);
     accountStore.updateLog((l) => removeEntries(l, [scene.id]));
+    accountStore.updateLikes((l) => removeEntries(l, [scene.id]));
   },
   /** Undoes every change to these seed scenes. */
   restoreScenes(sceneIds: string[]) {
@@ -168,6 +188,15 @@ export function useClip(scene: Scene, near: boolean) {
     reportUnavailable: (youtubeId: string) => setFailed((ids) => [...ids, youtubeId]),
   };
 }
+
+const PHONE = "(width < 760px)";
+function onPhoneChange(listener: () => void) {
+  const query = matchMedia(PHONE);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+/** Whether the screen has the phone's layout, for what CSS alone can't decide. False on the server and during hydration. */
+export const useIsPhone = () => useSyncExternalStore(onPhoneChange, () => matchMedia(PHONE).matches, () => false);
 
 /** False until saved data has loaded, including on the server and during hydration. */
 export function useHydrated(): boolean {

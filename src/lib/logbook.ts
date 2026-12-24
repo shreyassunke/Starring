@@ -1,4 +1,4 @@
-import { type Actor, type Collection, type Log, REGIONS, type Region, type Scene } from "./schema";
+import { type Actor, type Collection, type Log, type Marks, REGIONS, type Region, type Scene } from "./schema";
 
 export function toggleSeen(log: Log, sceneId: string, now: number): Log {
   if (log[sceneId]) return removeEntries(log, [sceneId]);
@@ -19,9 +19,14 @@ export function setNote(log: Log, sceneId: string, note: string): Log {
   return { ...log, [sceneId]: { ...entry, note: note || undefined } };
 }
 
-export function removeEntries(log: Log, sceneIds: string[]): Log {
-  const gone = new Set(sceneIds);
-  return Object.fromEntries(Object.entries(log).filter(([id]) => !gone.has(id)));
+export function removeEntries<T>(entries: Readonly<Partial<Record<string, T>>>, ids: string[]): Readonly<Partial<Record<string, T>>> {
+  const gone = new Set(ids);
+  return Object.fromEntries(Object.entries(entries).filter(([id]) => !gone.has(id)));
+}
+
+/** Likes or unlikes a scene, or follows or unfollows an actor. */
+export function toggleMark(marks: Marks, id: string, now: number): Marks {
+  return marks[id] ? removeEntries(marks, [id]) : { ...marks, [id]: now };
 }
 
 export type LoggedScene = { scene: Scene; actor: Actor; at: number; rating?: number; note?: string };

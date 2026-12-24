@@ -39,6 +39,7 @@ export type Database = {
     hidden: boolean;
   };
   logs: { user_id: string; scene_id: string; seen_at: Date; rating: number | null; note: string | null };
+  marks: { user_id: string; kind: "like" | "follow"; target_id: string; at: Date };
   photos: { user_id: string; actor_id: string; type: string; bytes: Uint8Array; version: string };
   files: { user_id: string; id: string; type: string | null; size: number; created_at: Generated<Date> };
   file_parts: { user_id: string; file_id: string; part: number; bytes: Uint8Array };

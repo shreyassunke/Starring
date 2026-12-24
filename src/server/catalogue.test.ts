@@ -3,7 +3,8 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type ImportedPerson, findByTmdbIds, findFilm, findFilmChoices, findPerson, importedSince, savePerson, searchPeople } from "./catalogue";
+import { type ImportedPerson, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchPeople } from "./catalogue";
+import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
 import { migrate } from "./migrate";
@@ -310,5 +311,19 @@ describe("films", () => {
       { slug: null, name: "Stranger", role: "Cop", portraitPath: null },
     ]);
     expect((await findFilmChoices(db, "a")).map((f) => f.title)).toEqual(["Film 4", "Film 3", "Film 2", "Film 1"]);
+  });
+});
+
+describe("the clips of the actors someone follows", () => {
+  it("come with who each actor is, without strangers or clips ruled out for everyone", async () => {
+    const clip = { youtubeId: "aaaaaaaaaaa", film: "Film 1", year: 2001, format: "horizontal" as const };
+    const blocked = Object.keys(blockedClips)[0]!;
+    await savePerson(db, person(1, "Ann Example"));
+    await savePerson(db, person(2, "Bob Example"));
+    await saveClips(db, "ann-example", [clip, { ...clip, youtubeId: blocked }]);
+    expect(await findClipsOf(db, ["ann-example", "nobody"])).toEqual([
+      { slug: "ann-example", name: "Ann Example", regions: ["Malayalam"], tmdbId: null, portraitPath: null, clips: [clip] },
+    ]);
+    expect(await findClipsOf(db, [])).toEqual([]);
   });
 });

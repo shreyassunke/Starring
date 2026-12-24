@@ -12,7 +12,7 @@ import {
   isEmpty,
   meSchema,
 } from "./saved-data";
-import { type Collection, type Log, collectionSchema, filesUsedBy, logSchema } from "./schema";
+import { type Collection, type Log, type Marks, collectionSchema, filesUsedBy, logSchema, marksSchema } from "./schema";
 
 /**
  * Everything a person saves. For a guest it stays in this browser; for someone logged in it
@@ -20,13 +20,25 @@ import { type Collection, type Log, collectionSchema, filesUsedBy, logSchema } f
  */
 
 // Named after the app's earlier names, Cinemax and Marquee. Renaming the keys would lose people's data.
-const guestLog = createLocalStore<Log>("cinemax.log.v1", logSchema, NOTHING_SAVED.log, "marquee.log.v1");
-const guestAdditions = createLocalStore<Collection>(
-  "cinemax.custom.v1",
-  collectionSchema,
-  NOTHING_SAVED.additions,
-  "marquee.custom.v1",
-);
+const guest = {
+  log: createLocalStore<Log>("cinemax.log.v1", logSchema, NOTHING_SAVED.log, "marquee.log.v1"),
+  additions: createLocalStore<Collection>("cinemax.custom.v1", collectionSchema, NOTHING_SAVED.additions, "marquee.custom.v1"),
+  likes: createLocalStore<Marks>("cinemax.likes.v1", marksSchema, NOTHING_SAVED.likes),
+  follows: createLocalStore<Marks>("cinemax.follows.v1", marksSchema, NOTHING_SAVED.follows),
+};
+const guestData = (): SavedData => ({
+  log: guest.log.get(),
+  additions: guest.additions.get(),
+  likes: guest.likes.get(),
+  follows: guest.follows.get(),
+});
+/** Writes only what changed. */
+function saveGuestData(next: SavedData) {
+  if (next.log !== guest.log.get()) guest.log.update(() => next.log);
+  if (next.additions !== guest.additions.get()) guest.additions.update(() => next.additions);
+  if (next.likes !== guest.likes.get()) guest.likes.update(() => next.likes);
+  if (next.follows !== guest.follows.get()) guest.follows.update(() => next.follows);
+}
 
 export type Account =
   | { status: "loading" }
@@ -79,7 +91,7 @@ async function fetchMe(): Promise<Me> {
 
 function show(me: Me) {
   if (!me.user) return set({ account: { status: "guest", unreachable: false } });
-  const data: SavedData = { log: me.log, additions: me.additions };
+  const data: SavedData = { log: me.log, additions: me.additions, likes: me.likes, follows: me.follows };
   set({ account: { status: "user", user: me.user }, current: data, saved: data, photos: me.photos });
 }
 
@@ -106,13 +118,12 @@ async function refresh() {
 }
 
 async function moveGuestData() {
-  const guest: SavedData = { log: guestLog.get(), additions: guestAdditions.get() };
+  const moving = guestData();
   try {
-    if (!isEmpty(guest)) {
-      const res = await send("/api/me/import", "POST", JSON.stringify(guest));
+    if (!isEmpty(moving)) {
+      const res = await send("/api/me/import", "POST", JSON.stringify(moving));
       if (!res.ok) throw new Error(`Import answered ${res.status}`);
-      guestLog.update(() => NOTHING_SAVED.log);
-      guestAdditions.update(() => NOTHING_SAVED.additions);
+      saveGuestData(NOTHING_SAVED);
       await flush();
       const me = await fetchMe();
       if (me.user && state.current === state.saved) show(me);
@@ -242,15 +253,12 @@ function update(change: (data: SavedData) => SavedData) {
   if (state.account.status === "loading") {
     waiting.push(() => update(change));
   } else if (state.account.status === "guest") {
-    const next = change({ log: guestLog.get(), additions: guestAdditions.get() });
-    if (next.log !== guestLog.get()) guestLog.update(() => next.log);
-    if (next.additions !== guestAdditions.get()) {
-      const kept = new Set(fileIds(next.additions));
-      const dropped = fileIds(guestAdditions.get()).filter((id) => !kept.has(id));
-      guestAdditions.update(() => next.additions);
-      // In an account, the server does this.
-      for (const id of dropped) fileStore.remove(id).catch(() => {});
-    }
+    const before = guestData();
+    const next = change(before);
+    saveGuestData(next);
+    // In an account, the server does this.
+    const kept = new Set(fileIds(next.additions));
+    for (const id of fileIds(before.additions)) if (!kept.has(id)) fileStore.remove(id).catch(() => {});
   } else {
     set({ current: change(state.current) });
     flushSoon(400);
@@ -299,11 +307,15 @@ export const accountStore = {
   getServerAccount: () => LOADING,
   getProblem: () => state.problem,
   getNotice: () => state.notice,
-  getLog: () => (isGuest() ? guestLog.get() : state.current.log),
-  getAdditions: () => (isGuest() ? guestAdditions.get() : state.current.additions),
+  getLog: () => (isGuest() ? guest.log.get() : state.current.log),
+  getAdditions: () => (isGuest() ? guest.additions.get() : state.current.additions),
+  getLikes: () => (isGuest() ? guest.likes.get() : state.current.likes),
+  getFollows: () => (isGuest() ? guest.follows.get() : state.current.follows),
   updateLog: (change: (log: Log) => Log) => update((d) => ({ ...d, log: change(d.log) })),
   updateAdditions: (change: (c: Collection) => Collection) =>
     update((d) => ({ ...d, additions: change(d.additions) })),
+  updateLikes: (change: (likes: Marks) => Marks) => update((d) => ({ ...d, likes: change(d.likes) })),
+  updateFollows: (change: (follows: Marks) => Marks) => update((d) => ({ ...d, follows: change(d.follows) })),
 
   /** For changes nobody should believe were made when they weren't. Throws an Error worth showing, with nothing changed. */
   async updateOnceSaved(change: (data: SavedData) => SavedData): Promise<void> {
@@ -369,7 +381,7 @@ export const accountStore = {
       void start();
     }
     listeners.add(listener);
-    const stops = [guestLog.subscribe(listener), guestAdditions.subscribe(listener), photoStore.subscribe(listener), fileStore.subscribe(listener)];
+    const stops = [...Object.values(guest).map((store) => store.subscribe(listener)), photoStore.subscribe(listener), fileStore.subscribe(listener)];
     return () => {
       listeners.delete(listener);
       stops.forEach((stop) => stop());

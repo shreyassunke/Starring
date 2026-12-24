@@ -7,12 +7,12 @@ import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
 import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, countByKind, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
-import { clipScene, filmScenes, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
+import { clipScene, filmScenes, incompleteActors, slugsToAsk, withActorEdited, withFollowed, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { fitPhoto, photoProblem } from "./photo";
 import { type SavedData, withoutActor } from "./saved-data";
-import { type Collection, type Log, actorSchema, collectionSchema, logSchema } from "./schema";
+import { type Collection, type Log, type Marks, actorSchema, collectionSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
@@ -180,6 +180,25 @@ describe("facts and clips for an actor someone added", () => {
     const logged = withSharedClips(mergeCollection(seed, mine), mine, kajal, [better], log).scenes.filter((s) => s.actorId === kajal.id);
     expect(logged.map((s) => s.youtubeId)).toEqual([clip.youtubeId, "bbbbbbbbbbb"]);
   });
+  it("bring every clip of a followed actor into the feed, whether built in, in the catalogue or added", () => {
+    const added = { ...kajal, personSlug: person.slug };
+    const additions = { actors: [added], scenes: [] };
+    const streep = { ...person, slug: "meryl-streep", name: "Meryl Streep", clips: [{ ...clip, youtubeId: "ccccccccccc" }] };
+    const tovino = { ...person, slug: "tovino-thomas", name: "Tovino Thomas", clips: [{ ...clip, youtubeId: "ddddddddddd" }] };
+    const follows = { [added.id]: 3, "meryl-streep": 1, "tovino-thomas": 2 };
+    const collection = mergeCollection(seed, additions);
+    expect(slugsToAsk(collection, follows)).toEqual(["kajal-aggarwal", "tovino-thomas", "meryl-streep"]);
+    const { scenes, actors } = withFollowed(collection, additions, follows, [streep, tovino, { ...person, clips: [clip] }]);
+    expect(scenes.slice(seed.scenes.length).map((s) => [s.actorId, s.youtubeId]).sort()).toEqual([
+      [added.id, "aaaaaaaaaaa"],
+      ["meryl-streep", "ccccccccccc"],
+      ["tovino-thomas", "ddddddddddd"],
+    ]);
+    expect(new Set(actors.map((a) => a.id)).size).toBe(seed.actors.length + 2);
+  });
+  it("asks about nobody it couldn't know", () => {
+    expect(slugsToAsk(mergeCollection(seed, saved), { [kajal.id]: 1, "gone-x": 2 })).toEqual([]);
+  });
   it("knows who still needs them", () => {
     const linked = withFound(saved, kajal, { ...found, clips: [] });
     const complete = withFound(saved, kajal, found);
@@ -279,12 +298,19 @@ describe("deleting an actor", () => {
   const data: SavedData = {
     log: { c1: { seen: true, at: 1 }, c2: { seen: true, at: 2 }, [theirs.id]: { seen: true, at: 3 } },
     additions: { actors: [mine], scenes: [{ ...theirs, id: "c1", actorId: mine.id }, extra] },
+    likes: { c1: 1, c2: 2 },
+    follows: { [mine.id]: 1, [builtIn.id]: 2 },
   };
 
   it("takes everything of an actor someone added, and nothing else", () => {
     const { c1, ...log } = data.log;
     expect(c1).toBeDefined();
-    expect(withoutActor(data, mine)).toEqual({ log, additions: { actors: [], scenes: [extra] } });
+    expect(withoutActor(data, mine)).toEqual({
+      log,
+      additions: { actors: [], scenes: [extra] },
+      likes: { c2: 2 },
+      follows: { [builtIn.id]: 2 },
+    });
   });
   it("hides any other actor with their scenes, until they are restored", () => {
     const after = withoutActor(data, builtIn);
@@ -386,6 +412,24 @@ describe("feed", () => {
     const actorIds = new Set(buildFeed(seed, { region: "Malayalam" }).map((s) => s.actorId));
     expect([...actorIds]).toEqual(expect.arrayContaining(["mohanlal", "fahadh-faasil"]));
     for (const a of seed.actors.filter((a) => actorIds.has(a.id))) expect(a.regions).toContain("Malayalam");
+  });
+  it("brings the actors someone follows forward, and leaves nobody out", () => {
+    const places = (follows: Marks) => buildFeed(seed, { follows }).flatMap((s, i) => (s.youtubeId && s.actorId === last ? [i] : []));
+    const last = buildFeed(seed, {}).findLast((s) => s.youtubeId)!.actorId;
+    expect(Math.max(...places({ [last]: 1 }))).toBeLessThan(Math.max(...places({})));
+    expect(new Set(buildFeed(seed, { follows: { [last]: 1 } }))).toEqual(new Set(seed.scenes));
+  });
+  it("shows only the actors someone follows, in one cinema if they choose", () => {
+    const follows = { mohanlal: 1, "meryl-streep": 2 };
+    const actorIds = (region?: "Malayalam") => new Set(buildFeed(seed, { view: "following", follows, region }).map((s) => s.actorId));
+    expect(actorIds()).toEqual(new Set(["mohanlal", "meryl-streep"]));
+    expect(actorIds("Malayalam")).toEqual(new Set(["mohanlal"]));
+    expect(buildFeed(seed, { view: "following" })).toEqual([]);
+  });
+  it("shows what someone likes, newest first", () => {
+    const [a, b, c] = seed.scenes.map((s) => s.id);
+    const likes = { [a!]: 2, [b!]: 3, [c!]: 1, gone: 9 };
+    expect(buildFeed(seed, { view: "liked", likes }).map((s) => s.id)).toEqual([b, a, c]);
   });
 });
 

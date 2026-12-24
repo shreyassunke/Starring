@@ -15,6 +15,7 @@
     --tab-bar: 58px;
     --tab-bar-bottom: max(14px, env(safe-area-inset-bottom) - 10px);
     --tabs: calc(var(--tab-bar) + var(--tab-bar-bottom) + 12px);
+    --feed-top: 48px;
   }
 }
 /* Named again where a part of the page is always dark: a colour is worked out where it is declared. */
@@ -645,13 +646,11 @@
       flex: 1;
       place-items: center;
       border-radius: 999px;
-      color: color-mix(in srgb, var(--ink) 72%, transparent);
       transition: background-color 0.2s ease-out;
       -webkit-tap-highlight-color: transparent;
     }
     .tab[aria-current] {
       background: color-mix(in srgb, var(--ink) 13%, transparent);
-      color: var(--ink);
     }
     .tab:active {
       background: color-mix(in srgb, var(--ink) 20%, transparent);
@@ -698,12 +697,50 @@
     height: var(--feed-bar);
     border-bottom: 1px solid var(--line);
   }
-  .feed-steps {
+  .feed-steps,
+  .feed-top {
     display: none;
   }
+  /* A phone's row above the reels. The reels scroll under its lower edge, never behind it, so no player can pass there. */
   @media (width < 760px) {
     .feed-bar {
       display: none;
+    }
+    .feed-top {
+      display: flex;
+      flex: none;
+      align-items: center;
+      height: var(--feed-top);
+      padding-inline: 6px;
+    }
+    .feed-top .filter-tabs {
+      flex: 1;
+      padding-inline: 6px;
+    }
+    .feed-top-button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+    .feed-top-button[data-on="true"] {
+      color: var(--acc);
+    }
+    .feed-view {
+      min-height: 44px;
+      padding-inline: clamp(7px, 2.6vw, 12px);
+      color: rgb(255 255 255 / 0.6);
+      font-size: 19px;
+      font-weight: 500;
+      transition: color 0.2s ease-out;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .feed-view[aria-pressed="true"] {
+      color: #fff;
+    }
+    :is(.feed-view, .feed-top-button):focus-visible {
+      outline-offset: -3px;
     }
   }
 
@@ -814,18 +851,26 @@
   .rail-item[data-on="true"] svg {
     fill: currentColor;
   }
-  .rail-avatar {
+  .avatar {
     position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
     overflow: hidden;
+    border-radius: 50%;
     font-family: var(--font-display);
     font-size: 18px;
     color: #fff;
     border: 1px solid rgb(255 255 255 / 0.5);
     background: hsl(var(--h) 25% 22%);
   }
-  /* On phones the reel is plain black, and the sound button stands above the rail. */
+  /* On phones the reel is plain black. The actor and the caption are at the foot, with bare icons beside them. */
   @media (width < 760px) {
     .stage {
+      /* The rail with all three buttons and a rating, so that logging a scene moves nothing. */
+      --rail: 176px;
+      /* The caption's own line, beside the rail's foot. */
+      --line: 28px;
       background: #000;
     }
     .art {
@@ -836,85 +881,207 @@
     }
     .reel-meta {
       justify-content: flex-end;
-      padding-inline: 14px;
+      padding: 0 8px;
+    }
+    .reel-meta svg {
+      width: 24px;
+      height: 24px;
     }
     .reel-caption {
-      padding-bottom: calc(var(--tabs) + 6px);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: 0 72px calc(var(--tabs) + 6px) 16px;
     }
+    .reel-who {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      > a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        min-height: 44px;
+        font-weight: 500;
+      }
+    }
+    .reel-avatar {
+      width: 36px;
+      height: 36px;
+      font-size: 14px;
+    }
+    .follow {
+      position: relative;
+      flex: none;
+      height: 30px;
+      padding-inline: 13px;
+      border: 1px solid rgb(255 255 255 / 0.45);
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .follow[data-on="true"] {
+      border-color: rgb(255 255 255 / 0.2);
+      color: rgb(255 255 255 / 0.72);
+    }
+    /* Small to look at, and still 44px to a finger. */
+    .follow::after,
+    .reel-why button::after {
+      content: "";
+      position: absolute;
+      inset: -8px -6px;
+    }
+    .reel-title h2 {
+      font-size: 24px;
+    }
+    .reel-title p {
+      margin-top: 3px;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+    .reel-why {
+      display: flex;
+      gap: 6px;
+      > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button {
+        position: relative;
+        flex: none;
+        color: rgb(255 255 255 / 0.62);
+      }
+    }
+    .reel-why[data-open] {
+      display: block;
+      > span {
+        margin-right: 6px;
+        white-space: normal;
+      }
+    }
+
     .rail {
+      right: 8px;
       bottom: var(--tabs);
-      gap: 8px;
+      gap: 10px;
     }
-    .rail-icon {
+    .rail-item {
+      gap: 0;
+      min-width: 44px;
+      line-height: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* It comes and goes with logging. Above the others, it doesn't move them from under the finger. */
+    .rail-rate {
+      order: -1;
+    }
+    .rail-icon,
+    .rail-item[data-on="true"] .rail-icon {
       width: 44px;
       height: 44px;
+      background: none;
+      svg {
+        width: 28px;
+        height: 28px;
+      }
+    }
+    .rail-like[data-on="true"] .rail-icon {
+      color: var(--acc);
+    }
+  }
+  @media (width < 760px) and (height < 700px) {
+    .stage {
+      --rail: 156px;
+    }
+    .rail {
+      gap: 2px;
     }
   }
   /*
-   * A phone and a wide video, which stands in the middle of the screen: the sound button above it, the caption below.
-   * The first row is what centres it. That row gives way when the caption or the rail needs the room, so neither
+   * A phone and a wide video, which stands in the middle of the screen: the scene's title and the sound button above it,
+   * the rest below. The first row is what centres it. That row gives way when what is below needs the room, so nothing
    * can reach the player.
    */
   @media (width < 760px) {
     .stage[data-format="horizontal"] {
       --video: max(56.25vw, 200px);
-      --rail: calc(var(--tabs) + 218px);
       .stage-frame {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows:
-          minmax(min-content, calc(50dvh - env(safe-area-inset-top) - var(--video) / 2))
+          minmax(min-content, calc(50dvh - env(safe-area-inset-top) - var(--feed-top) - var(--video) / 2))
           var(--video)
-          minmax(max-content, 1fr);
+          minmax(calc(var(--rail) - var(--line)), 1fr)
+          auto;
       }
-      .reel-info {
+      .reel-info,
+      .reel-caption,
+      .reel-words {
         display: contents;
       }
       .reel-media {
-        grid-row: 2;
+        grid-area: 2 / 1 / auto / -1;
         aspect-ratio: auto;
       }
-      .reel-meta {
-        grid-row: 1;
+      .reel-title {
+        grid-area: 1 / 1;
         align-self: end;
-        padding-block: 0 4px;
+        padding: 0 0 14px 16px;
       }
-      .reel-caption {
-        grid-row: 3;
-        align-content: end;
-        /* The rail with all three buttons, so that logging a scene doesn't move the video. */
-        min-height: var(--rail);
-        margin: 0;
-        padding-top: 16px;
+      .reel-title h2 {
+        font-size: 28px;
+      }
+      .reel-meta {
+        grid-area: 1 / 2;
+        align-self: end;
+        padding-bottom: 4px;
+      }
+      .reel-who {
+        grid-area: 3 / 1 / auto / -1;
+        align-self: end;
+        padding: 16px 72px 0 16px;
+      }
+      .reel-why {
+        grid-area: 4 / 1 / auto / -1;
+        padding: 0 72px calc(var(--tabs) + 6px) 16px;
       }
     }
   }
-  @media (width < 760px) and (height < 700px) {
-    .stage[data-format="horizontal"] {
-      --rail: calc(var(--tabs) + 200px);
-    }
-  }
-  /* A phone and an upright video. The viewer's own fills the screen, behind the caption. */
+  /* A phone and an upright video. The viewer's own fills the stage, behind the caption. */
   @media (width < 760px) {
-    .stage[data-format="vertical"][data-own] .reel-media {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      aspect-ratio: auto;
+    .stage[data-format="vertical"][data-own] {
+      .reel-media {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        aspect-ratio: auto;
+      }
+      .reel-file {
+        object-fit: cover;
+      }
+      .reel-info {
+        position: relative;
+        background: linear-gradient(rgb(0 0 0 / 0.4), transparent 90px, transparent 55%, rgb(0 0 0 / 0.75));
+        /* Taps reach the video. */
+        pointer-events: none;
+      }
+      .reel-info :is(a, button) {
+        pointer-events: auto;
+      }
+      .reel-title {
+        margin-block: 4px 6px;
+      }
+      /* Bare icons need this over a bright picture. */
+      .rail {
+        filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+      }
     }
-    .stage[data-format="vertical"][data-own] .reel-file {
-      object-fit: cover;
-    }
-    .stage[data-format="vertical"][data-own] .reel-info {
-      position: relative;
-      background: linear-gradient(rgb(0 0 0 / 0.4), transparent 90px, transparent 55%, rgb(0 0 0 / 0.75));
-      /* Taps reach the video. */
-      pointer-events: none;
-    }
-    .stage[data-format="vertical"][data-own] .reel-info :is(a, button) {
-      pointer-events: auto;
-    }
-    /* Another site's player may not be covered, so it gets all the room above a short strip. */
+    /*
+     * Another site's player may not be covered, so it gets all the room above a short strip: the actor, the sound button
+     * and the arrows in one row, the title and the rail in the next.
+     */
     .stage[data-format="vertical"]:not([data-own]) {
       .reel-media {
         flex: 1;
@@ -923,54 +1090,54 @@
         background: #000;
       }
       .reel-info {
+        position: relative;
         flex: none;
-        height: calc(var(--tabs) + 118px);
+        height: calc(var(--tabs) + 104px);
       }
-      /* The arrows stand on the right here. */
       .reel-meta {
-        justify-content: flex-start;
-        padding: 4px 8px 0;
-      }
-      /* Here and below, "important" outranks the utility classes on these elements. */
-      .reel-caption > p {
-        display: none !important;
+        position: absolute;
+        top: 4px;
+        right: 106px;
+        padding: 0;
       }
       .reel-caption {
-        grid-template-columns: minmax(0, 1fr);
         margin: 0;
-        padding: 6px 176px 0 16px;
+        padding: 4px 0 0 16px;
       }
-      .reel-caption h2 {
-        margin: 0 !important;
+      .reel-who {
+        padding-right: 154px;
+      }
+      .reel-title {
+        padding: 4px 164px 0 0;
+      }
+      .reel-title :is(h2, p) {
         overflow: hidden;
-        font-size: 20px !important;
+        font-size: 19px;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .reel-caption h2 + p {
-        overflow: hidden;
-        font-size: 15px !important;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+      .reel-title p {
+        margin-top: 0;
+        font-size: 15px;
+      }
+      .reel-why {
+        display: none;
       }
       .rail {
-        right: 8px;
-        bottom: var(--tabs);
         flex-direction: row;
-        gap: 4px;
+        gap: 0;
       }
-      .rail-icon {
-        width: 44px;
-        height: 44px;
+      .rail-item {
+        flex-direction: row;
       }
     }
     .feed[data-arrows] .feed-steps {
       position: fixed;
-      right: 12px;
-      bottom: calc(var(--tabs) + 70px);
+      right: 8px;
+      bottom: calc(var(--tabs) + 56px);
       z-index: 3;
       display: flex;
-      gap: 8px;
+      gap: 4px;
       color: #f4f2ee;
     }
     .feed[data-arrows] .feed-step {
@@ -978,15 +1145,6 @@
       place-items: center;
       width: 44px;
       height: 44px;
-    }
-  }
-  @media (width < 760px) and (height < 700px) {
-    .rail {
-      gap: 5px;
-    }
-    .rail-icon {
-      width: 40px;
-      height: 40px;
     }
   }
 
@@ -1092,21 +1250,37 @@
       align-items: center;
     }
   }
+  /* A short phone: one line for each thing. */
   @media (width < 760px) and (height < 600px) {
-    .stage[data-format="horizontal"] {
-      --rail: calc(var(--tabs) + 146px);
-      .rail-icon {
-        width: 44px;
-        height: 44px;
-      }
-      /* Screen readers still get the labels. */
-      .rail-item {
-        gap: 0;
-        font-size: 0;
-      }
+    .stage {
+      --rail: 138px;
+      --line: 0px;
     }
-    .reel-caption > p {
-      display: none;
+    .rail {
+      gap: 0;
+    }
+    .rail-icon,
+    .rail-item[data-on="true"] .rail-icon {
+      height: 40px;
+    }
+    .stage[data-format="horizontal"] {
+      .reel-title {
+        padding-bottom: 6px;
+      }
+      .reel-title h2 {
+        overflow: hidden;
+        font-size: 21px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .reel-title p {
+        margin-top: 0;
+        font-size: 15px;
+      }
+      /* Only the room it leaves for the icon bar. */
+      .reel-why > * {
+        display: none;
+      }
     }
   }
   /* A small phone on its side: the video at full height, and everything else beside it, icon bar included. */
@@ -1117,9 +1291,8 @@
       width: 230px;
       margin: 0;
     }
-    .rail-item {
-      gap: 0;
-      font-size: 0;
+    .stage .reel-avatar {
+      display: none;
     }
     .stage[data-format="vertical"]:not([data-own]) {
       .stage-frame {
@@ -1133,42 +1306,45 @@
       }
       .reel-caption {
         margin-top: auto;
-        padding: 0 72px var(--tabs) 14px;
+        padding: 0 60px var(--tabs) 14px;
       }
-      .rail {
-        right: 12px;
+      .reel-who,
+      .reel-title {
+        padding-right: 0;
+      }
+      .rail,
+      .rail-item {
         flex-direction: column;
       }
     }
     .feed[data-arrows] .feed-steps {
-      top: 4px;
+      top: calc(env(safe-area-inset-top) + var(--feed-top) + 4px);
       bottom: auto;
     }
     .stage[data-format="horizontal"] {
       .stage-frame {
         grid-template:
-          auto minmax(0, 1fr) / min(100dvh * 16 / 9, 100vw - 240px)
+          auto auto minmax(0, 1fr) / min((100dvh - env(safe-area-inset-top) - var(--feed-top)) * 16 / 9, 100vw - 240px)
           minmax(0, 1fr);
       }
       .reel-media {
         grid-area: 1 / 1 / -1;
-        aspect-ratio: auto;
       }
-      .reel-meta {
+      .reel-title {
         grid-area: 1 / 2;
         padding: 0 14px;
       }
-      .reel-caption {
+      .reel-meta {
         grid-area: 2 / 2;
-        min-height: 0;
-        padding: 0 72px var(--tabs) 14px;
+        justify-content: flex-start;
+        padding: 0 2px;
       }
-      /* "Important" outranks the utility classes here too. */
-      .reel-caption h2 {
-        font-size: 20px !important;
+      .reel-who {
+        grid-area: 3 / 2;
+        padding: 0 60px calc(var(--tabs) + 2px) 14px;
       }
-      .reel-caption h2 + p {
-        font-size: 15px !important;
+      .reel-why {
+        display: none;
       }
     }
   }

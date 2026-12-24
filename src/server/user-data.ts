@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { type Transaction, sql } from "kysely";
 import type { Changes, SavedData } from "@/lib/saved-data";
-import { type Actor, type Log, type LogEntry, type Scene, actorSchema, filesUsedBy, sceneSchema } from "@/lib/schema";
+import { type Actor, type Log, type LogEntry, type Marks, type Scene, actorSchema, filesUsedBy, sceneSchema } from "@/lib/schema";
 import type { Database, Db } from "./db";
 
 // Every query here names the user. Nothing else keeps one person's data from another.
 
 /** Far more than anyone needs; stops one account from filling the database. */
-const LIMITS = { actors: 500, scenes: 3000, logs: 5000, photos: 200 } as const;
+const LIMITS = { actors: 500, scenes: 3000, logs: 5000, marks: 10_000, photos: 200 } as const;
 
 export class TooMuchData extends Error {}
 
@@ -48,6 +48,11 @@ const logRow = (userId: string, sceneId: string, entry: LogEntry) => ({
   note: entry.note ?? null,
 });
 
+const markRows = (userId: string, { likes, follows }: { likes: Marks; follows: Marks }) =>
+  ([["like", likes], ["follow", follows]] as const).flatMap(([kind, marks]) =>
+    Object.entries(marks).flatMap(([target_id, at]) => (at ? [{ user_id: userId, kind, target_id, at: new Date(at) }] : [])),
+  );
+
 const entriesOf = (log: Log) =>
   Object.entries(log).flatMap(([id, entry]) => (entry ? [[id, entry] as const] : []));
 
@@ -61,13 +66,18 @@ export async function loadUserData(
   db: Db,
   userId: string,
 ): Promise<SavedData & { photos: Record<string, string> }> {
-  const [actors, scenes, logs, photos] = await Promise.all([
+  const [actors, scenes, logs, marks, photos] = await Promise.all([
     db.selectFrom("actors").selectAll().where("user_id", "=", userId).orderBy("seq").execute(),
     db.selectFrom("scenes").selectAll().where("user_id", "=", userId).orderBy("seq").execute(),
     db.selectFrom("logs").selectAll().where("user_id", "=", userId).execute(),
+    db.selectFrom("marks").selectAll().where("user_id", "=", userId).execute(),
     db.selectFrom("photos").select(["actor_id", "version"]).where("user_id", "=", userId).execute(),
   ]);
+  const marked = (kind: "like" | "follow"): Marks =>
+    Object.fromEntries(marks.filter((m) => m.kind === kind).map((m) => [m.target_id, m.at.getTime()]));
   return {
+    likes: marked("like"),
+    follows: marked("follow"),
     additions: {
       actors: actors.map((a) =>
         actorSchema.parse({ ...a, tmdbId: a.tmdb_id, portraitPath: a.portrait_path, hidden: a.hidden || undefined, personSlug: a.person_slug ?? undefined }),
@@ -98,7 +108,7 @@ export async function loadUserData(
 }
 
 async function checkLimits(tx: Transaction<Database>, userId: string) {
-  for (const table of ["actors", "scenes", "logs", "photos"] as const) {
+  for (const table of ["actors", "scenes", "logs", "marks", "photos"] as const) {
     const { count } = await tx
       .selectFrom(table)
       .select((eb) => eb.fn.countAll<string>().as("count"))
@@ -131,7 +141,7 @@ async function deleteUnused(tx: Transaction<Database>, userId: string, fileIds: 
 }
 
 /** Saves edits. Sending the same ones twice changes nothing. */
-export async function applyChanges(db: Db, userId: string, { log, actors, scenes }: Changes): Promise<void> {
+export async function applyChanges(db: Db, userId: string, { log, actors, scenes, likes, follows }: Changes): Promise<void> {
   await db.transaction().execute(async (tx) => {
     const files = await filesOf(tx, userId, [...scenes.remove, ...scenes.put.map((s) => s.id)]);
     if (log.remove.length) {
@@ -168,13 +178,25 @@ export async function applyChanges(db: Db, userId: string, { log, actors, scenes
         .onConflict((oc) => oc.columns(["user_id", "scene_id"]).doUpdateSet(rest))
         .execute();
     }
+    for (const [kind, { remove }] of [["like", likes], ["follow", follows]] as const) {
+      if (!remove.length) continue;
+      await tx.deleteFrom("marks").where("user_id", "=", userId).where("kind", "=", kind).where("target_id", "in", remove).execute();
+    }
+    const marks = markRows(userId, { likes: likes.put, follows: follows.put });
+    if (marks.length) {
+      await tx
+        .insertInto("marks")
+        .values(marks)
+        .onConflict((oc) => oc.columns(["user_id", "kind", "target_id"]).doUpdateSet((eb) => ({ at: eb.ref("excluded.at") })))
+        .execute();
+    }
     await deleteUnused(tx, userId, files);
     await checkLimits(tx, userId);
   });
 }
 
 /** Adds what was saved before logging in. Anything already in the account wins. */
-export async function importData(db: Db, userId: string, { log, additions }: SavedData): Promise<void> {
+export async function importData(db: Db, userId: string, { log, additions, likes, follows }: SavedData): Promise<void> {
   await db.transaction().execute(async (tx) => {
     for (const actor of additions.actors) {
       await tx.insertInto("actors").values(actorRow(userId, actor)).onConflict((oc) => oc.doNothing()).execute();
@@ -185,6 +207,8 @@ export async function importData(db: Db, userId: string, { log, additions }: Sav
     for (const [sceneId, entry] of entriesOf(log)) {
       await tx.insertInto("logs").values(logRow(userId, sceneId, entry)).onConflict((oc) => oc.doNothing()).execute();
     }
+    const marks = markRows(userId, { likes, follows });
+    if (marks.length) await tx.insertInto("marks").values(marks).onConflict((oc) => oc.doNothing()).execute();
     await checkLimits(tx, userId);
   });
 }

@@ -1,5 +1,5 @@
 import { incompleteActors, withFound } from "@/lib/found";
-import { type SavedData, diffData } from "@/lib/saved-data";
+import { diffData } from "@/lib/saved-data";
 import { findClips, lookUpActor } from "@/server/actor-lookup";
 import { allSlugs, findPerson } from "@/server/catalogue";
 import { getDb } from "@/server/db";
@@ -31,7 +31,7 @@ const problems: string[] = [];
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 for (const userId of await usersWithOwnActors(db)) {
-  const { log, additions } = await loadUserData(db, userId);
+  const { additions } = await loadUserData(db, userId);
   for (const actor of incompleteActors(additions)) {
     if (dryRun) {
       console.log(`${actor.name}: ${actor.personSlug ? "no clips" : "no biography, films or clips"}`);
@@ -45,8 +45,8 @@ for (const userId of await usersWithOwnActors(db)) {
         continue;
       }
       // Loaded again, because the person may have changed something during the lookup.
-      const now: SavedData = { log, additions: (await loadUserData(db, userId)).additions };
-      const changes = diffData(now, { log, additions: withFound(now.additions, actor, { person, clips }) });
+      const now = await loadUserData(db, userId);
+      const changes = diffData(now, { ...now, additions: withFound(now.additions, actor, { person, clips }) });
       if (changes) await applyChanges(db, userId, changes);
       console.log(`${actor.name}: linked to ${person.slug}, ${clips.length} clips found`);
     } catch (error) {

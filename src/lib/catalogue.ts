@@ -200,20 +200,23 @@ export const personSchema: z.ZodType<Person> = z.object({
   checkedOn: z.string(),
 });
 
-/** The body of `GET /api/actors`. `after` asks for the next page, and is null on the last. */
-export const actorsPageSchema = z.object({
-  people: z.array(
-    z.object({
-      slug: z.string(),
-      name: z.string(),
-      regions: z.array(regionSchema),
-      tmdbId: z.number().nullable(),
-      portraitPath: z.string().startsWith("/").nullable(),
-    }),
-  ),
-  after: z.string().nullable(),
+const summarySchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  regions: z.array(regionSchema),
+  tmdbId: z.number().nullable(),
+  portraitPath: z.string().startsWith("/").nullable(),
 });
+
+/** The body of `GET /api/actors`. `after` asks for the next page, and is null on the last. */
+export const actorsPageSchema = z.object({ people: z.array(summarySchema), after: z.string().nullable() });
 export type ActorsPage = z.infer<typeof actorsPageSchema>;
+
+/** The body of `GET /api/actors/clips`. */
+export const followedPeopleSchema = z.object({ people: z.array(summarySchema.extend({ clips: z.array(foundClipSchema) })) });
+export type FollowedPeople = z.infer<typeof followedPeopleSchema>;
+/** How many followed actors the feed asks about at once. */
+export const MOST_FOLLOWED = 100;
 
 /** The body of `GET /api/actors/[slug]/films`. */
 export const filmChoicesSchema = z.object({ films: z.array(z.object({ title: z.string(), year: z.number().nullable() })) });

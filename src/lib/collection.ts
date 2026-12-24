@@ -1,6 +1,6 @@
 import actorsJson from "../../data/actors.json";
 import scenesJson from "../../data/scenes.json";
-import { type Actor, type Collection, type Region, type Scene, collectionSchema } from "./schema";
+import { type Actor, type Collection, type Marks, type Region, type Scene, collectionSchema } from "./schema";
 
 export const seed: Collection = collectionSchema.parse({ actors: actorsJson, scenes: scenesJson });
 
@@ -50,20 +50,26 @@ function shuffleKey(id: string): number {
   return [...id].reduce((h, c) => (h * 131 + c.charCodeAt(0)) % 9973, 3);
 }
 
-/** An actor's feed runs by year. The main feed is shuffled, with scenes that have a clip first. */
+/** Everything, or only the actors someone follows, or only the scenes they like. */
+export type FeedView = "all" | "following" | "liked";
+
+/**
+ * An actor's feed runs by year, and liked scenes newest like first. The others are shuffled, with scenes that have a
+ * clip first. In the main feed, the scenes of followed actors all fall in its first third.
+ */
 export function buildFeed(
   { actors, scenes }: Collection,
-  scope: { actorId?: string; region?: Region },
+  scope: { actorId?: string; region?: Region; view?: FeedView; likes?: Marks; follows?: Marks },
 ): Scene[] {
   if (scope.actorId) return scenesOf(scenes, scope.actorId);
-  const { region } = scope;
+  const { region, view = "all", likes = {}, follows = {} } = scope;
   const inRegion = new Set(actors.filter((a) => !region || a.regions.includes(region)).map((a) => a.id));
-  return scenes
-    .filter((s) => inRegion.has(s.actorId))
-    .sort(
-      (a, b) =>
-        Number(!hasContent(a)) - Number(!hasContent(b)) || shuffleKey(a.id) - shuffleKey(b.id),
-    );
+  const shown = scenes.filter((s) => inRegion.has(s.actorId));
+  if (view === "liked") return shown.filter((s) => likes[s.id]).sort((a, b) => likes[b.id]! - likes[a.id]!);
+  const place = (s: Scene) => shuffleKey(s.id) / (follows[s.actorId] ? 3 : 1);
+  return shown
+    .filter((s) => view === "all" || follows[s.actorId])
+    .sort((a, b) => Number(!hasContent(a)) - Number(!hasContent(b)) || place(a) - place(b));
 }
 
 export function searchActors(

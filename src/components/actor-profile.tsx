@@ -6,13 +6,14 @@ import { type Person, type Photo, backdropPictures, countByKind, filmsWithScenes
 import { useCataloguePerson } from "@/lib/catalogue-search";
 import { isOwnActor, scenesOf, seed } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
-import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
+import { useCollection, useHydrated, useKept, usePhoto } from "@/lib/hooks";
 import type { Actor } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { LookupMessage, LookupStatus } from "./actor-finder";
 import { Biography } from "./bio";
 import { ConfirmButton } from "./confirm-button";
 import { DeleteActor } from "./delete-actor";
+import { FollowButton } from "./follow-button";
 import { Awards, Filmography } from "./filmography";
 import { PhotoInput } from "./photo-input";
 import { Pictures } from "./pictures";
@@ -31,7 +32,7 @@ const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
 export function ActorProfile({ slug, person, today }: { slug: string; person: Person | "unavailable" | null; today: string }) {
   const hydrated = useHydrated();
   const { collection, additions, restoreActor } = useCollection();
-  const { log } = useLogbook();
+  const kept = useKept();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   /** Who was just deleted here. An actor someone added leaves no other trace. */
@@ -89,7 +90,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
     );
   }
 
-  const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, log) : collection;
+  const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, kept) : collection;
   const scenes = scenesOf(shown.scenes, actor.id);
   // The same films as the lists below. Without the catalogue only those with scenes are known, which would look like all of them.
   const credits = facts?.films.length ? countByKind(filmsWithScenes(facts.films, scenes)) : [];
@@ -120,6 +121,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
                 Play reels
               </Link>
             )}
+            <FollowButton actor={actor} className="pill" />
             <Link href={`/add?actor=${actor.id}`} className={`pill ${known && !scenes.length ? "pill-solid" : ""}`}>
               Add a scene
             </Link>

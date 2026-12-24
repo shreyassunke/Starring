@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type ActorsPage, MAX_QUERY, type Person, type PersonSummary, actorsPageSchema, personSchema } from "./catalogue";
+import { type ActorsPage, type FollowedPeople, MAX_QUERY, type Person, type PersonSummary, actorsPageSchema, followedPeopleSchema, personSchema } from "./catalogue";
 import type { Region } from "./schema";
 
 type Search = { query: string; region?: Region };
@@ -57,6 +57,30 @@ export function useCatalogueSearch(typed: string, region: Region | undefined) {
   }
 
   return { ...results, query, loadMore };
+}
+
+const NOBODY: FollowedPeople["people"] = [];
+
+/** Who these actors are and the clips found for them. Keeps to one answer for the same actors, whatever their order. */
+export function useClipsOf(slugs: string[]) {
+  const query = slugs.toSorted().map((slug) => `slug=${encodeURIComponent(slug)}`).join("&");
+  const [answer, setAnswer] = useState({ query: "", people: NOBODY, failed: false });
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    const show = (people: FollowedPeople["people"], failed: boolean) => {
+      if (!controller.signal.aborted) setAnswer({ query, people, failed });
+    };
+    fetch(`/api/actors/clips?${query}`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`The catalogue answered ${res.status}`);
+        show(followedPeopleSchema.parse(await res.json()).people, false);
+      })
+      .catch(() => show(NOBODY, true));
+    return () => controller.abort();
+  }, [query]);
+  const current = query && answer.query === query ? answer : undefined;
+  return { people: current?.people ?? NOBODY, loading: !!query && !current, failed: current?.failed ?? false };
 }
 
 /** Everything the catalogue has about someone, or null when it doesn't know them. Loads nothing without a slug. */

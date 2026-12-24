@@ -65,11 +65,11 @@ export function Header() {
       <nav aria-label="Main" className="tab-bar">
         {LINKS.map(({ href, label, icon }) => (
           <Link key={href} href={href} aria-label={label} aria-current={isCurrent(href) ? "page" : undefined} className="tab">
-            <Icon name={icon} size={25} />
+            <Icon name={icon} size={25} filled={isCurrent(href)} />
           </Link>
         ))}
         <Link href={accountHref} aria-label={accountLabel} aria-current={onAccount ? "page" : undefined} className="tab">
-          <Icon name="person" size={25} />
+          <Icon name="person" size={25} filled={onAccount} />
           {problem && <span className="absolute top-2 right-[calc(50%-16px)] size-2 rounded-full bg-acc" />}
         </Link>
       </nav>

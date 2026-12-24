@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useClip, useCollection, useLogbook } from "@/lib/hooks";
+import { useEffect, useRef, useState } from "react";
+import { useClip, useCollection, useLogbook, useMarks } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
+import { FollowButton } from "./follow-button";
 import { Icon } from "./icons";
 import { Avatar } from "./portrait";
 import { ReelMedia } from "./reel-media";
@@ -96,22 +98,52 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
             </div>
 
             <div className="reel-caption">
-              <div>
-                <Link href={`/actors/${actor.id}`} className="text-[15px] text-white/80 hover:text-white">
-                  {actor.name}
-                </Link>
-                <h2 className="my-1 text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
-                <p className="font-display text-[17px] text-white/75 italic">
-                  {scene.film}, {scene.year}
-                </p>
+              <div className="reel-words">
+                <div className="reel-who">
+                  <Link href={`/actors/${actor.id}`} className="text-[15px] text-white/80 hover:text-white max-md:text-white">
+                    <Avatar actor={actor} className="reel-avatar md:hidden" />
+                    <span className="max-md:truncate">{actor.name}</span>
+                  </Link>
+                  <FollowButton actor={actor} className="follow" />
+                </div>
+                <div className="reel-title">
+                  <h2 className="md:my-1 md:text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
+                  <p className="font-display text-white/75 italic md:text-[17px]">
+                    {scene.film}, {scene.year}
+                  </p>
+                </div>
               </div>
-              <p className="max-w-[46ch] text-[15px] leading-normal text-white/80">{scene.why}</p>
+              <Why text={scene.why} />
             </div>
           </div>
         </div>
         <Rail scene={scene} actor={actor} />
       </div>
     </section>
+  );
+}
+
+/** Why the scene matters. On phones it keeps to one line until someone opens it. */
+function Why({ text }: { text: string }) {
+  const line = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const [isCut, setIsCut] = useState(false);
+  useEffect(() => {
+    const el = line.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setIsCut(el.scrollWidth > el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <p data-open={open || undefined} className="reel-why max-w-[46ch] text-[15px] leading-normal text-white/80">
+      <span ref={line}>{text}</span>
+      {(isCut || open) && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="md:hidden">
+          {open ? "less" : "more"}
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -133,15 +165,32 @@ function Cover({ year, status }: { year: number; status?: string }) {
 
 function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
   const { log, toggleSeen, cycleRating } = useLogbook();
+  const { likes, toggleLike } = useMarks();
   const { keepScene } = useCollection();
   const entry = log[scene.id];
 
   return (
     <div className="rail">
-      <Link href={`/actors/${actor.id}`} aria-label={`Open ${actor.name}'s profile`} className="rail-item">
-        <Avatar actor={actor} />
+      <Link href={`/actors/${actor.id}`} aria-label={`Open ${actor.name}'s profile`} className="rail-item max-md:hidden">
+        <Avatar actor={actor} className="rail-icon" />
         Profile
       </Link>
+      {/* On phones the caption leads to the profile, and there is a like button instead. */}
+      <button
+        type="button"
+        onClick={() => {
+          keepScene(scene, actor);
+          toggleLike(scene.id);
+        }}
+        aria-label="Like"
+        aria-pressed={!!likes[scene.id]}
+        data-on={!!likes[scene.id]}
+        className="rail-item rail-like md:hidden"
+      >
+        <span className="rail-icon">
+          <Icon name="heart" />
+        </span>
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -155,7 +204,7 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
         <span className="rail-icon">
           <Icon name="bookmark" />
         </span>
-        {entry ? "Logged" : "Log"}
+        <span className="max-md:sr-only">{entry ? "Logged" : "Log"}</span>
       </button>
       {entry && (
         <button
@@ -165,12 +214,13 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
             entry.rating ? `Rated ${entry.rating} of 5, press to change` : "Rate this scene from 1 to 5"
           }
           data-on={!!entry.rating}
-          className="rail-item"
+          className="rail-item rail-rate"
         >
           <span className="rail-icon">
             <Icon name="star" />
           </span>
-          {entry.rating ? `${entry.rating} / 5` : "Rate"}
+          <span className="max-md:hidden">{entry.rating ? `${entry.rating} / 5` : "Rate"}</span>
+          {entry.rating && <span className="tabular-nums md:hidden">{entry.rating}</span>}
         </button>
       )}
     </div>

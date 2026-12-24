@@ -34,11 +34,11 @@ export function Portrait({ actor, sizes, priority }: { actor: Actor; sizes: stri
   );
 }
 
-/** The round portrait in the reel's action rail. */
-export function Avatar({ actor }: { actor: Actor }) {
+/** A round portrait. `className` gives its size. */
+export function Avatar({ actor, className }: { actor: Actor; className: string }) {
   const src = usePortrait(actor);
   return (
-    <span className="rail-icon rail-avatar">
+    <span className={`avatar ${className}`}>
       {src ? <Image src={src} alt="" fill sizes="48px" unoptimized={isReady(src)} className="portrait-photo" /> : initials(actor.name)}
     </span>
   );

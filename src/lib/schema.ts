@@ -126,3 +126,7 @@ export type LogEntry = z.infer<typeof logEntrySchema>;
 
 export const logSchema = z.record(z.string(), logEntrySchema);
 export type Log = Readonly<Partial<Record<string, LogEntry>>>;
+
+/** The scenes someone likes, or the actors they follow: each one's id, and when they did it. */
+export const marksSchema = z.record(z.string(), z.number());
+export type Marks = Readonly<Partial<Record<string, number>>>;

@@ -39,6 +39,8 @@ const scene = { ...seed.scenes[0]!, id: "c1", actorId: actor.id };
 const data: SavedData = {
   log: { c1: { seen: true, at: 1_700_000_000_123, rating: 4, note: "Wow" }, s0: { seen: true, at: 5 } },
   additions: { actors: [actor], scenes: [scene] },
+  likes: { c1: 1_700_000_000_456 },
+  follows: { [actor.id]: 7, "tom-hanks": 8 },
 };
 const gif = new Uint8Array([71, 73, 70, 56, 57, 97, 0, 255]);
 
@@ -93,6 +95,8 @@ describe("saved data", () => {
   it("saves edits and removals, and repeating them changes nothing", async () => {
     await save(ann, NOTHING_SAVED, data);
     const edited: SavedData = {
+      likes: { s0: 3 },
+      follows: { [actor.id]: 7 },
       log: { c1: { seen: true, at: 9 } },
       additions: { actors: [{ ...actor, name: "New", regions: ["Hindi"] }], scenes: [scene] },
     };
@@ -107,6 +111,7 @@ describe("saved data", () => {
     const person = { slug: "tovino-thomas", name: "Tovino Thomas", regions: ["Malayalam" as const], tmdbId: null, portraitPath: "/commons/A.jpg" };
     const own = { ...scene, id: "c9", actorId: person.slug };
     await save(ann, NOTHING_SAVED, {
+      ...NOTHING_SAVED,
       log: { c9: { seen: true, at: 1 } },
       additions: withScene(NOTHING_SAVED.additions, own, toActor(person)),
     });
@@ -121,16 +126,23 @@ describe("saved data", () => {
   });
   it("keeps the order things were added in", async () => {
     const actors = ["B", "A", "C"].map((name) => ({ ...actor, id: name, name }));
-    await importData(db, ann, { log: {}, additions: { actors, scenes: [] } });
+    await importData(db, ann, { ...NOTHING_SAVED, additions: { actors, scenes: [] } });
     expect((await load(ann)).saved.additions.actors.map((a) => a.id)).toEqual(["B", "A", "C"]);
   });
   it("moves a guest's data in without replacing what the account has", async () => {
-    const mine: SavedData = { log: { s0: { seen: true, at: 1, note: "Mine" } }, additions: { actors: [], scenes: [] } };
+    const mine: SavedData = { ...NOTHING_SAVED, log: { s0: { seen: true, at: 1, note: "Mine" } }, likes: { c1: 1, s0: 2 } };
     await save(ann, NOTHING_SAVED, mine);
     const guest = savedDataSchema.parse(JSON.parse(JSON.stringify(data)));
     await importData(db, ann, guest);
     await importData(db, ann, guest);
-    expect((await load(ann)).saved).toEqual({ ...data, log: { ...data.log, ...mine.log } });
+    expect((await load(ann)).saved).toEqual({ ...data, log: { ...data.log, ...mine.log }, likes: mine.likes });
+  });
+  it("still takes what a page opened before there were likes and follows sends", async () => {
+    await save(ann, NOTHING_SAVED, data);
+    const nothing = { put: [], remove: [] };
+    await applyChanges(db, ann, changesSchema.parse({ log: { put: {}, remove: [] }, actors: nothing, scenes: nothing }));
+    await importData(db, ann, savedDataSchema.parse({ log: {}, additions: { actors: [], scenes: [] } }));
+    expect((await load(ann)).saved).toEqual(data);
   });
   it("finds nothing to send when nothing changed", () => {
     expect(diffData(data, data)).toBeNull();
@@ -139,7 +151,7 @@ describe("saved data", () => {
   it("refuses more than an account may hold, keeping what was there", async () => {
     await save(ann, NOTHING_SAVED, data);
     const actors = Array.from({ length: 501 }, (_, i) => ({ ...actor, id: `a${i}` }));
-    await expect(importData(db, ann, { log: {}, additions: { actors, scenes: [] } })).rejects.toThrow(/too many/);
+    await expect(importData(db, ann, { ...NOTHING_SAVED, additions: { actors, scenes: [] } })).rejects.toThrow(/too many/);
     expect((await load(ann)).saved).toEqual(data);
   }, 30_000);
 });
@@ -152,7 +164,7 @@ describe("privacy", () => {
     expect(await loadPhoto(db, bob, actor.id)).toBeUndefined();
 
     const before = await load(ann);
-    const bobs: SavedData = { log: { c1: { seen: true, at: 2 } }, additions: { actors: [{ ...actor, name: "Bob’s" }], scenes: [scene] } };
+    const bobs: SavedData = { likes: { c1: 5 }, follows: { [actor.id]: 6 }, log: { c1: { seen: true, at: 2 } }, additions: { actors: [{ ...actor, name: "Bob’s" }], scenes: [scene] } };
     await save(bob, NOTHING_SAVED, bobs);
     await deletePhoto(db, bob, actor.id);
     await save(bob, bobs, NOTHING_SAVED);
@@ -200,6 +212,7 @@ describe("uploaded files", () => {
     return finishFile(db, userId, id);
   };
   const showing = (fileId: string): SavedData => ({
+    ...NOTHING_SAVED,
     log: {},
     additions: { actors: [], scenes: [{ ...scene, youtubeId: null, format: "vertical", media: { kind: "upload", type: "video", fileId } }] },
   });
@@ -235,7 +248,7 @@ describe("uploaded files", () => {
     expect(await findFile(db, ann, "new")).toBeNull();
   });
   it("keeps a scene's thumbnail until it is changed or removed", async () => {
-    const withThumb = (thumbnailId: string | null): SavedData => ({ log: {}, additions: { actors: [], scenes: [{ ...scene, thumbnailId }] } });
+    const withThumb = (thumbnailId: string | null): SavedData => ({ ...NOTHING_SAVED, additions: { actors: [], scenes: [{ ...scene, thumbnailId }] } });
     await upload(ann, "t1", gif);
     await save(ann, NOTHING_SAVED, withThumb("t1"));
     expect((await load(ann)).saved).toEqual(withThumb("t1"));

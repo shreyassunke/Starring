@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GET as clipsOfActors } from "@/app/api/actors/clips/route";
 import { GET as searchActors } from "@/app/api/actors/route";
 import { POST as review } from "@/app/api/review/route";
 import ReviewPage from "@/app/review/page";
@@ -31,6 +32,12 @@ describe("the review page", () => {
 describe("GET /api/actors", () => {
   it.each([`q=${"a".repeat(101)}`, "region=Nowhere", "after=1;drop"])("refuses %s before searching", async (query) => {
     expect((await searchActors(new Request(`http://localhost/api/actors?${query}`))).status).toBe(400);
+  });
+});
+
+describe("GET /api/actors/clips", () => {
+  it.each(["", `slug=${"a".repeat(101)}`, Array.from({ length: 101 }, (_, i) => `slug=a${i}`).join("&")])("refuses %.20s before searching", async (query) => {
+    expect((await clipsOfActors(new Request(`http://localhost/api/actors/clips?${query}`))).status).toBe(400);
   });
 });
 

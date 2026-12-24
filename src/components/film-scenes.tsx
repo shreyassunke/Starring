@@ -4,7 +4,7 @@ import { useState } from "react";
 import { type Film, type FilmPerson, scenesInFilm } from "@/lib/catalogue";
 import { plural, seed } from "@/lib/collection";
 import { filmScenes } from "@/lib/found";
-import { useCollection, useLogbook } from "@/lib/hooks";
+import { useCollection, useKept, useLogbook } from "@/lib/hooks";
 import { ConfirmButton } from "./confirm-button";
 import { SceneCard } from "./scene-card";
 import { SceneEditor } from "./scene-editor";
@@ -12,10 +12,11 @@ import { SceneEditor } from "./scene-editor";
 /** Every scene from a film, the viewer's own included. Only here can a scene be edited. `known` are the people in it whom the catalogue has. */
 export function FilmScenes({ film, known }: { film: Pick<Film, "id" | "title" | "year">; known: FilmPerson[] }) {
   const { log } = useLogbook();
+  const kept = useKept();
   const { collection, additions, restoreScenes } = useCollection();
   const [editingId, setEditingId] = useState<string>();
   const [message, setMessage] = useState("");
-  const { scenes, actors } = filmScenes(collection, additions, film, known, log);
+  const { scenes, actors } = filmScenes(collection, additions, film, known, kept);
   const actorOf = new Map(actors.map((a) => [a.id, a]));
   const edited = scenes.find((s) => s.id === editingId);
   const editedActor = edited && actorOf.get(edited.actorId);

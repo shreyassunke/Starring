@@ -4,7 +4,7 @@ import { type Me, withoutActor } from "./saved-data";
 
 const kajal = createActor({ name: "Kajal", regions: ["Telugu"], tagline: "" }, []);
 const other = createActor({ name: "Other", regions: ["Telugu"], tagline: "" }, []);
-const me: Me = { user: { id: "u", name: "Ann", email: "ann@example.com" }, log: {}, additions: { actors: [kajal, other], scenes: [] }, photos: {} };
+const me: Me = { user: { id: "u", name: "Ann", email: "ann@example.com" }, log: {}, additions: { actors: [kajal, other], scenes: [] }, likes: {}, follows: {}, photos: {} };
 const deleteKajal = (data: Parameters<typeof withoutActor>[0]) => withoutActor(data, kajal);
 
 /** The store of someone logged in, whose saves the server answers with `patch`. */

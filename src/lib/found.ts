@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { type Film, type FilmPerson, oneList, scenesInFilm } from "./catalogue";
+import { type Film, type FilmPerson, type FollowedPeople, MOST_FOLLOWED, oneList, scenesInFilm, toActor } from "./catalogue";
 import { type ActorInput, isOwnActor } from "./collection";
-import { type Actor, type Collection, type FoundClip, type Log, type Scene, foundClipSchema } from "./schema";
+import { type Actor, type Collection, type FoundClip, type Marks, type Scene, foundClipSchema } from "./schema";
 
 /** What the app finds by itself for an actor: who they are in the catalogue, and clips of them. */
 
@@ -39,6 +39,9 @@ export function clipScene(actorId: string, { youtubeId, film, year, format }: Fo
   };
 }
 
+/** Scenes that matter to a person, by id. */
+type Kept = Readonly<Partial<Record<string, unknown>>>;
+
 /** The clips someone doesn't have yet, as scenes. One they removed is still in `scenes`, hidden, and stays away. */
 function newScenes(scenes: Scene[], actorId: string, clips: FoundClip[]): Scene[] {
   const theirs = scenes.filter((s) => s.actorId === actorId);
@@ -56,30 +59,47 @@ function newScenes(scenes: Scene[], actorId: string, clips: FoundClip[]): Scene[
 
 /**
  * The collection with the clips the catalogue has for an actor. They are the same for everyone, so they are saved for
- * a person only once that person logs or edits one. A clip saved earlier for an actor someone added isn't shown when
- * it is no longer among the finds, unless the person changed or logged it.
+ * a person only once that person logs, likes or edits one. A clip saved earlier for an actor someone added isn't shown
+ * when it is no longer among the finds, unless the person changed it or it is in `kept`: what they logged and liked.
  */
-export function withSharedClips(collection: Collection, additions: Collection, actor: Actor, clips: FoundClip[], log: Log = {}): Collection {
+export function withSharedClips(collection: Collection, additions: Collection, actor: Actor, clips: FoundClip[], kept: Kept = {}): Collection {
   if (additions.actors.some((a) => a.id === actor.id && a.hidden)) return collection;
   const current = new Set(clips.map((c) => c.youtubeId));
   // The id holds the video the app found, so a different one is the person's own choice.
   const isAsFound = (s: Scene) => !!s.youtubeId && s.id.startsWith(`${PREFIX}${s.youtubeId}-`) && !s.media && !s.thumbnailId;
-  const outdated = (s: Scene) => current.size > 0 && s.actorId === actor.id && isAsFound(s) && !log[s.id] && !current.has(s.youtubeId ?? "");
-  const kept = collection.scenes.filter((s) => !outdated(s));
-  const shared = newScenes([...kept, ...additions.scenes.filter((s) => !outdated(s))], actor.id, clips);
-  if (!shared.length && kept.length === collection.scenes.length) return collection;
+  const outdated = (s: Scene) => current.size > 0 && s.actorId === actor.id && isAsFound(s) && !kept[s.id] && !current.has(s.youtubeId ?? "");
+  const scenes = collection.scenes.filter((s) => !outdated(s));
+  const shared = newScenes([...scenes, ...additions.scenes.filter((s) => !outdated(s))], actor.id, clips);
+  if (!shared.length && scenes.length === collection.scenes.length) return collection;
   const known = collection.actors.some((a) => a.id === actor.id);
-  return { actors: known ? collection.actors : [...collection.actors, actor], scenes: [...kept, ...shared] };
+  return { actors: known ? collection.actors : [...collection.actors, actor], scenes: [...scenes, ...shared] };
+}
+
+/** The catalogue's names for the actors someone follows, latest first. The feed asks it for their clips. */
+export function slugsToAsk({ actors }: Collection, follows: Marks): string[] {
+  const linked = new Map(actors.map((a) => [a.id, a.personSlug]));
+  return Object.entries(follows)
+    .sort(([, a = 0], [, b = 0]) => b - a)
+    .flatMap(([id]) => linked.get(id) ?? (isOwnActor(id) ? [] : id))
+    .slice(0, MOST_FOLLOWED);
+}
+
+/** The collection with every clip the catalogue has for the actors someone follows. */
+export function withFollowed(collection: Collection, additions: Collection, follows: Marks, people: FollowedPeople["people"], kept: Kept = {}): Collection {
+  return people.reduce((known, person) => {
+    const actor = known.actors.find((a) => follows[a.id] && (a.id === person.slug || a.personSlug === person.slug));
+    return withSharedClips(known, additions, actor ?? toActor(person), person.clips, kept);
+  }, collection);
 }
 
 /**
  * Everything to watch from a film: what the viewer has, then the clips found for the people in it. A clip that shows
  * several of them is there once, and not at all when the viewer removed it or deleted the actor.
  */
-export function filmScenes(collection: Collection, additions: Collection, film: Pick<Film, "id" | "title" | "year">, cast: FilmPerson[], log: Log = {}): Collection {
+export function filmScenes(collection: Collection, additions: Collection, film: Pick<Film, "id" | "title" | "year">, cast: FilmPerson[], kept: Kept = {}): Collection {
   const all = cast.reduce((known, person) => {
     const [actor] = oneList([], known.actors, [person]);
-    return actor ? withSharedClips(known, additions, actor, person.clips, log) : known;
+    return actor ? withSharedClips(known, additions, actor, person.clips, kept) : known;
   }, collection);
   const saved = new Set(collection.scenes.map((s) => s.id));
   const have = new Set(additions.scenes.filter((s) => s.hidden).map((s) => s.youtubeId));
