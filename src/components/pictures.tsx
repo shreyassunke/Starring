@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Picture } from "@/lib/catalogue";
-import { revealOnScroll } from "@/lib/reveal";
 import { Icon } from "./icons";
 
 const SHOWN_AT_FIRST = 12;
@@ -14,12 +13,10 @@ export function Pictures({ name, pictures }: { name: string; pictures: Picture[]
   if (!pictures.length) return null;
   return (
     <section className="mt-14">
-      <h2 ref={revealOnScroll} className="mb-5 text-[30px]">
-        Pictures
-      </h2>
+      <h2 className="mb-5 text-[30px]">Pictures</h2>
       <ul className="picture-rows">
         {(all ? pictures : pictures.slice(0, SHOWN_AT_FIRST)).map((picture, i) => (
-          <li key={picture.src} ref={revealOnScroll} style={{ "--ratio": picture.width / picture.height }}>
+          <li key={picture.src} style={{ "--ratio": picture.width / picture.height }}>
             <button type="button" aria-label={`Open picture ${i + 1} of ${pictures.length} of ${name}`} onClick={() => setOpen(i)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- both sources already give it at the right size */}
               <img src={picture.src} alt="" loading="lazy" width={picture.width} height={picture.height} />

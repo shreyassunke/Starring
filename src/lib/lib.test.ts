@@ -5,14 +5,14 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, ageOf, dateInWords, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
-import { buildFeed, createActor, headerClips, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
-import { clipScene, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
+import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
+import { clipScene, filmScenes, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
 import { fitPhoto, photoProblem } from "./photo";
 import { type SavedData, withoutActor } from "./saved-data";
-import { type Log, actorSchema, collectionSchema, logSchema } from "./schema";
+import { type Collection, type Log, actorSchema, collectionSchema, logSchema } from "./schema";
 import { parseYouTubeUrl } from "./youtube";
 
 describe("seed collection", () => {
@@ -230,6 +230,40 @@ describe("a filmography with its scenes", () => {
   });
 });
 
+describe("the scenes on a film's page", () => {
+  const film = { id: "Q1", title: "Magadheera", year: 2009 };
+  const clip = (youtubeId: string, title = "Magadheera") => ({ youtubeId, film: title, year: 2009, format: "horizontal" as const });
+  const someone = (slug: string, name: string, clips: ReturnType<typeof clip>[]) => ({
+    slug, name, regions: ["Telugu" as const], tmdbId: null, portraitPath: null, role: null, clips,
+  });
+  const ram = someone("ram-charan", "Ram Charan", [clip("aaaaaaaaaaa"), clip("bbbbbbbbbbb", "Another Film")]);
+  const kajal = someone("kajal-aggarwal", "Kajal Aggarwal", [clip("aaaaaaaaaaa"), clip("ccccccccccc")]);
+  const nothing = { actors: [], scenes: [] };
+  const show = (additions: Collection, cast = [ram, kajal]) => {
+    const { scenes, actors } = filmScenes(mergeCollection(seed, additions), additions, film, cast);
+    expect(scenes.every((s) => actors.some((a) => a.id === s.actorId))).toBe(true);
+    return scenes.map((s) => `${s.actorId} ${s.youtubeId}`);
+  };
+
+  it("are the clips found for everyone in it, each once", () => {
+    expect(show(nothing)).toEqual(["ram-charan aaaaaaaaaaa", "kajal-aggarwal ccccccccccc"]);
+  });
+  it("start with a person's own, and leave out a clip they chose or removed themselves", () => {
+    const own = { ...clipScene("ram-charan", clip("aaaaaaaaaaa")), id: "c1" };
+    const saved = { actors: [toActor(ram)], scenes: [own] };
+    expect(show(saved)).toEqual(["ram-charan aaaaaaaaaaa", "kajal-aggarwal ccccccccccc"]);
+    const removed = { actors: [toActor(ram)], scenes: [{ ...clipScene("ram-charan", clip("aaaaaaaaaaa")), hidden: true }] };
+    expect(show(removed)).toEqual(["kajal-aggarwal ccccccccccc"]);
+  });
+  it("leave out an actor the person deleted", () => {
+    expect(show({ actors: [{ ...toActor(ram), hidden: true }], scenes: [] })).toEqual(["kajal-aggarwal aaaaaaaaaaa", "kajal-aggarwal ccccccccccc"]);
+  });
+  it("belong to the actor a person added, when that is who it is", () => {
+    const mine = { ...createActor({ name: "Kajal", regions: ["Telugu"], tagline: "" }, []), personSlug: "kajal-aggarwal" };
+    expect(show({ actors: [mine], scenes: [] }, [kajal])).toEqual([`${mine.id} aaaaaaaaaaa`, `${mine.id} ccccccccccc`]);
+  });
+});
+
 describe("deleting an actor", () => {
   const mine = createActor({ name: "Kajal", regions: ["Telugu"], tagline: "" }, []);
   const theirs = seed.scenes[0]!;
@@ -348,14 +382,24 @@ describe("feed", () => {
   });
 });
 
-describe("clips beside an actor's name", () => {
-  const scene = { ...seed.scenes[0]!, youtubeId: "aaaaaaaaaaa", format: "horizontal" as const, media: null };
-  it("are the wide YouTube clips, newest film first", () => {
-    const old = { ...scene, id: "old", year: 1991 };
-    const recent = { ...scene, id: "recent", year: 2023 };
-    const upright = { ...scene, id: "upright", format: "vertical" as const };
-    const noClip = { ...scene, id: "none", youtubeId: null };
-    expect(headerClips([old, upright, noClip, recent]).map((s) => s.id)).toEqual(["recent", "old"]);
+describe("pictures behind an actor's name", () => {
+  const tmdb = (n: number): Picture => ({ src: `https://i/w500/${n}.jpg`, large: `https://i/w1280/${n}.jpg`, width: 2, height: 3, source: "https://t", credit: null });
+  const commons = (file: string): Picture => ({
+    ...tmdb(0),
+    large: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1280`,
+    credit: { author: "A", license: "CC0", licenseUrl: null },
+  });
+  const portraits = [1, 2, 3, 4].map(tmdb);
+
+  it("are TMDB's portraits when there are enough, since other photos may be of a group or a place", () => {
+    expect(backdropPictures([...portraits, commons("Crowd.jpg")], null)).toEqual(portraits);
+  });
+  it("take in the other photos when there are few portraits", () => {
+    expect(backdropPictures([tmdb(1), commons("Crowd.jpg")], null)).toEqual([tmdb(1), commons("Crowd.jpg")]);
+  });
+  it("leave out the portrait already shown beside the name", () => {
+    expect(backdropPictures([tmdb(1), tmdb(2)], "/2.jpg")).toEqual([tmdb(1)]);
+    expect(backdropPictures([commons("At Work (2).jpg"), tmdb(1)], "/commons/At_Work_(2).jpg")).toEqual([tmdb(1)]);
   });
 });
 

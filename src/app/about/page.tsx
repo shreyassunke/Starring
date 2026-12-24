@@ -37,7 +37,7 @@ export default function AboutPage() {
           <img src="/tmdb.svg" alt="The Movie Database (TMDB)" width={110} height={14} className="h-3.5 w-auto" />
         </a>
         <p>
-          Posters, some character names and some headshots come from TMDB. This product uses the TMDB API but is not endorsed or
+          Posters, stills, cast lists, film details and some headshots come from TMDB. This product uses the TMDB API but is not endorsed or
           certified by TMDB.
         </p>
         <p>

@@ -49,7 +49,7 @@ export function SceneEditor({ scene, actor, canRestore, onClose }: Props) {
       {view === "remove" && (
         <>
           <p className="mt-3 text-mute">
-            It leaves this profile and your reels, along with your rating and notes for it.{" "}
+            It leaves this page and your reels, along with your rating and notes for it.{" "}
             {canRestore ? "You can bring the scene back later, but not your rating and notes." : "This can’t be undone."}
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">

@@ -3,8 +3,9 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type ImportedPerson, findFilm, findFilmChoices, findPerson, importedSince, savePerson, searchPeople } from "./catalogue";
+import { type ImportedPerson, findByTmdbIds, findFilm, findFilmChoices, findPerson, importedSince, savePerson, searchPeople } from "./catalogue";
 import type { Database, Db } from "./db";
+import { withDetails } from "./film-page";
 import { migrate } from "./migrate";
 import { createWikidata } from "./wikidata";
 import replies from "./wikidata.fixture.json";
@@ -297,6 +298,17 @@ describe("films", () => {
       awards: [{ name: "Best Actor", winner: "A" }],
     });
     expect(await findFilm(db, "Q1")).toBeNull();
+    // Links for the names TMDB lists, with nobody listed twice and nobody we know left out.
+    await savePerson(db, person(3, "C", { fame: 3, tmdbId: 33, films: [film(3)] }));
+    const billed = [{ tmdbId: 11, name: "Stranger", role: "Cop", portraitPath: null }, { tmdbId: 33, name: "See", role: "Thief", portraitPath: "/c.jpg" }, { tmdbId: 44, name: "a", role: "Judge", portraitPath: "/a.jpg" }];
+    const cast = withDetails((await findFilm(db, "Q93"))!.cast, billed, await findByTmdbIds(db, [11, 33]));
+    expect(cast).toEqual([
+      { slug: "c", name: "C", role: "Thief", portraitPath: "/c.jpg" },
+      // The catalogue has no TMDB id for this one, only the name.
+      { slug: "a", name: "A", role: "Judge", portraitPath: "/a.jpg" },
+      { slug: "b", name: "B", role: "Villain", portraitPath: null },
+      { slug: null, name: "Stranger", role: "Cop", portraitPath: null },
+    ]);
     expect((await findFilmChoices(db, "a")).map((f) => f.title)).toEqual(["Film 4", "Film 3", "Film 2", "Film 1"]);
   });
 });

@@ -20,6 +20,21 @@ const pictureSchema = z.object({
 });
 export type Picture = z.infer<typeof pictureSchema>;
 
+/** Fewer than this many portraits would come round too often. */
+const ENOUGH_PORTRAITS = 4;
+const MOST_BEHIND_A_NAME = 12;
+
+/**
+ * What passes behind someone's name on their profile: TMDB's portraits, then its film stills of them. Commons photos can be of a
+ * group or a place, so they join only when there are few portraits. The portrait beside the name isn't repeated.
+ */
+export function backdropPictures(pictures: Picture[], portraitPath: string | null): Picture[] {
+  const file = portraitPath?.replace(/^.*\//, "").replaceAll("_", " ");
+  const others = pictures.filter((p) => !file || decodeURIComponent(new URL(p.large).pathname).replace(/^.*\//, "").replaceAll("_", " ") !== file);
+  const portraits = others.filter((p) => !p.credit);
+  return (portraits.length >= ENOUGH_PORTRAITS ? portraits : others).slice(0, MOST_BEHIND_A_NAME);
+}
+
 /** Something we say about a person, and the page it came from. */
 const factSchema = <T extends z.ZodType>(value: T) => z.object({ value, source: z.url({ protocol: /^https$/ }) });
 export type Fact<T> = { value: T; source: string };
@@ -90,6 +105,35 @@ export type Film = { id: string; title: string; year: number | null; kind: "film
 /** `posterPath` is from TMDB, and null when TMDB is off or doesn't know the film. */
 export type FilmCredit = Film & { role: string | null; posterPath: string | null };
 export type Award = { id: string; name: string; year: number | null; film: { id: string; title: string } | null };
+
+/** What TMDB knows about a film or series. A field is null or empty when it doesn't say. */
+export type FilmDetails = {
+  overview: string | null;
+  tagline: string | null;
+  /** Only when it differs from the title in English. */
+  originalTitle: string | null;
+  /** A film's directors, or a series' creators. */
+  madeBy: string[];
+  writers: string[];
+  /** Like "1995-12-15". */
+  released: string | null;
+  minutes: number | null;
+  seasons: number | null;
+  episodes: number | null;
+  genres: string[];
+  countries: string[];
+  language: string | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  /** In the order they are billed. */
+  cast: { tmdbId: number; name: string; role: string | null; portraitPath: string | null }[];
+  /** The page it came from. */
+  source: string;
+};
+/** Someone in a film. `slug` is null for people the catalogue doesn't have, who have no profile. */
+export type CastMember = { slug: string | null; name: string; role: string | null; portraitPath: string | null };
+/** Someone in a film whom the catalogue has, with every clip found for them. */
+export type FilmPerson = PersonSummary & { role: string | null; clips: FoundClip[] };
 
 /** Someone in the catalogue, as lists show them. `portraitPath` is like an actor's in the collection. */
 export type PersonSummary = { slug: string; name: string; regions: Region[]; tmdbId: number | null; portraitPath: string | null };
@@ -229,6 +273,8 @@ export function oneList(matches: Actor[], collection: Actor[], people: PersonSum
 }
 
 const filmOfScene = new Map<string, string>(Object.entries(sceneFilms));
+/** The catalogue's film for a built-in scene. */
+export const filmIdOf = (sceneId: string): string | null => filmOfScene.get(sceneId) ?? null;
 /** A title or name as its letters and digits alone. */
 export const plain = (title: string) => title.normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 

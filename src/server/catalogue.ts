@@ -5,6 +5,7 @@ import {
   type Bio,
   type Film,
   type FilmChoices,
+  type FilmPerson,
   NO_BIO,
   type Person,
   type PersonSummary,
@@ -225,19 +226,19 @@ export async function findFilmChoices(db: Db, slug: string): Promise<FilmChoices
     .execute();
 }
 
-export type FilmPage = Film & {
-  cast: (PersonSummary & { role: string | null })[];
+export type CatalogueFilm = Film & {
+  cast: FilmPerson[];
   awards: { id: string; name: string; year: number | null; winner: string }[];
 };
 
 /** A film with the people in our catalogue who are in it, which is rarely its whole cast. */
-export async function findFilm(db: Db, id: string): Promise<FilmPage | null> {
+export async function findFilm(db: Db, id: string): Promise<CatalogueFilm | null> {
   const film = await db.selectFrom("films").select(filmColumns).where("id", "=", id).executeTakeFirst();
   if (!film) return null;
   const cast = await db
     .selectFrom("credits")
     .innerJoin("people", "people.id", "credits.person_id")
-    .select([...summaryColumns, "credits.role"])
+    .select([...summaryColumns, "people.clips", "credits.role"])
     .where("credits.film_id", "=", id)
     .orderBy("people.fame", "desc")
     .orderBy("people.id")
@@ -251,7 +252,13 @@ export async function findFilm(db: Db, id: string): Promise<FilmPage | null> {
     .orderBy("awards.name")
     .orderBy("awards.id")
     .execute();
-  return { ...film, cast, awards };
+  return { ...film, cast: cast.map((p) => ({ ...p, clips: p.clips.filter((c) => !isBlocked(c.youtubeId)) })), awards };
+}
+
+/** Whoever the catalogue has among these people. */
+export async function findByTmdbIds(db: Db, tmdbIds: number[]): Promise<PersonSummary[]> {
+  if (!tmdbIds.length) return [];
+  return db.selectFrom("people").select(summaryColumns).where("tmdb_id", "in", tmdbIds).execute();
 }
 
 const summaryColumns = [

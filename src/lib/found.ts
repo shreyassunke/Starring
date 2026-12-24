@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Film, type FilmPerson, oneList, scenesInFilm } from "./catalogue";
 import { type ActorInput, isOwnActor } from "./collection";
 import { type Actor, type Collection, type FoundClip, type Log, type Scene, foundClipSchema } from "./schema";
 
@@ -69,6 +70,25 @@ export function withSharedClips(collection: Collection, additions: Collection, a
   if (!shared.length && kept.length === collection.scenes.length) return collection;
   const known = collection.actors.some((a) => a.id === actor.id);
   return { actors: known ? collection.actors : [...collection.actors, actor], scenes: [...kept, ...shared] };
+}
+
+/**
+ * Everything to watch from a film: what the viewer has, then the clips found for the people in it. A clip that shows
+ * several of them is there once, and not at all when the viewer removed it or deleted the actor.
+ */
+export function filmScenes(collection: Collection, additions: Collection, film: Pick<Film, "id" | "title" | "year">, cast: FilmPerson[], log: Log = {}): Collection {
+  const all = cast.reduce((known, person) => {
+    const [actor] = oneList([], known.actors, [person]);
+    return actor ? withSharedClips(known, additions, actor, person.clips, log) : known;
+  }, collection);
+  const saved = new Set(collection.scenes.map((s) => s.id));
+  const have = new Set(additions.scenes.filter((s) => s.hidden).map((s) => s.youtubeId));
+  const scenes = scenesInFilm(all.scenes, film).filter((scene) => {
+    const isNew = saved.has(scene.id) || !have.has(scene.youtubeId);
+    have.add(scene.youtubeId);
+    return isNew;
+  });
+  return { actors: all.actors, scenes };
 }
 
 /**

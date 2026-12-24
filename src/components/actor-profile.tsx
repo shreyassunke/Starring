@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { type Person, type Photo, toActor } from "@/lib/catalogue";
+import { type Person, type Photo, backdropPictures, toActor } from "@/lib/catalogue";
 import { useCataloguePerson } from "@/lib/catalogue-search";
-import { headerClips, isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
+import { isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor } from "@/lib/schema";
@@ -17,7 +17,7 @@ import { Awards, Filmography } from "./filmography";
 import { PhotoInput } from "./photo-input";
 import { Pictures } from "./pictures";
 import { Portrait } from "./portrait";
-import { ProfileClip } from "./profile-clip";
+import { ProfileBackdrop } from "./profile-backdrop";
 
 /** For what replaces the button someone just used. */
 const takeFocus = (el: HTMLElement | null) => el?.focus();
@@ -91,12 +91,13 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
 
   const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, log) : collection;
   const scenes = scenesOf(shown.scenes, actor.id);
-  const clips = headerClips(scenes);
+  const backdrop = facts ? backdropPictures(facts.pictures, actor.portraitPath) : [];
   const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
   return (
     <>
       <div className="profile-top" style={{ "--h": actor.hue }}>
+        {backdrop.length > 0 && <ProfileBackdrop pictures={backdrop} />}
         <div className="profile-portrait">
           <Portrait actor={actor} sizes="300px" priority />
           {facts?.photo && actor.portraitPath === `/commons/${facts.photo.file}` && <PhotoCredit actorId={actor.id} photo={facts.photo} />}
@@ -131,7 +132,6 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
             </button>
           </div>
         </div>
-        {clips.length > 0 && <ProfileClip clips={clips} />}
       </div>
       {deleting && (
         <DeleteActor
@@ -154,7 +154,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
         </div>
       )}
       {facts && <Biography bio={facts.bio} today={today} checkedOn={facts.checkedOn} />}
-      <Filmography actor={actor} films={facts?.films ?? []} scenes={scenes} thisYear={Number(today.slice(0, 4))} />
+      <Filmography films={facts?.films ?? []} scenes={scenes} thisYear={Number(today.slice(0, 4))} />
       {!scenes.length && !facts?.films.length && !linked.loading && <p className="py-10 text-mute">No films or scenes yet.</p>}
       {facts && <Pictures name={actor.name} pictures={facts.pictures} />}
       {facts && <Awards awards={facts.awards} />}

@@ -1,32 +1,82 @@
 "use client";
 
-import Link from "next/link";
-import { scenesInFilm } from "@/lib/catalogue";
-import { useCollection } from "@/lib/hooks";
+import { useState } from "react";
+import { type Film, type FilmPerson, scenesInFilm } from "@/lib/catalogue";
+import { plural, seed } from "@/lib/collection";
+import { filmScenes } from "@/lib/found";
+import { useCollection, useLogbook } from "@/lib/hooks";
+import { ConfirmButton } from "./confirm-button";
+import { SceneCard } from "./scene-card";
+import { SceneEditor } from "./scene-editor";
 
-/** Scenes from a film, including the viewer's own. */
-export function FilmScenes({ id, title, year }: { id: string; title: string; year: number | null }) {
-  const { collection } = useCollection();
-  const scenes = scenesInFilm(collection.scenes, { id, title, year });
-  if (!scenes.length) return null;
+/** Every scene from a film, the viewer's own included. Only here can a scene be edited. `known` are the people in it whom the catalogue has. */
+export function FilmScenes({ film, known }: { film: Pick<Film, "id" | "title" | "year">; known: FilmPerson[] }) {
+  const { log } = useLogbook();
+  const { collection, additions, restoreScenes } = useCollection();
+  const [editingId, setEditingId] = useState<string>();
+  const [message, setMessage] = useState("");
+  const { scenes, actors } = filmScenes(collection, additions, film, known, log);
+  const actorOf = new Map(actors.map((a) => [a.id, a]));
+  const edited = scenes.find((s) => s.id === editingId);
+  const editedActor = edited && actorOf.get(edited.actorId);
+  const changed = new Set(additions.scenes.map((s) => s.id));
+  const originals = scenesInFilm(seed.scenes, film).map((s) => s.id);
+  const canRestore = originals.some((id) => changed.has(id));
+  if (!scenes.length && !canRestore && !message) return null;
+
   return (
-    <section className="mt-12 max-w-[760px]">
-      <h2 className="mb-5 text-[30px]">Scenes</h2>
-      <ul className="border-t border-line">
-        {scenes.map((scene) => (
-          <li key={scene.id}>
-            <Link
-              href={`/?actor=${scene.actorId}&scene=${scene.id}`}
-              className="group flex min-h-14 items-center gap-4 border-b border-line py-2.5"
-            >
-              <span className="flex-1 underline-offset-4 group-hover:underline">{scene.title}</span>
-              <span className="text-right text-[15px] text-mute">
-                {collection.actors.find((a) => a.id === scene.actorId)?.name}
-              </span>
-            </Link>
-          </li>
-        ))}
+    <section className="mt-12">
+      <h2 className="text-[30px]">Scenes</h2>
+      <p className="mt-1.5 mb-5 text-[15px] text-mute">
+        {scenes.length ? plural(scenes.length, "scene") : "None left"}
+        {scenes.some((s) => s.youtubeId) && " · Clips from YouTube"}
+      </p>
+      <p role="status" className="mb-4 text-[14px] text-acc empty:hidden">
+        {message}
+      </p>
+      <ul className="scene-grid">
+        {scenes.map((scene) => {
+          const actor = actorOf.get(scene.actorId);
+          return (
+            actor && (
+              <SceneCard
+                key={scene.id}
+                scene={scene}
+                actor={actor}
+                logged={!!log[scene.id]}
+                onEdit={() => {
+                  setMessage("");
+                  setEditingId(scene.id);
+                }}
+              />
+            )
+          );
+        })}
       </ul>
+      {canRestore && (
+        <ConfirmButton
+          armedLabel="Press again to restore. Your changes to them are lost."
+          onConfirm={() => {
+            restoreScenes(originals);
+            setMessage("The original scenes are back.");
+          }}
+          className="mt-4 min-h-11 text-[14px] text-mute underline underline-offset-4 hover:text-ink"
+        >
+          Restore the original scenes
+        </ConfirmButton>
+      )}
+      {edited && editedActor && (
+        <SceneEditor
+          key={edited.id}
+          scene={edited}
+          actor={editedActor}
+          canRestore={originals.includes(edited.id)}
+          onClose={(done) => {
+            setEditingId(undefined);
+            setMessage(done ?? "");
+          }}
+        />
+      )}
     </section>
   );
 }

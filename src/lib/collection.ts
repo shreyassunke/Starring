@@ -8,10 +8,6 @@ export function scenesOf(scenes: Scene[], actorId: string): Scene[] {
   return scenes.filter((s) => s.actorId === actorId).sort((a, b) => a.year - b.year);
 }
 
-/** What plays beside an actor's name: their wide YouTube clips, newest film first. Upright ones wouldn't fill the space. */
-export const headerClips = (scenes: Scene[]) =>
-  scenes.filter((s) => s.youtubeId && s.format === "horizontal").sort((a, b) => b.year - a.year);
-
 export const hasContent = (s: Scene) => !!(s.youtubeId || s.media);
 
 /**

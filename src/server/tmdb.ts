@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Film, type FilmCredit, type PersonSummary, type Picture, plain } from "@/lib/catalogue";
+import { type Film, type FilmCredit, type FilmDetails, type PersonSummary, type Picture, plain } from "@/lib/catalogue";
 
 /**
  * Posters, character names, pictures, clips and missing headshots from TMDB. Optional: without a key, or when
@@ -22,6 +22,15 @@ const creditsSchema = z.object({
     }),
   ),
 });
+
+type Listed = z.infer<typeof creditsSchema>["cast"][number];
+const kindOf = (c: Listed) => (c.media_type === "tv" ? "tv" : "film");
+/** A film among someone's, by its title and year. */
+const byTitle = (cast: Listed[], film: Film) =>
+  cast.find((c) => {
+    const year = Number((c.release_date || c.first_air_date || "").slice(0, 4));
+    return kindOf(c) === film.kind && !!year && !!film.year && Math.abs(year - film.year) <= 1 && plain(c.title ?? c.name ?? "") === plain(film.title);
+  });
 
 const posterSchema = z.object({ poster_path: z.string().nullish() });
 /** Films to ask about one by one, when TMDB doesn't list the actor in them. */
@@ -49,15 +58,9 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
   if (!key || !personTmdbId) return films;
   try {
     const { cast } = await ask(`/person/${personTmdbId}/combined_credits`, creditsSchema, key);
-    const kindOf = (c: (typeof cast)[number]) => (c.media_type === "tv" ? "tv" : "film");
     const known = new Map(cast.map((c) => [`${kindOf(c)}${c.id}`, c]));
-    const byTitle = (film: FilmCredit) =>
-      cast.find((c) => {
-        const year = Number((c.release_date || c.first_air_date || "").slice(0, 4));
-        return kindOf(c) === film.kind && !!year && !!film.year && Math.abs(year - film.year) <= 1 && plain(c.title ?? c.name ?? "") === plain(film.title);
-      });
     const joined = films.map((film) => {
-      const found = film.tmdbId ? known.get(`${film.kind}${film.tmdbId}`) : byTitle(film);
+      const found = film.tmdbId ? known.get(`${film.kind}${film.tmdbId}`) : byTitle(cast, film);
       return found ? { ...film, role: found.character || film.role, posterPath: found.poster_path ?? null } : film;
     });
     const unlisted = joined.filter((f) => f.tmdbId && !known.has(`${f.kind}${f.tmdbId}`)).slice(0, MOST_ASKED);
@@ -73,6 +76,86 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
   } catch (error) {
     console.error("TMDB details are missing:", error instanceof Error ? error.message : "unknown error");
     return films;
+  }
+}
+
+const text = z.string().nullish();
+const named = z.array(z.object({ name: z.string() })).default([]);
+const crewSchema = z.array(z.object({ name: z.string(), job: text })).default([]);
+const performer = z.object({ id: z.number(), name: z.string(), profile_path: text, order: z.number().default(9999) });
+/** Films and series share most fields. Only what is on a film's page is read. */
+const detailsSchema = z.object({
+  id: z.number(),
+  title: text,
+  name: text,
+  original_title: text,
+  original_name: text,
+  overview: text,
+  tagline: text,
+  release_date: text,
+  first_air_date: text,
+  runtime: z.number().nullish(),
+  number_of_seasons: z.number().nullish(),
+  number_of_episodes: z.number().nullish(),
+  genres: named,
+  production_countries: named,
+  original_language: text,
+  poster_path: text,
+  backdrop_path: text,
+  created_by: named,
+  credits: z.object({ cast: z.array(performer.extend({ character: text })), crew: crewSchema }).optional(),
+  aggregate_credits: z.object({ cast: z.array(performer.extend({ roles: z.array(z.object({ character: text })) })) }).optional(),
+});
+
+/** Long-running series list hundreds. */
+const MOST_CAST = 60;
+const languages = new Intl.DisplayNames("en", { type: "language", fallback: "none" });
+const namesOf = (list: { name: string }[], most: number) => [...new Set(list.map((n) => n.name))].slice(0, most);
+
+/**
+ * What TMDB knows about a film: who made it, who is in it, its story and pictures. One without a TMDB id is looked for
+ * among the films of `personTmdbId`, who is in it. Never throws.
+ */
+export async function findFilmDetails(film: Film, personTmdbId: number | null): Promise<FilmDetails | null> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return null;
+  try {
+    const tmdbId =
+      film.tmdbId ?? (personTmdbId && byTitle((await ask(`/person/${personTmdbId}/combined_credits`, creditsSchema, key)).cast, film)?.id);
+    if (!tmdbId) return null;
+    const isSeries = film.kind === "tv";
+    const path = `/${isSeries ? "tv" : "movie"}/${tmdbId}`;
+    const found = await ask(path, detailsSchema, key, { append_to_response: isSeries ? "aggregate_credits" : "credits" });
+    const crew = found.credits?.crew ?? [];
+    const cast = [
+      ...(found.credits?.cast ?? []).map((c) => ({ ...c, role: c.character })),
+      ...(found.aggregate_credits?.cast ?? []).map((c) => ({ ...c, role: c.roles.flatMap((r) => r.character || []).slice(0, 2).join(", ") })),
+    ];
+    const originalTitle = found.original_title || found.original_name || null;
+    return {
+      overview: found.overview || null,
+      tagline: found.tagline || null,
+      originalTitle: originalTitle && plain(originalTitle) !== plain(film.title) ? originalTitle : null,
+      madeBy: namesOf(isSeries ? found.created_by : crew.filter((c) => c.job === "Director"), 3),
+      writers: namesOf(crew.filter((c) => ["Writer", "Screenplay", "Story"].includes(c.job ?? "")), 4),
+      released: found.release_date || found.first_air_date || null,
+      minutes: found.runtime || null,
+      seasons: found.number_of_seasons || null,
+      episodes: found.number_of_episodes || null,
+      genres: namesOf(found.genres, 4),
+      countries: namesOf(found.production_countries, 4),
+      language: (found.original_language && languages.of(found.original_language)) || null,
+      posterPath: found.poster_path ?? null,
+      backdropPath: found.backdrop_path ?? null,
+      cast: cast
+        .sort((a, b) => a.order - b.order)
+        .slice(0, MOST_CAST)
+        .map((c) => ({ tmdbId: c.id, name: c.name, role: c.role || null, portraitPath: c.profile_path ?? null })),
+      source: `https://www.themoviedb.org${path}`,
+    };
+  } catch (error) {
+    console.error("TMDB's film details are missing:", error instanceof Error ? error.message : "unknown error");
+    return null;
   }
 }
 

@@ -1,5 +1,4 @@
 import { type Bio, type Fact, ageOf, dateInWords } from "@/lib/catalogue";
-import { revealOnScroll } from "@/lib/reveal";
 
 const link = "underline underline-offset-4 hover:text-ink";
 
@@ -24,7 +23,7 @@ export function Biography({ bio, today, checkedOn }: { bio: Bio; today: string; 
   if (!rows.length && !summary) return null;
   const sources = sourcesOf([born, died, birthplace, height, weight, measurements]);
   return (
-    <section ref={revealOnScroll} className="mt-[34px] max-w-[760px]">
+    <section className="mt-[34px] max-w-[760px]">
       <h2 className="text-[30px]">Biography</h2>
       {summary && <p className="mt-4 max-w-[62ch]">{summary.value}</p>}
       <dl className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(45%,170px),1fr))] gap-x-6 gap-y-5">

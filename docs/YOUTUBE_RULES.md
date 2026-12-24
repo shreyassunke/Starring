@@ -62,12 +62,7 @@ Keep this up to date.
 
 **Follows the rules**
 - Reels: nothing in front of the player, and it plays only when at least 60% visible.
-- The clip beside an actor's name (`profile-clip.tsx`):
-  - It isn't behind the name, because nothing may be in front of the player. It fills the space next to it instead, or above it on small screens.
-  - The site's sticky header would slide over it, so the header scrolls away with the page until the clip is off screen. An open dialog takes the player off the page, which pauses it, and leaves the thumbnail.
-  - It plays silently, one player at a time, only when at least 60% visible and the browser tab is showing. Its controls are off through the documented `controls=0`. The title and logo YouTube shows at the start stay.
-  - The line under it names the film and says that the clip is from YouTube.
-- Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Filmography and Television headings always says the clips are from YouTube, and each card names it under a pointer.
+- Scene cards on film pages show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Scenes heading always says the clips are from YouTube, and each card names it under a pointer. Actor profiles show film posters, not thumbnails.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
   - Nothing sits in front of the review page's player.
@@ -77,7 +72,7 @@ Keep this up to date.
   - They come only from trusted channels, and those made for kids or not embeddable are left out.
   - Descriptions are read to tell scenes from promotions, and then dropped.
   - Only the video's id, its shape, and the film's name and year from our own catalogue are kept. YouTube's titles and channel names aren't stored, not even in the log of lookups.
-  - They play like any other reel, and only as thumbnails on profiles.
+  - They play like any other reel, and only as thumbnails on film pages.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
 
 **Known breaches**

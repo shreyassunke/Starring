@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FilmCredit } from "@/lib/catalogue";
-import { findPictures, withTmdb } from "./tmdb";
+import { findFilmDetails, findPictures, withTmdb } from "./tmdb";
 import { findPhotosOf } from "./wikidata";
 
 const film = (over: Partial<FilmCredit>): FilmCredit => ({ id: "Q1", title: "Devi", year: 2016, kind: "film", tmdbId: null, role: null, posterPath: null, ...over });
@@ -42,6 +42,49 @@ describe("posters", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     answer({});
     expect(await posters(film({ tmdbId: 7 }))).toEqual([null]);
+  });
+});
+
+describe("a film's details", () => {
+  const heat = {
+    id: 949, title: "Heat", original_title: "Heat", overview: "A thief and a detective.", tagline: "", release_date: "1995-12-15", runtime: 170,
+    genres: [{ name: "Crime" }], production_countries: [{ name: "United States" }], original_language: "en", poster_path: "/p.jpg", backdrop_path: "/b.jpg",
+    credits: {
+      cast: [{ id: 2, name: "Bob", character: "Neil", profile_path: null, order: 1 }, { id: 1, name: "Al", character: "", profile_path: "/al.jpg", order: 0 }],
+      crew: [{ name: "Michael Mann", job: "Director" }, { name: "Michael Mann", job: "Writer" }, { name: "Ann", job: "Screenplay" }, { name: "Ann", job: "Writer" }, { name: "Joe", job: "Driver" }],
+    },
+  };
+  const heatFilm = { id: "Q1", title: "Heat", year: 1995, kind: "film" as const, tmdbId: 949 };
+
+  it("are who made it, who is in it, and what is known about it", async () => {
+    answer({ "/movie/949": heat });
+    expect(await findFilmDetails(heatFilm, null)).toEqual({
+      overview: "A thief and a detective.", tagline: null, originalTitle: null, madeBy: ["Michael Mann"], writers: ["Michael Mann", "Ann"],
+      released: "1995-12-15", minutes: 170, seasons: null, episodes: null, genres: ["Crime"], countries: ["United States"], language: "English",
+      posterPath: "/p.jpg", backdropPath: "/b.jpg", source: "https://www.themoviedb.org/movie/949",
+      cast: [{ tmdbId: 1, name: "Al", role: null, portraitPath: "/al.jpg" }, { tmdbId: 2, name: "Bob", role: "Neil", portraitPath: null }],
+    });
+  });
+  it("work for a series, which has creators, seasons and several roles a person", async () => {
+    answer({
+      "/tv/7": {
+        id: 7, name: "Show", original_name: "Serie", first_air_date: "2008-01-20", number_of_seasons: 5, number_of_episodes: 62, original_language: "fr",
+        created_by: [{ name: "Vince" }], aggregate_credits: { cast: [{ id: 3, name: "Cy", order: 0, roles: [{ character: "Walt" }, { character: "Twin" }] }], crew: [] },
+      },
+    });
+    expect(await findFilmDetails({ id: "Q2", title: "Show", year: 2008, kind: "tv", tmdbId: 7 }, null)).toMatchObject({
+      madeBy: ["Vince"], originalTitle: "Serie", language: "French", seasons: 5, episodes: 62, minutes: null, cast: [{ name: "Cy", role: "Walt, Twin" }],
+    });
+  });
+  it("find a film without a TMDB id through someone in it", async () => {
+    answer({ "/person/1/combined_credits": { cast: [{ id: 949, media_type: "movie", title: "Heat", release_date: "1995-12-15" }] }, "/movie/949": heat });
+    expect(await findFilmDetails({ ...heatFilm, tmdbId: null }, 1)).toMatchObject({ minutes: 170 });
+    expect(await findFilmDetails({ ...heatFilm, tmdbId: null }, null)).toBeNull();
+  });
+  it("are missing when TMDB fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    answer({});
+    expect(await findFilmDetails(heatFilm, null)).toBeNull();
   });
 });
 

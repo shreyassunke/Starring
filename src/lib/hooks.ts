@@ -87,9 +87,9 @@ const collectionActions = {
     else dropScenes([scene.id]);
     accountStore.updateLog((l) => removeEntries(l, [scene.id]));
   },
-  /** Undoes every change to an actor's seed scenes. */
-  restoreScenes(actorId: string) {
-    dropScenes(seed.scenes.filter((s) => s.actorId === actorId).map((s) => s.id));
+  /** Undoes every change to these seed scenes. */
+  restoreScenes(sceneIds: string[]) {
+    dropScenes(sceneIds.filter((id) => seed.scenes.some((s) => s.id === id)));
   },
   /** Throws an Error worth showing, with the actor still there, if that fails. */
   async deleteActor(actor: Actor): Promise<void> {
