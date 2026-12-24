@@ -49,7 +49,10 @@ describe("telling whether a title names an actor", () => {
 
   it.each([
     ["Prabhas SPARKS Trouble for Tamannaah | Baahubali: The Beginning", "Tamannaah Bhatia", true],
-    ["Watch full video | Baahubali The Beginning Scenes - #prabhas #tamannaahbhatia", "Tamannaah Bhatia", true],
+    // Channels put the whole cast in the hashtags of every clip, whoever is in it.
+    ["Watch full video | Baahubali The Beginning Scenes - #prabhas #tamannaahbhatia", "Tamannaah Bhatia", false],
+    ["Baahubali The Beginning Scenes #Tamannaah #Bhatia", "Tamannaah Bhatia", false],
+    ["Tamannaah Bhatia in Baahubali The Beginning #tamannaahbhatia #prabhas", "Tamannaah Bhatia", true],
     ["Baahubali: The Beginning | Anushka Sharma visits the set", "Anushka Shetty", false],
     ["Baahubali: The Beginning | Vijay at his best", "Vijay Sethupathi", false],
     ["Baahubali | Tamannaah's big moment", "Tamannaah Bhatia", false],

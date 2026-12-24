@@ -61,22 +61,28 @@ export type FilmNames = { film: string; year: number; actorName: string };
  * Reads an upload's title. The answer says whether it names a film, and whether it names the actor.
  * A film with a one-word title, such as "Black", also needs the actor or the year: that word alone
  * is in too many titles. "Drishyam 3" doesn't name "Drishyam".
+ *
+ * Hashtags help tell which film it is, but never say that the actor is in the clip: channels put the whole cast in the
+ * hashtags of every clip.
  */
 export function readClipTitle(title: string): (names: FilmNames) => { namesFilm: boolean; namesActor: boolean } {
   const inOrder = words(title);
   const found = new Set(inOrder);
+  const untagged = title.replace(/#\S+/g, " ");
+  const outsideTags = new Set(words(untagged));
   return ({ film, year, actorName }) => {
     const wanted = knownWords(film);
     if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false };
     const name = knownWords(actorName);
     // Hashtags run a name together.
-    const fullName = name.every((w) => found.has(w)) || found.has(name.join(""));
+    const isNamed = name.every((w) => found.has(w)) || found.has(name.join(""));
     const last = wanted.at(-1) ?? "";
     const isSequel = inOrder.some(
       (w, i) => (inOrder[i - 1] === last && /^[2-9]$/.test(w)) || (w.startsWith(last) && /^[2-9]$/.test(w.slice(last.length))),
     );
-    const namesFilm = !isSequel && (wanted.length > 1 || fullName || found.has(String(year)));
-    return { namesFilm, namesActor: fullName || (namesFilm && usesFirstName(title, name)) };
+    const namesFilm = !isSequel && (wanted.length > 1 || isNamed || found.has(String(year)));
+    const fullName = name.every((w) => outsideTags.has(w));
+    return { namesFilm, namesActor: fullName || (namesFilm && usesFirstName(untagged, name)) };
   };
 }
 
