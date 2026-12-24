@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type ActorInput, isOwnActor } from "./collection";
-import { type Actor, type Collection, type FoundClip, type Scene, foundClipSchema } from "./schema";
+import { type Actor, type Collection, type FoundClip, type Log, type Scene, foundClipSchema } from "./schema";
 
 /** What the app finds by itself for an actor: who they are in the catalogue, and clips of them. */
 
@@ -17,14 +17,17 @@ const PREFIX = "y-";
 /** Whether the app found this scene, rather than a person choosing it. */
 export const isFoundScene = (sceneId: string) => sceneId.startsWith(PREFIX);
 
-/** A found clip as a scene. The id is always the same, so it can't be added twice. YouTube's own title may not be kept. */
-export function clipScene(actorId: string, { youtubeId, film, year, format }: FoundClip): Scene {
+/**
+ * A found clip as a scene. The id is always the same, so it can't be added twice. YouTube's own title may not be kept,
+ * so clips of one film are told apart by number.
+ */
+export function clipScene(actorId: string, { youtubeId, film, year, format }: FoundClip, number = 1): Scene {
   return {
     id: `${PREFIX}${youtubeId}-${actorId}`.slice(0, 100),
     actorId,
     film,
     year,
-    title: "Official clip",
+    title: number > 1 ? `Official clip ${number}` : "Official clip",
     why: "",
     youtubeId,
     startSeconds: null,
@@ -37,20 +40,35 @@ export function clipScene(actorId: string, { youtubeId, film, year, format }: Fo
 
 /** The clips someone doesn't have yet, as scenes. One they removed is still in `scenes`, hidden, and stays away. */
 function newScenes(scenes: Scene[], actorId: string, clips: FoundClip[]): Scene[] {
-  const have = new Set(scenes.filter((s) => s.actorId === actorId).flatMap((s) => [s.id, s.youtubeId]));
-  return clips.map((clip) => clipScene(actorId, clip)).filter((s) => !have.has(s.id) && !have.has(s.youtubeId));
+  const theirs = scenes.filter((s) => s.actorId === actorId);
+  const have = new Set(theirs.flatMap((s) => [s.id, s.youtubeId]));
+  const titles = new Set(theirs.map((s) => `${s.film} ${s.title}`));
+  return clips.flatMap((clip) => {
+    if (have.has(clip.youtubeId) || have.has(clipScene(actorId, clip).id)) return [];
+    let number = 1;
+    while (titles.has(`${clip.film} ${clipScene(actorId, clip, number).title}`)) number++;
+    const scene = clipScene(actorId, clip, number);
+    titles.add(`${scene.film} ${scene.title}`);
+    return [scene];
+  });
 }
 
 /**
- * The collection with the clips found for a built-in or catalogue actor. They are the same for everyone, so
- * they are saved for a person only once that person logs or edits one.
+ * The collection with the clips the catalogue has for an actor. They are the same for everyone, so they are saved for
+ * a person only once that person logs or edits one. A clip saved earlier for an actor someone added isn't shown when
+ * it is no longer among the finds, unless the person changed or logged it.
  */
-export function withSharedClips(collection: Collection, additions: Collection, actor: Actor, clips: FoundClip[]): Collection {
+export function withSharedClips(collection: Collection, additions: Collection, actor: Actor, clips: FoundClip[], log: Log = {}): Collection {
   if (additions.actors.some((a) => a.id === actor.id && a.hidden)) return collection;
-  const shared = newScenes([...collection.scenes, ...additions.scenes], actor.id, clips);
-  if (!shared.length) return collection;
+  const current = new Set(clips.map((c) => c.youtubeId));
+  // The id holds the video the app found, so a different one is the person's own choice.
+  const isAsFound = (s: Scene) => !!s.youtubeId && s.id.startsWith(`${PREFIX}${s.youtubeId}-`) && !s.media && !s.thumbnailId;
+  const outdated = (s: Scene) => current.size > 0 && s.actorId === actor.id && isAsFound(s) && !log[s.id] && !current.has(s.youtubeId ?? "");
+  const kept = collection.scenes.filter((s) => !outdated(s));
+  const shared = newScenes([...kept, ...additions.scenes.filter((s) => !outdated(s))], actor.id, clips);
+  if (!shared.length && kept.length === collection.scenes.length) return collection;
   const known = collection.actors.some((a) => a.id === actor.id);
-  return { actors: known ? collection.actors : [...collection.actors, actor], scenes: [...collection.scenes, ...shared] };
+  return { actors: known ? collection.actors : [...collection.actors, actor], scenes: [...kept, ...shared] };
 }
 
 /**

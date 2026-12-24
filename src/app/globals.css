@@ -113,32 +113,189 @@
   }
 
   /*
-   * An actor's scenes. Tiles are sized from the screen's height and rows fill its width, so the
-   * number per row follows the screen's shape. At least two rows fit, and there are never fewer than two columns.
-   * On phones it is one sheet: edge to edge, square, with a hairline so that dark pictures don't merge.
+   * Films with scenes. On phones: the poster and title, then the scenes below, two to a row and edge to edge, with a
+   * hairline so that dark pictures don't merge. An odd one out leads at full width.
    */
-  .scene-grid {
-    --gap: 1px;
-    /* The extra makes up for the page padding and gaps it takes over, which would otherwise squeeze in a third column. */
-    --tile: calc(19svh + 21px);
+  .film-rows {
     --corner: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - var(--gap) / 2), var(--tile)), 1fr));
-    gap: var(--gap);
+    gap: 32px;
+  }
+  .film-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px 16px;
+    align-items: end;
+  }
+  .film-poster {
+    grid-area: 1 / 1;
+  }
+  .film-text {
+    grid-area: 1 / 2;
+  }
+  .film-scenes {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
     /* Cancels the page's side padding. */
     margin-inline: -20px;
-  }
-  @media (width >= 760px) {
-    .scene-grid {
-      --gap: 16px;
-      --corner: 10px;
-      margin-inline: 0;
-      --tile: clamp(240px, 40svh, 560px);
+    > li {
+      aspect-ratio: 1;
     }
-    /* Room for the row that wide screens have space for. */
-    body:has(.scene-grid) {
+    > li:first-child:nth-last-child(odd) {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 9;
+    }
+  }
+  /*
+   * From here the scenes stand beside the poster, as tall as it is. Films share a line and grow together until it is
+   * full, so everything on it has one height. Each is as wide as its poster (2:3) and up to --cols scenes (16:9).
+   */
+  @media (width >= 760px) {
+    .film-rows {
+      --cols: 2;
+      --row: 150px;
+      --gap: 12px;
+      --corner: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 36px 28px;
+      /* Keeps a short last line at its own size. */
+      &::after {
+        content: "";
+        flex: 1000 1 0;
+      }
+    }
+    .film-row {
+      --across: min(var(--n), var(--cols));
+      --shape: calc(2 / 3 + var(--across) * 16 / 9);
+      flex: var(--shape) 1 calc(var(--shape) * var(--row) + var(--across) * var(--gap));
+      min-width: 0;
+      /* A film alone on its line would otherwise dwarf the rest. */
+      max-width: calc(var(--shape) * var(--row) * 1.35 + var(--across) * var(--gap));
+      grid-template-columns: minmax(0, 0.6667fr) repeat(min(var(--n), var(--cols)), minmax(0, 1.7778fr));
+      gap: 12px var(--gap);
+      align-items: start;
+    }
+    .film-text {
+      grid-area: 1 / 1 / auto / -1;
+    }
+    .film-poster {
+      grid-area: 2 / 1;
+    }
+    .film-scenes {
+      grid-area: 2 / 2 / auto / -1;
+      grid-template-columns: subgrid;
+      gap: var(--gap);
+      margin-inline: 0;
+      > li,
+      > li:first-child:nth-last-child(odd) {
+        grid-column: auto;
+        aspect-ratio: 16 / 9;
+      }
+    }
+    /* Room for the longer lines that wide screens have space for. */
+    body:has(.film-rows, .poster-grid, .picture-rows) {
       --page: 3840px;
     }
+  }
+  @media (width >= 1120px) {
+    .film-rows {
+      --cols: 3;
+      --row: 164px;
+    }
+  }
+  @media (width >= 1500px) {
+    .film-rows {
+      --cols: 4;
+      --row: 172px;
+    }
+  }
+  @media (width >= 2200px) {
+    .film-rows {
+      --row: 220px;
+    }
+  }
+
+  .poster-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  @media (width >= 760px) {
+    .poster-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 32px 20px;
+    }
+  }
+
+  /* Pictures keep their shape, and grow together until each row is full. */
+  .picture-rows {
+    --row: 150px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    li {
+      flex: var(--ratio) 1 calc(var(--ratio) * var(--row));
+      aspect-ratio: var(--ratio);
+    }
+    /* Keeps a short last row at its own size. */
+    &::after {
+      content: "";
+      flex: 1000 1 0;
+    }
+    button {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 2px;
+      background: var(--line);
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.2s ease-out;
+    }
+    button:hover img {
+      opacity: 0.85;
+    }
+  }
+  @media (width >= 760px) {
+    .picture-rows {
+      --row: 260px;
+      gap: 12px;
+    }
+  }
+  /* Always dark, like the reels. */
+  .picture-viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    background: #0a0a0b;
+    color: #f4f2ee;
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+  .viewer-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 999px;
+    transition: border-color 0.2s;
+  }
+  .viewer-button:hover {
+    border-color: rgb(255 255 255 / 0.6);
   }
 
   /* One scene: a picture, with its title and edit button fading in on it. Nothing moves. */

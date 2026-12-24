@@ -68,13 +68,26 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
   return ({ film, year, actorName }) => {
     const wanted = knownWords(film);
     if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false };
-    const namesActor = knownWords(actorName).every((w) => found.has(w));
+    const name = knownWords(actorName);
+    // Hashtags run a name together.
+    const fullName = name.every((w) => found.has(w)) || found.has(name.join(""));
     const last = wanted.at(-1) ?? "";
     const isSequel = inOrder.some(
       (w, i) => (inOrder[i - 1] === last && /^[2-9]$/.test(w)) || (w.startsWith(last) && /^[2-9]$/.test(w.slice(last.length))),
     );
-    return { namesFilm: !isSequel && (wanted.length > 1 || namesActor || found.has(String(year))), namesActor };
+    const namesFilm = !isSequel && (wanted.length > 1 || fullName || found.has(String(year)));
+    return { namesFilm, namesActor: fullName || (namesFilm && usesFirstName(title, name)) };
   };
+}
+
+/**
+ * Whether a title calls someone by their first name alone, as in "Trouble for Tamannaah". Only a long name is telling
+ * enough, and one followed by another capital may be someone else: "Anushka Sharma" isn't Anushka Shetty.
+ */
+function usesFirstName(title: string, [first = "", ...rest]: string[]): boolean {
+  if (first.length < 6 || !rest.length) return false;
+  const inOrder = title.match(/[\p{L}\p{M}\p{N}'’]+|[^\s]/gu) ?? [];
+  return inOrder.some((word, i) => words(word)[0] === first && !/^\p{Lu}/u.test(inOrder[i + 1] ?? ""));
 }
 
 export type Candidate = { youtubeId: string; title: string; handle: string };

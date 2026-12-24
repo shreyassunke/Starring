@@ -123,9 +123,9 @@ describe("finding who an added actor is", () => {
 });
 
 describe("finding clips for them", () => {
-  const video = (id: string, title: string, over: object = {}) => ({
+  const video = (id: string, title: string, over: object = {}, description = "") => ({
     id,
-    snippet: { title, channelTitle: "A channel" },
+    snippet: { title, channelTitle: "A channel", description },
     contentDetails: { duration: "PT2M" },
     status: { privacyStatus: "public", embeddable: true, madeForKids: false },
     player: { embedWidth: "405", embedHeight: "720" },
@@ -145,22 +145,27 @@ describe("finding clips for them", () => {
   const clips = async (now?: Date) => (await lookUpActor(db, wanted, { now })).clips;
   beforeEach(() => savePerson(db, kajal));
 
-  it("keeps one from each film, with its shape, and asks once a month", async () => {
+  it("keeps the best four of each film, films taking turns, and asks once a month", async () => {
     const fetch = youtube([
-      video("aaaaaaaaaaa", "Magadheera 2009 | Kajal Aggarwal | Scene"),
-      video("bbbbbbbbbbb", "Magadheera 2009 | Kajal Aggarwal | Another"),
-      video("ccccccccccc", "Thuppakki 2012 | Kajal Agarwal"),
+      ...["a", "b", "c", "d"].map((id) => video(id.repeat(11), "Magadheera 2009 | Kajal Aggarwal")),
+      video("eeeeeeeeeee", "Magadheera 2009 | Kajal Aggarwal | Movie Scene"),
+      video("fffffffffff", "Thuppakki 2012 | Kajal Agarwal"),
     ]);
+    const magadheera = { film: "Magadheera", year: 2009, format: "vertical" };
     const found = [
-      { youtubeId: "aaaaaaaaaaa", film: "Magadheera", year: 2009, format: "vertical" },
-      { youtubeId: "ccccccccccc", film: "Thuppakki", year: 2012, format: "vertical" },
+      { youtubeId: "eeeeeeeeeee", ...magadheera },
+      { youtubeId: "fffffffffff", film: "Thuppakki", year: 2012, format: "vertical" },
+      ...["a", "b", "c"].map((id) => ({ youtubeId: id.repeat(11), ...magadheera })),
     ];
     expect(await clips()).toEqual(found);
     const asked = fetch.mock.calls.length;
     expect(await clips()).toEqual(found);
     expect(fetch).toHaveBeenCalledTimes(asked);
     await clips(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
-    expect(fetch.mock.calls.length).toBeGreaterThan(asked);
+    const monthLater = fetch.mock.calls.length;
+    expect(monthLater).toBeGreaterThan(asked);
+    await lookUpActor(db, wanted, { refresh: true });
+    expect(fetch.mock.calls.length).toBeGreaterThan(monthLater);
   });
   it.each([
     ["doesn't name the actor", video("aaaaaaaaaaa", "Magadheera 2009 | Ram Charan")],
@@ -168,12 +173,26 @@ describe("finding clips for them", () => {
     ["is a promo", video("aaaaaaaaaaa", "Magadheera | Coming Soon | Kajal Aggarwal")],
     ["is a cinema spot", video("aaaaaaaaaaa", "Magadheera | In Cinemas Now | Kajal Aggarwal")],
     ["is a lyric video", video("aaaaaaaaaaa", "Panchadara - Lyric Video | Magadheera | Kajal Aggarwal")],
+    ["is an interview", video("aaaaaaaaaaa", "Kajal Aggarwal: Love or War? | Magadheera", {}, "Catch Kajal Aggarwal discuss her longest shoot.")],
+    ["came out before the film did", video("aaaaaaaaaaa", "Meet Indu | Kajal Aggarwal | Magadheera", {}, "Magadheera, coming on 30th July.")],
+    ["is cut from many films", video("aaaaaaaaaaa", "Best Of Kajal Aggarwal | Magadheera & More")],
+    ["is a song", video("aaaaaaaaaaa", "Panchadara | Romantic Song | Magadheera | Kajal Aggarwal")],
+    ["is a song's video", video("aaaaaaaaaaa", "Panchadara (Video) Magadheera | Kajal Aggarwal")],
+    ["is a sketch with other channels", video("aaaaaaaaaaa", "Best Friends | @someone, Kajal Aggarwal | Magadheera")],
+    ["a person ruled out", video("vjfefv4OFxo", "Magadheera Kajal Aggarwal")],
     ["is over before it starts", video("aaaaaaaaaaa", "Magadheera Kajal Aggarwal", { contentDetails: { duration: "PT12S" } })],
     ["plays in one country", video("aaaaaaaaaaa", "Magadheera Kajal Aggarwal", { contentDetails: { duration: "PT2M", regionRestriction: { allowed: ["IN"] } } })],
     ["is made for kids", video("aaaaaaaaaaa", "Magadheera Kajal Aggarwal", { status: { privacyStatus: "public", embeddable: true, madeForKids: true } })],
   ])("refuses a clip that %s", async (_, item) => {
     youtube([item]);
     expect(await clips()).toEqual([]);
+  });
+  it("accepts a clip whose description says who she plays in it", async () => {
+    youtube([
+      video("aaaaaaaaaaa", "The Chariot Race | Magadheera 2009", {}, "Indu (Kajal Aggarwal) is taken from the palace."),
+      video("bbbbbbbbbbb", "The Bike Race | Magadheera 2009", {}, "Watch Magadheera, starring Ram Charan and Kajal Aggarwal."),
+    ]);
+    expect((await clips()).map((c) => c.youtubeId)).toEqual(["aaaaaaaaaaa"]);
   });
   it("refuses channels we don't trust", async () => {
     youtube([video("aaaaaaaaaaa", "Magadheera Kajal Aggarwal")], "@somebody");

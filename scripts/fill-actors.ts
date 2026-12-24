@@ -12,6 +12,7 @@ import { allUploads } from "./channel-uploads";
  *
  *   npm run actors:fill                 everyone
  *   npm run actors:fill -- --own        only actors people added
+ *   npm run actors:fill -- --refresh    everyone, looking for clips again even where we have some
  *   npm run actors:fill -- --dry-run    list who is missing something, and change nothing
  *
  * It names actors, never the people who added them.
@@ -62,7 +63,7 @@ if (!process.argv.includes("--own")) {
       if (!person.clips.length) console.log(`${person.name}: no clips in the catalogue`);
       continue;
     }
-    const { clips, clipsFailed } = await findClips(db, person, { uploads });
+    const { clips, clipsFailed } = await findClips(db, person, { uploads, refresh: process.argv.includes("--refresh") });
     if (clipsFailed) problems.push(`${person.name}: YouTube couldn't be asked for clips`);
     else console.log(`${person.name}: ${clips.length} clips`);
   }

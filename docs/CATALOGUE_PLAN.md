@@ -1,6 +1,6 @@
 # Plan: a film catalogue that supports thousands of actors
 
-Status: steps 1 to 5 are built (23 December 2026). Still to do: import more than a small sample, which needs `WIKIMEDIA_CONTACT`; review the clips; and step 6, which waits until the import has run cleanly by hand a few times. `CLAUDE.md` describes the result.
+Status: steps 1 to 5 are built (23 December 2026). Still to do: import more than a small sample, which needs `WIKIMEDIA_CONTACT`; review the clips; and step 6, which waits until the import has run cleanly by hand a few times. `CLAUDE.md` describes the result. The plan for importing thousands of actors is in `INGESTION_PLAN.md`.
 
 ## Goal
 
@@ -223,7 +223,7 @@ An actor who is new to the collection gets their name, cinemas and credited phot
 
 - An actor someone adds is linked to who they are in the catalogue (`actors.person_slug`), and their profile shows that person's biography, films and awards. Someone who isn't in the catalogue yet is imported from Wikidata.
 - A match needs nearly the same name, or one of Wikidata's other names for them, and a shared cinema. The better known of two namesakes wins.
-- Nobody approves the clips found this way, unlike those of `scenes:find`. So the rules are stricter: a trusted channel, a title that names both the film and the actor, playable everywhere, one from each film, and six at most. They are called "Official clip" and have no note, because nobody has watched them.
+- Nobody approves the clips found this way, unlike those of `scenes:find`. So the rules are stricter: a trusted channel, a title that names the film and the actor (or a description that says who they play), playable everywhere, and no songs, interviews or promotions. There are at most four from each film and 24 in all. `data/blocked-clips.json` lists clips a person ruled out for everyone. They are called "Official clip" and have no note, because nobody has watched them.
 - They are kept in `people.clips` and looked for again after 30 days, or after 7 when there were none.
 
 ### Step 6: Automatic updates

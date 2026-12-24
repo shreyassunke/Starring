@@ -18,6 +18,7 @@ import { slugBase } from "@/lib/collection";
 import type { FoundClip, Region } from "@/lib/schema";
 import handFactsJson from "../../data/bio-facts.json";
 import seedPeople from "../../data/seed-people.json";
+import { isBlocked } from "./clip-finder";
 import type { Database, Db } from "./db";
 
 /** Every query for the catalogue: people, films, credits and awards. It never touches a user's data. */
@@ -160,10 +161,12 @@ export async function findPerson(db: Db, slug: string): Promise<Person | null> {
   const titles = new Map(films.map((f) => [f.id, f.title]));
   return {
     ...person,
+    clips: person.clips.filter((c) => !isBlocked(c.youtubeId)),
     portraitPath: person.photo && `/commons/${person.photo.file}`,
     bio: withoutMinorsBody({ ...NO_BIO, ...person.bio, ...handFacts[slug] }, new Date().toISOString().slice(0, 10)),
     checkedOn: imported_at.toISOString().slice(0, 10),
     films: films.map((f) => ({ ...f, posterPath: null })),
+    pictures: [],
     awards: awards.map(({ film_id, ...award }): Award => {
       const title = film_id && titles.get(film_id);
       return { ...award, film: film_id && title ? { id: film_id, title } : null };

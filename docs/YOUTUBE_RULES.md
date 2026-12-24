@@ -62,7 +62,7 @@ Keep this up to date.
 
 **Follows the rules**
 - Reels: nothing in front of the player, and it plays only when at least 60% visible.
-- Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. They name YouTube as the source.
+- Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Filmography and Television headings always says the clips are from YouTube, and each card names it under a pointer.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
   - Nothing sits in front of the review page's player.
@@ -70,6 +70,7 @@ Keep this up to date.
   - Clips that are made for kids or can't be embedded are left out.
 - Clips the app finds by itself for an actor (`src/server/actor-lookup.ts`):
   - They come only from trusted channels, and those made for kids or not embeddable are left out.
+  - Descriptions are read to tell scenes from promotions, and then dropped.
   - Only the video's id, its shape, and the film's name and year from our own catalogue are kept. YouTube's titles and channel names aren't stored, not even in the log of lookups.
   - They play like any other reel, and only as thumbnails on profiles.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
@@ -80,4 +81,4 @@ Keep this up to date.
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
 - Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`. Found clips are checked when found, and again only when an actor's clips are looked for again.
-- YouTube named beside thumbnails at rest on actor profiles. Now it shows only under a pointer or keyboard focus, or always on touch screens. YouTube's logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.
+- A decision on whether to show YouTube's logo beside thumbnails, and not only its name. The logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

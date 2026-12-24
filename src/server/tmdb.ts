@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { Film, FilmCredit, PersonSummary } from "@/lib/catalogue";
+import { type Film, type FilmCredit, type PersonSummary, type Picture, plain } from "@/lib/catalogue";
 
 /**
- * Posters, character names, clips and missing headshots from TMDB. Optional: without a key, or when
+ * Posters, character names, pictures, clips and missing headshots from TMDB. Optional: without a key, or when
  * TMDB fails, pages show less. Nothing is stored; Next keeps each answer for 30 days, inside TMDB's six-month limit.
  */
 
@@ -13,11 +13,19 @@ const creditsSchema = z.object({
     z.object({
       id: z.number(),
       media_type: z.string(),
+      title: z.string().nullish(),
+      name: z.string().nullish(),
+      release_date: z.string().nullish(),
+      first_air_date: z.string().nullish(),
       poster_path: z.string().nullish(),
       character: z.string().nullish(),
     }),
   ),
 });
+
+const posterSchema = z.object({ poster_path: z.string().nullish() });
+/** Films to ask about one by one, when TMDB doesn't list the actor in them. */
+const MOST_ASKED = 20;
 
 /** Its errors never hold the address, which can contain the key. */
 async function ask<T>(path: string, schema: z.ZodType<T>, key: string, params: Record<string, string> = {}): Promise<T> {
@@ -41,11 +49,27 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
   if (!key || !personTmdbId) return films;
   try {
     const { cast } = await ask(`/person/${personTmdbId}/combined_credits`, creditsSchema, key);
-    const known = new Map(cast.map((c) => [`${c.media_type === "tv" ? "tv" : "film"}${c.id}`, c]));
-    return films.map((film) => {
-      const found = film.tmdbId ? known.get(`${film.kind}${film.tmdbId}`) : undefined;
+    const kindOf = (c: (typeof cast)[number]) => (c.media_type === "tv" ? "tv" : "film");
+    const known = new Map(cast.map((c) => [`${kindOf(c)}${c.id}`, c]));
+    const byTitle = (film: FilmCredit) =>
+      cast.find((c) => {
+        const year = Number((c.release_date || c.first_air_date || "").slice(0, 4));
+        return kindOf(c) === film.kind && !!year && !!film.year && Math.abs(year - film.year) <= 1 && plain(c.title ?? c.name ?? "") === plain(film.title);
+      });
+    const joined = films.map((film) => {
+      const found = film.tmdbId ? known.get(`${film.kind}${film.tmdbId}`) : byTitle(film);
       return found ? { ...film, role: found.character || film.role, posterPath: found.poster_path ?? null } : film;
     });
+    const unlisted = joined.filter((f) => f.tmdbId && !known.has(`${f.kind}${f.tmdbId}`)).slice(0, MOST_ASKED);
+    const posters = new Map(
+      await Promise.all(
+        unlisted.map(async (f) => {
+          const found = await ask(`/${f.kind === "tv" ? "tv" : "movie"}/${f.tmdbId}`, posterSchema, key).catch(() => null);
+          return [f.id, found?.poster_path ?? null] as const;
+        }),
+      ),
+    );
+    return joined.map((f) => (posters.has(f.id) ? { ...f, posterPath: posters.get(f.id) ?? null } : f));
   } catch (error) {
     console.error("TMDB details are missing:", error instanceof Error ? error.message : "unknown error");
     return films;
@@ -70,6 +94,34 @@ export async function withPortraits<T extends Pick<PersonSummary, "tmdbId" | "po
       }
     }),
   );
+}
+
+const imageSchema = z.object({ file_path: z.string(), width: z.number(), height: z.number() });
+const portraitsSchema = z.object({ profiles: z.array(imageSchema) });
+const taggedSchema = z.object({ results: z.array(imageSchema.extend({ image_type: z.string() })) });
+
+/** Portraits and film stills of someone. Never throws. */
+export async function findPictures(personTmdbId: number | null): Promise<Picture[]> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key || !personTmdbId) return [];
+  const orNone = (error: unknown) => {
+    console.error("TMDB pictures are missing:", error instanceof Error ? error.message : "unknown error");
+    return [];
+  };
+  const [portraits, stills] = await Promise.all([
+    ask(`/person/${personTmdbId}/images`, portraitsSchema, key).then((r) => r.profiles, orNone),
+    // Posters are in the filmography already.
+    ask(`/person/${personTmdbId}/tagged_images`, taggedSchema, key).then((r) => r.results.filter((i) => i.image_type !== "poster"), orNone),
+  ]);
+  const once = new Map([...portraits, ...stills].map((i) => [i.file_path, i]));
+  return [...once.values()].map(({ file_path, width, height }) => ({
+    src: `https://image.tmdb.org/t/p/w500${file_path}`,
+    large: `https://image.tmdb.org/t/p/w1280${file_path}`,
+    width,
+    height,
+    source: `https://www.themoviedb.org/person/${personTmdbId}`,
+    credit: null,
+  }));
 }
 
 const videosSchema = z.object({

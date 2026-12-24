@@ -7,7 +7,7 @@ import { useCataloguePerson } from "@/lib/catalogue-search";
 import { isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
-import type { Actor, Scene } from "@/lib/schema";
+import type { Actor } from "@/lib/schema";
 import { ActorFields, readActorFields } from "./actor-fields";
 import { LookupMessage, LookupStatus } from "./actor-finder";
 import { Biography } from "./bio";
@@ -15,9 +15,8 @@ import { ConfirmButton } from "./confirm-button";
 import { DeleteActor } from "./delete-actor";
 import { Awards, Filmography } from "./filmography";
 import { PhotoInput } from "./photo-input";
+import { Pictures } from "./pictures";
 import { Portrait } from "./portrait";
-import { SceneCard } from "./scene-card";
-import { SceneEditor } from "./scene-editor";
 
 /** For what replaces the button someone just used. */
 const takeFocus = (el: HTMLElement | null) => el?.focus();
@@ -31,6 +30,7 @@ const inSeed = (actorId: string) => seed.actors.some((a) => a.id === actorId);
 export function ActorProfile({ slug, person, today }: { slug: string; person: Person | "unavailable" | null; today: string }) {
   const hydrated = useHydrated();
   const { collection, additions, restoreActor } = useCollection();
+  const { log } = useLogbook();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   /** Who was just deleted here. An actor someone added leaves no other trace. */
@@ -88,8 +88,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
     );
   }
 
-  // Clips found for an actor someone added are already among their own scenes.
-  const shown = person && person !== "unavailable" ? withSharedClips(collection, additions, actor, person.clips) : collection;
+  const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, log) : collection;
   const scenes = scenesOf(shown.scenes, actor.id);
   const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
@@ -152,9 +151,9 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
         </div>
       )}
       {facts && <Biography bio={facts.bio} today={today} checkedOn={facts.checkedOn} />}
-      {/* A catalogue actor nobody has added scenes to: the button above says what to do. */}
-      {(scenes.length > 0 || !known) && <SceneGrid actor={actor} scenes={scenes} />}
-      {facts && <Filmography films={facts.films} thisYear={Number(today.slice(0, 4))} />}
+      <Filmography actor={actor} films={facts?.films ?? []} scenes={scenes} thisYear={Number(today.slice(0, 4))} />
+      {!scenes.length && !facts?.films.length && !linked.loading && <p className="py-10 text-mute">No films or scenes yet.</p>}
+      {facts && <Pictures name={actor.name} pictures={facts.pictures} />}
       {facts && <Awards awards={facts.awards} />}
     </>
   );
@@ -244,66 +243,5 @@ function PhotoButtons({ actorId }: { actorId: string }) {
         {error}
       </p>
     </>
-  );
-}
-
-function SceneGrid({ actor, scenes }: { actor: Actor; scenes: Scene[] }) {
-  const { log } = useLogbook();
-  const { additions, restoreScenes } = useCollection();
-  const [editingId, setEditingId] = useState<string>();
-  const [message, setMessage] = useState("");
-  const edited = scenes.find((s) => s.id === editingId);
-  const changed = new Set(additions.scenes.map((s) => s.id));
-  const canRestore = seed.scenes.some((s) => s.actorId === actor.id && changed.has(s.id));
-
-  return (
-    <section>
-      <h2 className="mt-[34px] mb-4 text-[30px]">Scenes</h2>
-      <p role="status" className="mb-3 text-[14px] text-acc empty:hidden">
-        {message}
-      </p>
-      {scenes.length ? (
-        <ul className="scene-grid">
-          {scenes.map((scene) => (
-            <SceneCard
-              key={scene.id}
-              scene={scene}
-              hue={actor.hue}
-              logged={!!log[scene.id]}
-              onEdit={() => {
-                setMessage("");
-                setEditingId(scene.id);
-              }}
-            />
-          ))}
-        </ul>
-      ) : (
-        <p className="py-8 text-mute">No scenes yet.</p>
-      )}
-      {canRestore && (
-        <ConfirmButton
-          armedLabel="Press again to restore. Your changes to them are lost."
-          onConfirm={() => {
-            restoreScenes(actor.id);
-            setMessage("The original scenes are back.");
-          }}
-          className="mt-2 min-h-11 text-[14px] text-mute underline underline-offset-4 hover:text-ink"
-        >
-          Restore the original scenes
-        </ConfirmButton>
-      )}
-      {edited && (
-        <SceneEditor
-          key={edited.id}
-          scene={edited}
-          actor={actor}
-          canRestore={seed.scenes.some((s) => s.id === edited.id)}
-          onClose={(done) => {
-            setEditingId(undefined);
-            setMessage(done ?? "");
-          }}
-        />
-      )}
-    </section>
   );
 }

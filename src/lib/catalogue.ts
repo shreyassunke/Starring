@@ -8,6 +8,18 @@ import { type Actor, type FoundClip, type Region, type Scene, foundClipSchema, r
 /** A picture on Wikimedia Commons. Its licence requires the credit to be shown with it. */
 export type Photo = { file: string; author: string; license: string; licenseUrl: string | null; source: string };
 
+/** A picture of someone. `credit` is null when it is from TMDB, which the About page credits. */
+const pictureSchema = z.object({
+  src: z.url({ protocol: /^https$/ }),
+  large: z.url({ protocol: /^https$/ }),
+  width: z.number(),
+  height: z.number(),
+  /** The page it came from. */
+  source: z.url({ protocol: /^https$/ }),
+  credit: z.object({ author: z.string(), license: z.string(), licenseUrl: z.string().nullable() }).nullable(),
+});
+export type Picture = z.infer<typeof pictureSchema>;
+
 /** Something we say about a person, and the page it came from. */
 const factSchema = <T extends z.ZodType>(value: T) => z.object({ value, source: z.url({ protocol: /^https$/ }) });
 export type Fact<T> = { value: T; source: string };
@@ -90,6 +102,8 @@ export type Person = PersonSummary & {
   awards: Award[];
   /** Found by the app, and chosen by nobody. */
   clips: FoundClip[];
+  /** From TMDB and Wikimedia Commons, looked up when shown. */
+  pictures: Picture[];
   /** The day these facts were last taken from their sources, like "2026-12-23". */
   checkedOn: string;
 };
@@ -137,6 +151,8 @@ export const personSchema: z.ZodType<Person> = z.object({
     }),
   ),
   clips: z.array(foundClipSchema),
+  // Answers cached before there were pictures have none.
+  pictures: z.array(pictureSchema).default([]),
   checkedOn: z.string(),
 });
 
@@ -213,15 +229,35 @@ export function oneList(matches: Actor[], collection: Actor[], people: PersonSum
 }
 
 const filmOfScene = new Map<string, string>(Object.entries(sceneFilms));
-const plain = (title: string) => title.normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+/** A title or name as its letters and digits alone. */
+export const plain = (title: string) => title.normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
 /** Built-in scenes name their film exactly. A person's own are matched by title and, within a year, date. */
 export function scenesInFilm(scenes: Scene[], film: Pick<Film, "id" | "title" | "year">): Scene[] {
   return scenes.filter((scene) => {
     const filmId = filmOfScene.get(scene.id);
     if (filmId) return filmId === film.id;
-    return plain(scene.film) === plain(film.title) && film.year !== null && Math.abs(scene.year - film.year) <= 1;
+    return isFilm(scene, film);
   });
+}
+
+/** Whether a title and year, as written on a scene, are this film's. */
+const isFilm = (scene: Pick<Scene, "film" | "year">, film: Pick<Film, "title" | "year">) =>
+  plain(scene.film) === plain(film.title) && film.year !== null && Math.abs(scene.year - film.year) <= 1;
+
+/** A film in someone's filmography, with their scenes from it. `id` is null when only a scene names it, so it has no page. */
+export type FilmWithScenes = Omit<FilmCredit, "id"> & { id: string | null; scenes: Scene[] };
+
+/** Every film, with the scenes from it. A scene from a film that isn't among them gets an entry of its own. */
+export function filmsWithScenes(films: FilmCredit[], scenes: Scene[]): FilmWithScenes[] {
+  const entries: FilmWithScenes[] = films.map((film) => ({ ...film, scenes: [] }));
+  for (const scene of scenes) {
+    const filmId = filmOfScene.get(scene.id);
+    const entry = entries.find((f) => (filmId && f.id === filmId) || isFilm(scene, f));
+    if (entry) entry.scenes.push(scene);
+    else entries.push({ id: null, title: scene.film, year: scene.year, kind: "film", tmdbId: null, role: null, posterPath: null, scenes: [scene] });
+  }
+  return entries;
 }
 
 export type FilmGroup<T> = { heading: string; films: T[] };
@@ -238,12 +274,11 @@ export function groupByDecade<T extends { title: string; year: number | null }>(
   return [...groups].map(([heading, inGroup]) => ({ heading, films: inGroup }));
 }
 
-/** The first `count` films, still in their groups. */
-export function firstFilms<T>(groups: FilmGroup<T>[], count: number): FilmGroup<T>[] {
+/** The films with scenes and the first `count` of the others, still in their groups. */
+export function firstFilms<T extends Pick<FilmWithScenes, "scenes">>(groups: FilmGroup<T>[], count: number): FilmGroup<T>[] {
   let left = count;
   return groups.flatMap(({ heading, films }) => {
-    const shown = films.slice(0, left);
-    left -= shown.length;
+    const shown = films.filter((f) => f.scenes.length > 0 || left-- > 0);
     return shown.length ? [{ heading, films: shown }] : [];
   });
 }

@@ -12,7 +12,7 @@ const PLAY_AFTER = 700;
 const PREVIEW_LENGTH = 15_000;
 
 /**
- * A scene on its actor's profile. At rest it is only a picture. Under a pointer or keyboard focus the title and the
+ * A scene on its actor's profile, beside its film's poster. At rest it is only a picture. Under a pointer or keyboard focus the title and the
  * edit button fade in on it, and nothing moves. Only someone's own video file plays here, silently: YouTube and other
  * sites' players bring their own titles and buttons, and nothing of ours may cover them. See docs/YOUTUBE_RULES.md.
  */
@@ -37,7 +37,7 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
 
   return (
     <li
-      className="scene-card aspect-9/16 md:aspect-video"
+      className="scene-card"
       style={{ "--h": hue }}
       onPointerEnter={(e) => {
         if (hasFile && e.pointerType === "mouse") playSoon();
@@ -56,10 +56,7 @@ export function SceneCard({ scene, hue, logged, onEdit }: { scene: Scene; hue: n
         )}
         <span aria-hidden="true" className="scene-caption">
           <span className="block font-display text-[19px] leading-[1.1] wrap-anywhere">{scene.title}</span>
-          <span className="mt-1 block text-[13px] opacity-75">
-            {scene.film} · {scene.year}
-            {scene.youtubeId && " · YouTube"}
-          </span>
+          {scene.youtubeId && <span className="mt-1 block text-[13px] opacity-75">YouTube</span>}
         </span>
       </Link>
       <button type="button" aria-label={`Edit ${scene.title}`} onClick={onEdit} className="scene-edit">

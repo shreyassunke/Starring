@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NO_BIO, type Person } from "@/lib/catalogue";
 import { actorSchema, sceneSchema } from "@/lib/schema";
+import { readClipTitle } from "@/lib/clip-search";
 import { type Candidate, type Video, clipProblems, matchUploads, rankCandidates } from "./clip-finder";
 import { type Approval, type SharedFiles, approveClip, loadShared } from "./review";
 
@@ -8,6 +9,7 @@ const drishyam = { filmId: "Q1", film: "Drishyam", year: 2013 };
 const black = { filmId: "Q2", film: "Black", year: 2005 };
 const video = (over: Partial<Video> = {}): Video => ({
   title: "Drishyam Movie Scene | Mohanlal",
+  description: "",
   channel: "Aashirvad Cinemas",
   seconds: 120,
   isPublic: true,
@@ -40,6 +42,19 @@ describe("matching uploads to films", () => {
   it.each(["Trailer", "Original Soundtrack", "OST", "Title Track Video", "Interview"])("refuses a %s", (kind) =>
     expect(match(`Drishyam - ${kind} | Mohanlal`)).toEqual([]),
   );
+});
+
+describe("telling whether a title names an actor", () => {
+  const names = (title: string, actorName: string) => readClipTitle(title)({ film: "Baahubali: The Beginning", year: 2015, actorName }).namesActor;
+
+  it.each([
+    ["Prabhas SPARKS Trouble for Tamannaah | Baahubali: The Beginning", "Tamannaah Bhatia", true],
+    ["Watch full video | Baahubali The Beginning Scenes - #prabhas #tamannaahbhatia", "Tamannaah Bhatia", true],
+    ["Baahubali: The Beginning | Anushka Sharma visits the set", "Anushka Shetty", false],
+    ["Baahubali: The Beginning | Vijay at his best", "Vijay Sethupathi", false],
+    ["Baahubali | Tamannaah's big moment", "Tamannaah Bhatia", false],
+    ["Baahubali: The Beginning | Prabhas", "Tamannaah Bhatia", false],
+  ])("%s: %s, %s", (title, actor, expected) => expect(names(title, actor)).toBe(expected));
 });
 
 describe("choosing what to review", () => {
@@ -92,6 +107,8 @@ describe("approving a clip", () => {
     channel: "Aashirvad Cinemas",
     seconds: 120,
     namesActor: true,
+    namesRole: false,
+    isPromo: false,
     onlyIn: null,
     blockedIn: [],
     format: "horizontal",
@@ -108,6 +125,7 @@ describe("approving a clip", () => {
     films: [],
     awards: [],
     clips: [],
+    pictures: [],
     checkedOn: "2026-12-23",
   };
   const newcomer: Person = { ...person, id: "Q55", slug: "tovino-thomas", name: "Tovino Thomas" };

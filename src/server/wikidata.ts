@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Bio, type Fact, type Photo, nameGap } from "@/lib/catalogue";
+import { type Bio, type Fact, type Photo, type Picture, nameGap } from "@/lib/catalogue";
 import type { Region } from "@/lib/schema";
 import type { ImportedPerson } from "./catalogue";
 
@@ -31,6 +31,7 @@ const cell = z.object({ value: z.string() }).optional();
 const replySchema = z.object({ results: z.object({ bindings: z.array(z.record(z.string(), cell)) }) });
 type Row = Record<string, string | undefined>;
 
+const metadataSchema = z.record(z.string(), z.object({ value: z.union([z.string(), z.number()]) })).default({});
 const commonsSchema = z.object({
   query: z.object({
     pages: z.array(
@@ -40,13 +41,31 @@ const commonsSchema = z.object({
           .array(
             z.object({
               descriptionurl: z.string(),
-              extmetadata: z.record(z.string(), z.object({ value: z.union([z.string(), z.number()]) })).default({}),
+              extmetadata: metadataSchema,
             }),
           )
           .optional(),
       }),
     ),
   }),
+});
+
+/** `query` is missing when nothing matches. */
+const depictedSchema = z.object({
+  error: z.never().optional(),
+  query: z
+    .object({
+      pages: z.array(
+        z.object({
+          index: z.number(),
+          title: z.string(),
+          imageinfo: z
+            .array(z.object({ descriptionurl: z.string(), thumburl: z.string(), thumbwidth: z.number(), thumbheight: z.number(), extmetadata: metadataSchema }))
+            .optional(),
+        }),
+      ),
+    })
+    .default({ pages: [] }),
 });
 
 const wikipediaSchema = z.object({
@@ -240,11 +259,71 @@ class Unavailable extends Error {
   }
 }
 
+/** Who made a photo and its licence, or null when either is missing: then we couldn't credit it. */
+function creditOf(extmetadata: z.infer<typeof metadataSchema>): Pick<Photo, "author" | "license" | "licenseUrl"> | null {
+  const detail = (name: string) => plainText(String(extmetadata[name]?.value ?? ""));
+  const [author, license, licenseUrl] = [detail("Artist").slice(0, 200), detail("LicenseShortName"), detail("LicenseUrl")];
+  return author && license ? { author, license, licenseUrl: /^https?:\/\//.test(licenseUrl) ? licenseUrl : null } : null;
+}
+
+const WEEK = 60 * 60 * 24 * 7;
+const MOST_PHOTOS = 30;
+
+/** Photos on Commons that are marked as showing someone, for their profile. Asks once, and never throws. */
+export async function findPhotosOf(personId: string): Promise<Picture[]> {
+  const contact = process.env.WIKIMEDIA_CONTACT?.trim();
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    generator: "search",
+    gsrsearch: `haswbstatement:P180=${personId} filemime:image/jpeg filew:>499`,
+    gsrnamespace: "6",
+    gsrlimit: String(MOST_PHOTOS),
+    prop: "imageinfo",
+    iiprop: "extmetadata|url",
+    iiurlwidth: "500",
+    iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl",
+  });
+  try {
+    const res = await fetch(`${COMMONS}?${params}`, {
+      headers: { "User-Agent": agentFor(contact), Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+      next: { revalidate: WEEK },
+    });
+    if (!res.ok) throw new Error(`Commons answered ${res.status}`);
+    const { query } = depictedSchema.parse(await res.json());
+    return query.pages
+      .toSorted((a, b) => a.index - b.index)
+      .flatMap(({ title, imageinfo }): Picture[] => {
+        const info = imageinfo?.[0];
+        const credit = info && creditOf(info.extmetadata);
+        if (!credit) return [];
+        const file = encodeURIComponent(title.replace(/^File:/, ""));
+        return [
+          {
+            src: info.thumburl,
+            large: `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=1280`,
+            width: info.thumbwidth,
+            height: info.thumbheight,
+            source: info.descriptionurl,
+            credit,
+          },
+        ];
+      });
+  } catch (error) {
+    console.error("Commons photos are missing:", error instanceof Error ? error.message : "unknown error");
+    return [];
+  }
+}
+
+const agentFor = (contact?: string) => `film-catalogue-import/1.0${contact ? ` (${contact})` : ""}`;
+
 export type Wikidata = ReturnType<typeof createWikidata>;
 
 /** `contact` is a public page or address, which Wikimedia asks automated clients to give. */
 export function createWikidata({ contact, retryDelay = 5000 }: { contact?: string; retryDelay?: number } = {}) {
-  const agent = `film-catalogue-import/1.0${contact ? ` (${contact})` : ""}`;
+  const agent = agentFor(contact);
 
   async function request(url: string, body?: URLSearchParams): Promise<unknown> {
     const once = async () => {
@@ -308,15 +387,12 @@ export function createWikidata({ contact, retryDelay = 5000 }: { contact?: strin
     const photos = new Map<string, Photo>();
     for (const { title, imageinfo } of query.pages) {
       const info = imageinfo?.[0];
-      const detail = (name: string) => plainText(String(info?.extmetadata[name]?.value ?? ""));
-      const [author, license, licenseUrl] = [detail("Artist").slice(0, 200), detail("LicenseShortName"), detail("LicenseUrl")];
-      if (!info || !author || !license) continue;
+      const credit = info && creditOf(info.extmetadata);
+      if (!credit) continue;
       const file = title.replace(/^File:/, "");
       photos.set(file, {
         file,
-        author,
-        license,
-        licenseUrl: /^https?:\/\//.test(licenseUrl) ? licenseUrl : null,
+        ...credit,
         source: info.descriptionurl,
       });
     }

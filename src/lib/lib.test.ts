@@ -5,7 +5,7 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, ageOf, dateInWords, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { NO_BIO, ageOf, dateInWords, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
 import { clipScene, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
@@ -87,10 +87,11 @@ describe("catalogue", () => {
   });
   it("groups films by decade, newest first, with unreleased and undated ones apart", () => {
     const films = [["A", 1999], ["B", 2001], ["C", null], ["D", 2027], ["E", 2009]] as const;
-    const groups = groupByDecade(films.map(([title, year]) => ({ title, year })), 2026);
+    const groups = groupByDecade(films.map(([title, year]) => ({ title, year, scenes: title === "A" ? [scene] : [] })), 2026);
     const titles = (g: typeof groups) => g.map(({ heading, films }) => `${heading}: ${films.map((f) => f.title).join()}`);
     expect(titles(groups)).toEqual(["Upcoming: D", "2000s: E,B", "1990s: A", "Undated: C"]);
-    expect(titles(firstFilms(groups, 2))).toEqual(["Upcoming: D", "2000s: E"]);
+    // Films with scenes are always shown, and don't count.
+    expect(titles(firstFilms(groups, 2))).toEqual(["Upcoming: D", "2000s: E", "1990s: A"]);
   });
   it("finds a film's scenes, built-in and a person's own", () => {
     const own = { ...scene, film: "Dont Look Now!", year: 1974 };
@@ -159,6 +160,26 @@ describe("facts and clips for an actor someone added", () => {
     const deleted = { actors: [{ ...actor, hidden: true as const }], scenes: [] };
     expect(withSharedClips(seed, deleted, actor, [clip])).toBe(seed);
   });
+  it("numbers the clips of one film", () => {
+    const second = { ...clip, youtubeId: "bbbbbbbbbbb" };
+    const { scenes } = withSharedClips(seed, { actors: [], scenes: [] }, toActor(person), [clip, second]);
+    expect(scenes.slice(-2).map((s) => s.title)).toEqual(["Official clip", "Official clip 2"]);
+  });
+  it("gives an added actor newer finds, and drops an old one that no longer passes unless the person changed it", () => {
+    const better = { ...clip, youtubeId: "bbbbbbbbbbb" };
+    const mine = withFound(saved, kajal, found);
+    const shown = (additions: typeof mine, clips: (typeof clip)[]) =>
+      withSharedClips(mergeCollection(seed, additions), additions, kajal, clips).scenes.filter((s) => s.actorId === kajal.id).map((s) => s.youtubeId);
+    expect(shown(mine, [better])).toEqual(["bbbbbbbbbbb"]);
+    expect(shown(mine, [])).toEqual([clip.youtubeId]);
+    const edited = { ...mine, scenes: mine.scenes.map((s) => ({ ...s, thumbnailId: "t1" })) };
+    expect(shown(edited, [better])).toEqual([clip.youtubeId, "bbbbbbbbbbb"]);
+    const replaced = { ...mine, scenes: mine.scenes.map((s) => ({ ...s, youtubeId: "ownchoice11" })) };
+    expect(shown(replaced, [better])).toEqual(["ownchoice11", "bbbbbbbbbbb"]);
+    const log = { [mine.scenes[0]!.id]: { seen: true as const, at: 1 } };
+    const logged = withSharedClips(mergeCollection(seed, mine), mine, kajal, [better], log).scenes.filter((s) => s.actorId === kajal.id);
+    expect(logged.map((s) => s.youtubeId)).toEqual([clip.youtubeId, "bbbbbbbbbbb"]);
+  });
   it("knows who still needs them", () => {
     const linked = withFound(saved, kajal, { ...found, clips: [] });
     const complete = withFound(saved, kajal, found);
@@ -180,6 +201,33 @@ describe("facts and clips for an actor someone added", () => {
     ["Vijay Kumar", "Ajay Kumar", null],
     ["Anil Kapoor", "Amit Kapoor", null],
   ])("compares %s with %s", (a, b, gap) => expect(nameGap(a, b)).toBe(gap));
+});
+
+describe("a filmography with its scenes", () => {
+  const scene = (id: string, film: string, year: number) => ({ ...seed.scenes[0]!, id, film, year });
+  const film = (id: string, title: string, year: number, kind: "film" | "tv" = "film") => ({ id, title, year, kind, tmdbId: null, role: null, posterPath: null });
+  const show = (films: ReturnType<typeof film>[], scenes: ReturnType<typeof scene>[]) =>
+    filmsWithScenes(films, scenes).map((f) => [f.id, f.kind, f.title, f.scenes.map((s) => s.id).join()]);
+
+  it("puts each scene under its film or series, however the title is written", () => {
+    const films = [film("Q1", "Devi", 2016), film("Q2", "Jee Karda", 2023, "tv"), film("Q3", "Devi", 1970), film("Q4", "Sketch", 2018)];
+    expect(show(films, [scene("a", "Devi", 2016), scene("b", "Jee Karda", 2023), scene("c", "devi!", 2017)])).toEqual([
+      ["Q1", "film", "Devi", "a,c"],
+      ["Q2", "tv", "Jee Karda", "b"],
+      ["Q3", "film", "Devi", ""],
+      ["Q4", "film", "Sketch", ""],
+    ]);
+  });
+  it("uses the film a built-in scene is linked to, whatever its title", () => {
+    const [id, filmId] = Object.entries(sceneFilms)[0]!;
+    expect(show([film(filmId, "Another title", 1900)], [scene(id, "Its title", 2000)])).toEqual([[filmId, "film", "Another title", id]]);
+  });
+  it("makes an entry for a film the catalogue doesn't have, so that no scene is lost", () => {
+    expect(show([], [scene("a", "Home Movie", 2020), scene("b", "Home movie", 2020), scene("c", "Home Movie", 1980)])).toEqual([
+      [null, "film", "Home Movie", "a,b"],
+      [null, "film", "Home Movie", "c"],
+    ]);
+  });
 });
 
 describe("deleting an actor", () => {

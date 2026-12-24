@@ -6,7 +6,7 @@ import { toActor } from "@/lib/catalogue";
 import { useCataloguePerson } from "@/lib/catalogue-search";
 import { buildFeed, isOwnActor, regionsOf } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
-import { useCollection, useHydrated } from "@/lib/hooks";
+import { useCollection, useHydrated, useLogbook } from "@/lib/hooks";
 import type { Region } from "@/lib/schema";
 import { Icon } from "./icons";
 import { Reel } from "./reel";
@@ -14,11 +14,13 @@ import { Reel } from "./reel";
 /** `actorId` limits the feed to one actor; `startId` opens it at that scene. */
 export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: string }) {
   const { collection: saved, additions } = useCollection();
-  // The clips found for one of the catalogue's actors aren't in anyone's collection.
-  const { person, loading } = useCataloguePerson(actorId && !isOwnActor(actorId) ? actorId : undefined);
+  const { log } = useLogbook();
+  // The clips found for an actor may not be in anyone's collection. One someone added is linked to who the catalogue has.
+  const slug = actorId && isOwnActor(actorId) ? saved.actors.find((a) => a.id === actorId)?.personSlug : actorId;
+  const { person, loading } = useCataloguePerson(slug);
   const collection = useMemo(
-    () => (person ? withSharedClips(saved, additions, saved.actors.find((a) => a.id === person.slug) ?? toActor(person), person.clips) : saved),
-    [saved, additions, person],
+    () => (person ? withSharedClips(saved, additions, saved.actors.find((a) => a.id === actorId) ?? toActor(person), person.clips, log) : saved),
+    [saved, additions, person, actorId, log],
   );
   const hydrated = useHydrated();
   const [region, setRegion] = useState<Region>();
