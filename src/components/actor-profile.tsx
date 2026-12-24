@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { type Person, type Photo, backdropPictures, toActor } from "@/lib/catalogue";
+import { type Person, type Photo, backdropPictures, countByKind, filmsWithScenes, toActor } from "@/lib/catalogue";
 import { useCataloguePerson } from "@/lib/catalogue-search";
-import { isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
+import { isOwnActor, scenesOf, seed } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor } from "@/lib/schema";
@@ -91,6 +91,8 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
 
   const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, log) : collection;
   const scenes = scenesOf(shown.scenes, actor.id);
+  // The same films as the lists below. Without the catalogue only those with scenes are known, which would look like all of them.
+  const credits = facts?.films.length ? countByKind(filmsWithScenes(facts.films, scenes)) : [];
   const backdrop = facts ? backdropPictures(facts.pictures, actor.portraitPath) : [];
   const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
@@ -105,8 +107,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
         <div className="profile-text">
           <h1 className="wrap-anywhere">{actor.name}</h1>
           <p className="mt-2.5 text-mute">
-            {actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema
-            {(scenes.length > 0 || !known) && ` · ${plural(scenes.length, "reel")}`}
+            {[`${actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema`, ...credits].join(" · ")}
           </p>
           {actor.tagline && (
             <p className="mt-[18px] max-w-[34ch] font-display text-[21px] leading-[1.4] italic">

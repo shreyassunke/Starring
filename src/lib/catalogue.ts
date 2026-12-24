@@ -1,6 +1,6 @@
 import { z } from "zod";
 import sceneFilms from "../../data/scene-films.json";
-import { hueFor, isOwnActor } from "./collection";
+import { hueFor, isOwnActor, plural } from "./collection";
 import { type Actor, type FoundClip, type Region, type Scene, foundClipSchema, regionSchema } from "./schema";
 
 /** What the catalogue tells the screens. The facts live in Postgres and only `src/server/catalogue.ts` reads them. */
@@ -304,6 +304,13 @@ export function filmsWithScenes(films: FilmCredit[], scenes: Scene[]): FilmWithS
     else entries.push({ id: null, title: scene.film, year: scene.year, kind: "film", tmdbId: null, role: null, posterPath: null, scenes: [scene] });
   }
   return entries;
+}
+
+/** How many films and how many series, in words, like "12 films" and "1 TV series". */
+export function countByKind(films: Pick<Film, "kind">[]): string[] {
+  const series = films.filter((f) => f.kind === "tv").length;
+  const others = films.length - series;
+  return [others > 0 && plural(others, "film"), series > 0 && `${series} TV series`].filter((s) => s !== false);
 }
 
 export type FilmGroup<T> = { heading: string; films: T[] };

@@ -5,7 +5,7 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, countByKind, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
 import { clipScene, filmScenes, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
@@ -221,6 +221,13 @@ describe("a filmography with its scenes", () => {
   it("uses the film a built-in scene is linked to, whatever its title", () => {
     const [id, filmId] = Object.entries(sceneFilms)[0]!;
     expect(show([film(filmId, "Another title", 1900)], [scene(id, "Its title", 2000)])).toEqual([[filmId, "film", "Another title", id]]);
+  });
+  it("counts films and series apart, and leaves out what there is none of", () => {
+    const count = (...kinds: ("film" | "tv")[]) => countByKind(kinds.map((kind) => ({ kind })));
+    expect(count("film", "tv", "film")).toEqual(["2 films", "1 TV series"]);
+    expect(count("film")).toEqual(["1 film"]);
+    expect(count("tv", "tv")).toEqual(["2 TV series"]);
+    expect(count()).toEqual([]);
   });
   it("makes an entry for a film the catalogue doesn't have, so that no scene is lost", () => {
     expect(show([], [scene("a", "Home Movie", 2020), scene("b", "Home movie", 2020), scene("c", "Home Movie", 1980)])).toEqual([
