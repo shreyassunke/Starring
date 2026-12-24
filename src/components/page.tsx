@@ -5,7 +5,7 @@ import { SaveProblem } from "./save-status";
 export function Page({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <main className="mx-auto min-h-[calc(100dvh-var(--header)-90px)] max-w-(--page) px-5 pt-11 pb-[72px]">
+      <main className="mx-auto min-h-[calc(100dvh-var(--header)-var(--tabs)-90px)] max-w-(--page) px-5 pt-11 pb-[72px]">
         <SaveProblem />
         {children}
       </main>

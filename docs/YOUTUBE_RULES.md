@@ -61,7 +61,7 @@ There is no exception for small, private or unfinished apps. YouTube can suspend
 Keep this up to date.
 
 **Follows the rules**
-- Reels: nothing in front of the player, and it plays only when at least 60% visible.
+- Reels: nothing in front of the player, and it plays only when at least 60% visible. The phone's floating icon bar stands clear of it, and hides during a swipe, when players pass behind it.
 - Scene cards on film pages show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Scenes heading always says the clips are from YouTube, and each card names it under a pointer. Actor profiles show film posters, not thumbnails.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
@@ -76,7 +76,8 @@ Keep this up to date.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
 
 **Known breaches**
-- None in the players. The list below still has to be done.
+- The feed's up and down arrows stay in place during a swipe, so a player passes behind them for a moment. This affects laptops, and phones only on another site's or YouTube's upright clips.
+- The list below still has to be done.
 
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept

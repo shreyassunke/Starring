@@ -84,13 +84,13 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
                   type="button"
                   onClick={() => onMutedChange(!muted)}
                   aria-pressed={!muted}
-                  className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white"
+                  className="relative -ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-[15px] hover:text-white max-md:ml-0 max-md:min-w-11 max-md:justify-center"
                 >
                   <Icon name={muted ? "muted" : "sound"} size={20} />
-                  {muted ? "Turn sound on" : "Turn sound off"}
+                  <span className="max-md:sr-only">{muted ? "Turn sound on" : "Turn sound off"}</span>
                 </button>
               )}
-              <span className="flex min-w-0 whitespace-pre tabular-nums md:max-w-52">
+              <span className="flex min-w-0 whitespace-pre tabular-nums max-md:hidden md:max-w-52">
                 <span className="truncate">{actor.regions.join(", ")}</span> · {position}
               </span>
             </div>

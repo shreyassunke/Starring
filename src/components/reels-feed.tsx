@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toActor } from "@/lib/catalogue";
 import { useCataloguePerson } from "@/lib/catalogue-search";
 import { buildFeed, isOwnActor, regionsOf } from "@/lib/collection";
@@ -26,6 +26,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   const [region, setRegion] = useState<Region>();
   const [activeId, setActiveId] = useState<string>();
   const [muted, setMuted] = useState(true);
+  const [moving, setMoving] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   const actorById = useMemo(() => new Map(collection.actors.map((a) => [a.id, a])), [collection]);
@@ -34,16 +35,23 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
     [collection, actorId, region],
   );
   const hasStart = feed.some((s) => s.id === startId);
+  const firstId = hasStart ? startId : feed[0]?.id;
+  const activeIndex = feed.findIndex((s) => s.id === activeId);
   const scopedActor = actorId ? actorById.get(actorId) : undefined;
 
-  useLayoutEffect(() => {
+  /** The reel this feed was opened at, to tell whether the viewer has moved on. */
+  const opened = useRef<{ feed: string; id?: string }>(undefined);
+  const openAtFirst = useEffectEvent((thisFeed: string) => {
     const el = scroller.current;
-    if (!el) return;
-    const start = hasStart
-      ? el.querySelector<HTMLElement>(`[data-scene="${CSS.escape(startId ?? "")}"]`)
-      : null;
-    el.scrollTop = start?.offsetTop ?? 0;
-  }, [actorId, region, startId, hasStart]);
+    const hasMoved = opened.current?.feed === thisFeed && activeIndex >= 0 && activeId !== opened.current.id;
+    if (!el || hasMoved) return;
+    opened.current = { feed: thisFeed, id: firstId };
+    el.scrollTop = firstId ? (el.querySelector<HTMLElement>(`[data-scene="${CSS.escape(firstId)}"]`)?.offsetTop ?? 0) : 0;
+  });
+  // Saved scenes and found clips arrive after the first reel is on screen, and the browser stays on that reel when others
+  // land above it. So go to the first one again once they are all in.
+  const loaded = hydrated && !loading;
+  useLayoutEffect(() => openAtFirst(JSON.stringify([actorId, region, startId])), [actorId, region, startId, hasStart, loaded]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -76,13 +84,12 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
     return () => removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const activeIndex = feed.findIndex((s) => s.id === activeId);
   const shown = feed[activeIndex];
   // On a phone, another site's upright player leaves little room to swipe, so show the arrows.
   const needsArrows = shown?.format === "vertical" && (!shown.media || shown.media.kind === "embed");
 
   return (
-    <main className="feed" data-arrows={needsArrows || undefined}>
+    <main className="feed" data-arrows={needsArrows || undefined} data-moving={moving || undefined}>
       <h1 className="sr-only">{scopedActor ? `${scopedActor.name} reels` : "Reels"}</h1>
       <div className="feed-bar">
         {actorId ? (
@@ -117,6 +124,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
       <div
         ref={scroller}
         tabIndex={-1}
+        onScroll={(e) => setMoving(isBetweenReels(e.currentTarget))}
         className="no-scrollbar relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none"
       >
         {feed.map((scene, i) => {
@@ -166,6 +174,13 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
       </div>
     </main>
   );
+}
+
+/** Mid-swipe, players pass the foot of the screen, where a phone has its icon bar. Nothing may cover them, so it hides. */
+function isBetweenReels(el: HTMLElement) {
+  const height = el.getBoundingClientRect().height;
+  const past = Math.abs(el.scrollTop % height);
+  return Math.min(past, height - past) > 40;
 }
 
 function step(el: HTMLElement | null, direction: 1 | -1) {
