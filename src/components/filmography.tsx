@@ -5,6 +5,7 @@ import { useState } from "react";
 import { type Award, type FilmCredit, type FilmWithScenes, filmsWithScenes, firstFilms, groupByDecade } from "@/lib/catalogue";
 import { initials, plural, seed } from "@/lib/collection";
 import { useCollection, useLogbook } from "@/lib/hooks";
+import { revealOnScroll } from "@/lib/reveal";
 import type { Actor, Scene } from "@/lib/schema";
 import { ConfirmButton } from "./confirm-button";
 import { SceneCard } from "./scene-card";
@@ -86,9 +87,11 @@ function FilmList({ title, noun, films, thisYear, card }: { title: string; noun:
   const scenes = films.flatMap((f) => f.scenes);
   return (
     <section className="mt-14">
-      <h2 className="text-[30px]">{title}</h2>
+      <h2 ref={revealOnScroll} className="text-[30px]">
+        {title}
+      </h2>
       {scenes.length > 0 && (
-        <p className="mt-1.5 text-[15px] text-mute">
+        <p ref={revealOnScroll} className="mt-1.5 text-[15px] text-mute">
           {plural(scenes.length, "scene")}
           {scenes.some((s) => s.youtubeId) && " · Clips from YouTube"}
         </p>
@@ -98,7 +101,9 @@ function FilmList({ title, noun, films, thisYear, card }: { title: string; noun:
         const others = inGroup.filter((f) => !f.scenes.length);
         return (
           <section key={heading} className="mt-9">
-            <h3 className="mb-4 text-[20px] text-mute">{heading}</h3>
+            <h3 ref={revealOnScroll} className="mb-4 text-[20px] text-mute">
+              {heading}
+            </h3>
             {played.length > 0 && (
               <ul className="film-rows">
                 {played.map((film) => (
@@ -129,7 +134,7 @@ const detailOf = ({ year, role }: FilmWithScenes) => [year, role].filter(Boolean
 function SceneFilm({ film, card }: { film: FilmWithScenes; card: Card }) {
   const page = film.id && `/films/${film.id}`;
   return (
-    <li className="film-row" style={{ "--n": film.scenes.length }}>
+    <li ref={revealOnScroll} className="film-row" style={{ "--n": film.scenes.length }}>
       <div className="film-text">
         <h4 className="font-display text-[21px] leading-tight wrap-anywhere italic">
           {page ? (
@@ -159,7 +164,7 @@ function SceneFilm({ film, card }: { film: FilmWithScenes; card: Card }) {
 
 function FilmRow({ film }: { film: FilmWithScenes }) {
   return (
-    <li className="border-b border-line">
+    <li ref={revealOnScroll} className="border-b border-line">
       <Link href={`/films/${film.id}`} prefetch={false} className="group flex min-h-14 items-center gap-4 py-2.5">
         <span className="w-10 flex-none text-[15px] text-mute tabular-nums">{film.year}</span>
         <span className="min-w-0 flex-1 md:flex md:items-baseline md:justify-between md:gap-6">
@@ -173,7 +178,7 @@ function FilmRow({ film }: { film: FilmWithScenes }) {
 
 function PosterCard({ film }: { film: FilmWithScenes }) {
   return (
-    <li>
+    <li ref={revealOnScroll}>
       <Link href={`/films/${film.id}`} prefetch={false} className="group block">
         <Poster film={film} />
         <span className="mt-2.5 block font-display text-[17px] leading-tight wrap-anywhere italic underline-offset-4 group-hover:underline">
@@ -215,10 +220,12 @@ export function Awards({ awards }: { awards: Award[] }) {
   if (!awards.length) return null;
   return (
     <section className="mt-14 max-w-[760px]">
-      <h2 className="mb-5 text-[30px]">Awards</h2>
+      <h2 ref={revealOnScroll} className="mb-5 text-[30px]">
+        Awards
+      </h2>
       <ul className="border-t border-line">
         {(all ? awards : awards.slice(0, SHOWN_AT_FIRST)).map((award) => (
-          <li key={award.id} className="flex min-h-14 items-center gap-4 border-b border-line py-2.5">
+          <li key={award.id} ref={revealOnScroll} className="flex min-h-14 items-center gap-4 border-b border-line py-2.5">
             <span className="w-10 flex-none text-[15px] text-mute tabular-nums">{award.year}</span>
             <span className="min-w-0 flex-1 md:flex md:items-baseline md:justify-between md:gap-6">
               <span>{award.name}</span>

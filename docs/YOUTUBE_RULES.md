@@ -62,6 +62,11 @@ Keep this up to date.
 
 **Follows the rules**
 - Reels: nothing in front of the player, and it plays only when at least 60% visible.
+- The clip beside an actor's name (`profile-clip.tsx`):
+  - It isn't behind the name, because nothing may be in front of the player. It fills the space next to it instead, or above it on small screens.
+  - The site's sticky header would slide over it, so the header scrolls away with the page until the clip is off screen. An open dialog takes the player off the page, which pauses it, and leaves the thumbnail.
+  - It plays silently, one player at a time, only when at least 60% visible and the browser tab is showing. Its controls are off through the documented `controls=0`. The title and logo YouTube shows at the start stay.
+  - The line under it names the film and says that the clip is from YouTube.
 - Scene cards on actor profiles show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Filmography and Television headings always says the clips are from YouTube, and each card names it under a pointer.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):

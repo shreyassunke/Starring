@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { type YouTubePlayer, loadYouTubeApi } from "@/lib/youtube-api";
+import { ENDED, type YouTubePlayer, loadYouTubeApi } from "@/lib/youtube-api";
 
 type Props = {
   youtubeId: string;
@@ -9,20 +9,24 @@ type Props = {
   /** The reel on screen plays; its neighbours load but stay paused. */
   active: boolean;
   muted: boolean;
+  /** Without them, a click still pauses the clip. */
+  controls?: boolean;
   /** The sound was turned on or off with YouTube's own controls. */
-  onMutedChange: (muted: boolean) => void;
+  onMutedChange?: (muted: boolean) => void;
+  onEnded?: () => void;
   /** The clip was removed, can't be embedded, or YouTube is unreachable. */
   onUnavailable: () => void;
 };
 
 /** YouTube's terms forbid placing anything in front of the player, even if it is invisible. */
-export function ReelPlayer({ youtubeId, startSeconds, active, muted, onMutedChange, onUnavailable }: Props) {
+export function ReelPlayer({ youtubeId, startSeconds, active, muted, controls = true, onMutedChange, onEnded, onUnavailable }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const [player, setPlayer] = useState<YouTubePlayer | null>(null);
   const unavailable = useEffectEvent(onUnavailable);
   const mutedChange = useEffectEvent((now: boolean) => {
-    if (now !== muted) onMutedChange(now);
+    if (now !== muted) onMutedChange?.(now);
   });
+  const ended = useEffectEvent(() => onEnded?.());
 
   useEffect(() => {
     const container = mount.current;
@@ -44,12 +48,14 @@ export function ReelPlayer({ youtubeId, startSeconds, active, muted, onMutedChan
           playerVars: {
             playsinline: 1,
             rel: 0,
+            ...(controls ? {} : { controls: 0 }),
             origin: location.origin,
             ...(startSeconds ? { start: startSeconds } : {}),
           },
           events: {
             onReady: () => !cancelled && setPlayer(created),
             onError: () => !cancelled && unavailable(),
+            onStateChange: ({ data }) => !cancelled && data === ENDED && ended(),
           },
         });
       },
@@ -62,7 +68,7 @@ export function ReelPlayer({ youtubeId, startSeconds, active, muted, onMutedChan
       container.replaceChildren();
       setPlayer(null);
     };
-  }, [youtubeId, startSeconds]);
+  }, [youtubeId, startSeconds, controls]);
 
   useEffect(() => {
     if (muted) player?.mute();

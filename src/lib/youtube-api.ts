@@ -8,6 +8,9 @@ export type YouTubePlayer = {
   destroy(): void;
 };
 
+/** The state a player reports when its video finishes. */
+export const ENDED = 0;
+
 type YouTubeApi = {
   Player: new (
     element: HTMLElement,
@@ -17,7 +20,7 @@ type YouTubeApi = {
       width: string;
       height: string;
       playerVars: Record<string, string | number>;
-      events: { onReady: () => void; onError: () => void };
+      events: { onReady: () => void; onError: () => void; onStateChange: (event: { data: number }) => void };
     },
   ) => YouTubePlayer;
 };

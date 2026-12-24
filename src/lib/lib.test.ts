@@ -6,7 +6,7 @@ import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
 import { NO_BIO, ageOf, dateInWords, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
-import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
+import { buildFeed, createActor, headerClips, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
 import { clipScene, incompleteActors, withActorEdited, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
 import { cycleRating, loggedScenes, logbookText, logStats, setNote, toggleSeen } from "./logbook";
@@ -345,6 +345,17 @@ describe("feed", () => {
     const actorIds = new Set(buildFeed(seed, { region: "Malayalam" }).map((s) => s.actorId));
     expect([...actorIds]).toEqual(expect.arrayContaining(["mohanlal", "fahadh-faasil"]));
     for (const a of seed.actors.filter((a) => actorIds.has(a.id))) expect(a.regions).toContain("Malayalam");
+  });
+});
+
+describe("clips beside an actor's name", () => {
+  const scene = { ...seed.scenes[0]!, youtubeId: "aaaaaaaaaaa", format: "horizontal" as const, media: null };
+  it("are the wide YouTube clips, newest film first", () => {
+    const old = { ...scene, id: "old", year: 1991 };
+    const recent = { ...scene, id: "recent", year: 2023 };
+    const upright = { ...scene, id: "upright", format: "vertical" as const };
+    const noClip = { ...scene, id: "none", youtubeId: null };
+    expect(headerClips([old, upright, noClip, recent]).map((s) => s.id)).toEqual(["recent", "old"]);
   });
 });
 

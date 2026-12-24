@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { type Person, type Photo, toActor } from "@/lib/catalogue";
 import { useCataloguePerson } from "@/lib/catalogue-search";
-import { isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
+import { headerClips, isOwnActor, plural, scenesOf, seed } from "@/lib/collection";
 import { withSharedClips } from "@/lib/found";
 import { useCollection, useHydrated, useLogbook, usePhoto } from "@/lib/hooks";
 import type { Actor } from "@/lib/schema";
@@ -17,6 +17,7 @@ import { Awards, Filmography } from "./filmography";
 import { PhotoInput } from "./photo-input";
 import { Pictures } from "./pictures";
 import { Portrait } from "./portrait";
+import { ProfileClip } from "./profile-clip";
 
 /** For what replaces the button someone just used. */
 const takeFocus = (el: HTMLElement | null) => el?.focus();
@@ -90,17 +91,18 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
 
   const shown = facts ? withSharedClips(collection, additions, actor, facts.clips, log) : collection;
   const scenes = scenesOf(shown.scenes, actor.id);
+  const clips = headerClips(scenes);
   const added = !inSeed(actor.id) && additions.actors.some((a) => a.id === actor.id);
 
   return (
     <>
-      <div className="grid gap-6 border-b border-line pb-10 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:items-end md:gap-11">
-        <div className="max-w-60 md:max-w-none">
+      <div className="profile-top" style={{ "--h": actor.hue }}>
+        <div className="profile-portrait">
           <Portrait actor={actor} sizes="300px" priority />
           {facts?.photo && actor.portraitPath === `/commons/${facts.photo.file}` && <PhotoCredit actorId={actor.id} photo={facts.photo} />}
         </div>
-        <div>
-          <h1 className="text-[clamp(42px,7vw,76px)]">{actor.name}</h1>
+        <div className="profile-text">
+          <h1 className="wrap-anywhere">{actor.name}</h1>
           <p className="mt-2.5 text-mute">
             {actor.regions.map((r) => (r === "Other" ? "World" : r)).join(", ")} cinema
             {(scenes.length > 0 || !known) && ` · ${plural(scenes.length, "reel")}`}
@@ -129,6 +131,7 @@ export function ActorProfile({ slug, person, today }: { slug: string; person: Pe
             </button>
           </div>
         </div>
+        {clips.length > 0 && <ProfileClip clips={clips} />}
       </div>
       {deleting && (
         <DeleteActor
