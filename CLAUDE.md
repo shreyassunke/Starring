@@ -98,7 +98,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 
 - **Palette**: monochrome plus one accent. Light: bg `#fafaf8`, ink `#121212`, mute `#6f6e6a`, line `#e3e2de`, card `#ffffff`, accent bordeaux `#8c1d34`. Dark: bg `#0a0a0b`, ink `#ecebe8`, mute `#8f8e8a`, line `#242426`, card `#131314`, accent `#cf5a71`. Reel stages are always dark, and plain black on phones.
 - **Type**: display is *Bodoni Moda* (400, italic for film titles and the wordmark); UI/body is *Jost* (400/500). Body 16px; nothing below 13px.
-- **Details**: hairline 1px borders, pill buttons (44px min target), generous whitespace, no shadows or gradients on UI chrome. The phone's icon bar is the one piece of glass. On laptops, reel backgrounds use a slow-drifting radial gradient tinted by the actor's `hue` at low saturation, plus a subtle film-grain overlay. Poster monograms have a slow silver shimmer, shown only when no portrait exists. Portraits are black and white, in color on hover.
+- **Details**: hairline 1px borders, pill buttons (44px min target), generous whitespace, no shadows or gradients on UI chrome. The phone's icon bar is the one piece of glass. On laptops, reel backgrounds use a slow-drifting radial gradient tinted by the actor's `hue` at low saturation, plus a subtle film-grain overlay. Poster monograms have a slow silver shimmer, shown only when no portrait exists. Portraits and the pictures behind a name are always in color.
 - **Motion**: slow and subtle. Everything respects `prefers-reduced-motion`, except that clips still autoplay. Content doesn’t fade in on scroll. With reduced motion on, the pictures behind a name dissolve without the slow camera.
 - Support light and dark via system preference.
 

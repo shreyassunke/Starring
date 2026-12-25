@@ -46,7 +46,7 @@ export default function AboutPage() {
         </p>
         <h2 className="pt-6 text-[30px]">Portraits</h2>
         <p>
-          Photos from Wikimedia Commons, cropped and shown in black and white. These are for the actors in the
+          Photos from Wikimedia Commons, cropped. These are for the actors in the
           collection. For everyone else, the credit is under the photo on their profile.
         </p>
       </div>

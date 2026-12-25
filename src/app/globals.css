@@ -550,15 +550,9 @@
   .portrait-bg {
     background: radial-gradient(70% 55% at 50% 30%, hsl(var(--h) 22% 22%), #0b0b0c 75%);
   }
-  /* Black and white ties photos from many sources together. */
   .portrait-photo {
     object-fit: cover;
     object-position: 50% 20%;
-    filter: grayscale(1) contrast(1.06);
-    transition: filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  :is(a, .portrait-bg):hover .portrait-photo {
-    filter: none;
   }
   .monogram {
     font-family: var(--font-display);

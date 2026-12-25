@@ -40,7 +40,7 @@ export function ProfileBackdrop({ pictures }: { pictures: Picture[] }) {
         if (cancelled) return;
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         img.animate(
-          { opacity: [0, 1], filter: ["grayscale(1) brightness(0.5) blur(14px)", "grayscale(1) brightness(1) blur(0)"] },
+          { opacity: [0, 1], filter: ["brightness(0.5) blur(14px)", "brightness(1) blur(0)"] },
           { duration: 1800, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "forwards" },
         );
         if (!calm) img.animate({ transform: MOVES[turn % MOVES.length] ?? [] }, { duration: DRIFT, easing: "linear", fill: "forwards" });
