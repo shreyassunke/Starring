@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) is live. Wave 1 is next, from 26 December 2026 at the earliest. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) is live. So are wave 1's people, without their clips yet. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -260,7 +260,7 @@ If only clips fail, facts can go ahead without them.
 
 ### Step 6: The waves
 
-**Wave 1 was built and passed its check on 25 December 2026, and isn't loaded anywhere yet:** 6,398 people, 66,018 films and 183,236 credits. The 45 people held are left out for now.
+**Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its clips and a person's review are still to come: `.data/ingest/wave-1-review.md` lists 50 profiles.
 
 Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. `robots.txt` is in place. Before wave 2, move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
 
