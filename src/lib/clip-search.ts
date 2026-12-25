@@ -64,10 +64,12 @@ export type FilmNames = { film: string; year: number; actorName: string };
  * A film with a one-word title, such as "Black", also needs the actor or the year: that word alone
  * is in too many titles. "Drishyam 3" doesn't name "Drishyam", and "(2005)" doesn't name a film from 1980.
  *
+ * `isAnother` is true when it has the film's words but can't be taken to mean that film.
+ *
  * Hashtags help tell which film it is, but never say that the actor is in the clip: channels put the whole cast in the
  * hashtags of every clip.
  */
-export function readClipTitle(title: string): (names: FilmNames) => { namesFilm: boolean; namesActor: boolean } {
+export function readClipTitle(title: string): (names: FilmNames) => { namesFilm: boolean; namesActor: boolean; isAnother: boolean } {
   const inOrder = words(title);
   const found = new Set(inOrder);
   const untagged = title.replace(/#\S+/g, " ");
@@ -75,10 +77,12 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
   const years = [...title.matchAll(/\(((?:19|20)\d\d)\b[^)]*\)/g)].map((m) => Number(m[1]));
   return ({ film, year, actorName }) => {
     const wanted = knownWords(film);
-    if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false };
+    if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false, isAnother: false };
     const name = knownWords(actorName);
+    // Every clip of "Eve" says "Eve", whoever is in it.
+    const isInTitle = name.length === 1 && wanted.includes(name[0] ?? "");
     // Hashtags run a name together.
-    const isNamed = name.every((w) => found.has(w)) || found.has(name.join(""));
+    const isNamed = !isInTitle && (name.every((w) => found.has(w)) || found.has(name.join("")));
     const last = wanted.at(-1) ?? "";
     const isSequel = inOrder.some(
       (w, i) => (inOrder[i - 1] === last && /^[2-9]$/.test(w)) || (w.startsWith(last) && /^[2-9]$/.test(w.slice(last.length))),
@@ -86,8 +90,8 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
     // Channels often give the year a film reached them, but a remake is further away than that.
     const isRemake = years.length > 0 && !years.some((y) => Math.abs(y - year) <= 2);
     const namesFilm = !isSequel && !isRemake && (new Set(wanted).size > 1 || (isNamed && !IN_ANY_TITLE.has(wanted[0] ?? "")) || found.has(String(year)));
-    const fullName = name.every((w) => outsideTags.has(w));
-    return { namesFilm, namesActor: fullName || (namesFilm && !wanted.includes(name[0] ?? "") && usesFirstName(untagged, name)) };
+    const fullName = !isInTitle && name.every((w) => outsideTags.has(w));
+    return { namesFilm, isAnother: !namesFilm, namesActor: fullName || (namesFilm && !wanted.includes(name[0] ?? "") && usesFirstName(untagged, name)) };
   };
 }
 

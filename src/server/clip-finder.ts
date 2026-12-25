@@ -254,11 +254,13 @@ export function rankCandidates(
     .flatMap(({ youtubeId, foundBy, filmId, film, year, role }): Candidate[] => {
       const video = videos.get(youtubeId);
       if (!video || seen.has(youtubeId)) return [];
-      seen.add(youtubeId);
       const { title, channel, seconds, onlyIn, blockedIn, format } = video;
+      const { namesActor, isAnother } = readClipTitle(title)({ film, year, actorName });
+      // One saved for the wrong film may still be found for the right one. TMDB knows better than a title.
+      if (isAnother && foundBy === "YouTube") return [];
+      seen.add(youtubeId);
       if (!video.isPublic || !video.embeddable || video.madeForKids) return [];
       if (seconds < 10 || seconds > LONGEST_SCENE || isNotAScene(title)) return [];
-      const { namesActor } = readClipTitle(title)({ film, year, actorName });
       const opening = video.description;
       const [namesRole, isPromo] = [saysRole(opening, role, actorName), PROMO.test(opening)];
       return [{ youtubeId, filmId, film, year, foundBy, videoTitle: title, channel, seconds, namesActor, namesRole, isPromo, onlyIn, blockedIn, format }];
@@ -327,7 +329,7 @@ const NOT_FILM_CHANNELS = new Set(["Shemaroo Filmi Gaane", "BFI"]);
 /** In seconds. Anything shorter is usually an advert. */
 const SHORTEST = 20;
 /** Titles that name a film and an actor without being from the film. */
-const ABOUT_A_FILM = /\b(talks?|appearances?|launch|event|watch now|streaming|coming soon|in (?:cinemas|theat(?:er|re)s)|lyric(?:s|al)?|stop motion|bts|poster|announcement|gets? candid|fans?|debates?|discuss(?:es)?|unfiltered|music video|bloopers|premiere|press (?:conference|meet)|featurette|podcast|recap|q ?& ?a|is now playing|tv spot|first look|in conversation|(?:cast|audio) commentary|cast of|film festival|get to know|inside the (?:episode|series)|inside episode|on (?:his|her|their|being|playing|working|using|bringing|becoming)|in (?:his|her|their) own words|quiz|reacts? to|recommends|message from|hand-?picked|reminisces?|screen test|photoshoot|red carpet|public reactions?|mashup|compilation|top \d+)\b|& more\b|(?:&|w\/)(?: the)? cast\b|\(video\)|(?:^|[\s|,(])@\w/i;
+const ABOUT_A_FILM = /\b(talks?|appearances?|launch|event|watch now|streaming|coming soon|in (?:cinemas|theat(?:er|re)s)|lyric(?:s|al)?|stop motion|bts|poster|announcement|gets? candid|fans?|debates?|discuss(?:es)?|unfiltered|music video|bloopers|premiere|press (?:conference|meet)|featurette|podcast|recap|q ?& ?a|is now playing|tv spot|first look|in conversation|(?:cast|audio) commentary|cast of|film festival|get to know|inside the (?:episode|series)|inside episode|on (?:his|her|their|being|playing|working|using|bringing|becoming)|in (?:his|her|their) own words|quiz|who said it|guess (?:that|the) (?:line|scene)|meet\W{0,2}n\W{0,2}greet|from director|action star|behind-the-scenes|reacts? to|recommends|message from|hand-?picked|reminisces?|screen test|photoshoot|red carpet|public reactions?|mashup|compilation|top \d+)\b|& more\b|(?:&|w\/)(?: the)? cast\b|\(video\)|(?:^|[\s|,(])@\w/i;
 
 /**
  * The clips good enough to show with nobody checking them: a few from each film, films taking turns, best-known film

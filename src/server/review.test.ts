@@ -65,6 +65,11 @@ describe("telling films and people apart", () => {
     expect(found("Kaala Climax Scene | Rajinikanth", "Climax", 2026, "Rajinikanth")).toBe(false);
     expect(found("Climax (2026) | Rajinikanth", "Climax", 2026, "Rajinikanth")).toBe(true);
   });
+  it("doesn't take a film's title for the actor of the same name", () => {
+    expect(found("ANEMONE - Official Clip", "Anémone", 1968, "Anémone")).toBe(false);
+    expect(names("I'll be with you till the end | Cold War", "Be with You", 2004, "You")).toBe(false);
+    expect(names("Being John Malkovich | The Portal", "Being John Malkovich", 1999, "John Malkovich")).toBe(true);
+  });
   it("wants more than one word said twice", () => {
     expect(found("Investigation Scene | Joseph Movie | Joju George", "Movie Movie", 1978, "George Burns")).toBe(false);
   });
@@ -129,6 +134,11 @@ describe("matching uploads for thousands of actors", () => {
   it("keeps a saved clip that no list has any more, even of a film since renamed", () => {
     const saved = [clip("aaaaaaaaaaa"), clip("bbbbbbbbbbb", "Drushyam", 2013)];
     expect(settle(target(saved), { aaaaaaaaaaa: video(), bbbbbbbbbbb: video({ title: "Drushyam Scene | Mohanlal" }) })).toEqual(saved);
+  });
+  it("drops a saved clip whose title names another version of the film, unless TMDB lists it", () => {
+    const remake = { aaaaaaaaaaa: video({ title: "Drishyam (2022) - The Confession | Mohanlal" }) };
+    expect(settle(target([clip("aaaaaaaaaaa")]), remake)).toEqual([]);
+    expect(settle(target([clip("aaaaaaaaaaa")]), remake, {}, { Q1: ["aaaaaaaaaaa"] })).toEqual([clip("aaaaaaaaaaa")]);
   });
   it("drops a saved clip that is gone, and stops when nobody could ask", () => {
     const saved = [clip("aaaaaaaaaaa"), clip("bbbbbbbbbbb")];
