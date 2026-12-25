@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot is in the local database and waits for a person's review. Nobody has been imported into the live one. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -191,7 +191,7 @@ Built. With 148,843 people and 205,496 films, 86 different searches gave exactly
 
 Done when: `check` passes for wave 1. None of these three commands opens the database.
 
-Built, but `check` doesn't pass wave 1 yet. On 24 December 2026 a new Wikidata editor changed Alia Bhatt's birth year from 1993 to 1997, and she is one of the 20 known actors. That is the only problem. Once Wikidata is corrected, run the three commands again.
+Built. On 24 December 2026 `check` refused wave 1 because a new Wikidata editor had changed Alia Bhatt's birth year from 1993 to 1997. It was corrected the same day, and the pilot then passed. Wave 1 has to be built and checked again.
 
 - **Wave 1:** 6,403 people, 66,050 films and 183,338 credits. 4 may be under 18, and 45 are held for a person to decide.
 - **Same facts:** 40 people from the pilot were identical to what the app's own import made of them.
@@ -234,7 +234,13 @@ Built, and tried only on a throwaway copy of the local database, which has 50 pe
 
 ### Step 5: Pilot, 200 people
 
-Not started. On 24 December 2026 the pilot's files were built (255 people, 7,660 films) and failed their check on one thing: Alia Bhatt's birth year, which is still wrong on Wikidata.
+On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the pilot passed its check and was loaded into the local database: 255 people (205 new), 7,669 films and 968 clips for 84 people. A second load changed nothing. The review below hasn't been done, and nothing is live.
+
+- **To read:** `.data/ingest/pilot-review.md` lists 40 profiles, and `.data/ingest/clips.md` every clip.
+- **Times:** download 78 seconds, build 17, load 1. Clips took 8 minutes, nearly all of it waiting for TMDB and YouTube, and 6 seconds when repeated.
+- **Database growth missed its mark:** 5 MB against a predicted 3. The indexes for near spellings start at about 2 MB, which wave 1 (62 MB against 65) hardly notices. Suggested: also pass anything within 5 MB. Not decided.
+- **An acting job on Wikidata lets politicians in:** Donald Trump is in the pilot, and Mussolini, Fidel Castro and Gorbachev would be in wave 1. Suggested: a list of people to leave out. Not decided.
+- **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips are from `@filmigaane`, which posts songs. Suggested: stop trusting that channel. Not decided.
 
 The local database first, then the live one. **Carry on only if all of these hold:**
 
