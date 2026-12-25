@@ -239,7 +239,7 @@ On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the
 - **To read:** `.data/ingest/pilot-review.md` lists 40 profiles, and `.data/ingest/clips.md` every clip.
 - **Times:** download 78 seconds, build 17, load 1. Clips took 8 minutes, nearly all of it waiting for TMDB and YouTube, and 6 seconds when repeated.
 - **Database growth missed its mark:** 5 MB against a predicted 3. The indexes for near spellings start at about 2 MB, which wave 1 (62 MB against 65) hardly notices. So the test now also passes anything within 5 MB.
-- **An acting job on Wikidata lets politicians in:** Donald Trump was in the pilot, and Mussolini, Fidel Castro and Gorbachev would have been in wave 1. All four are now in `leaveOut` in `data/ingest-rules.json`, where a person can add more. `load` never deletes anyone, so someone already in a database has to be taken out by hand.
+- **An acting job on Wikidata lets politicians in:** Donald Trump was in the pilot, and Mussolini, Fidel Castro and Gorbachev would have been in wave 1. All four are now in `leaveOut` in `data/ingest-rules.json`, where a person can add more. Asked on 25 December 2026 about 40 more politicians and criminals in wave 2, the user chose to keep them all, so don't raise them again. `load` never deletes anyone, so someone already in a database has to be taken out by hand.
 - **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips were from `@filmigaane`, which posts songs. It is no longer trusted, and its clips are refused wherever they come from (`SONG_CHANNELS`). The local pilot now has 254 people and 941 clips for 83 of them.
 
 **Rehearsed on `pilot-test`, a Neon copy of the live database, on 24 December 2026:** the update took 3 seconds, the load 7 (199 people new) and the clips 10. Repeating the load and the clips changed nothing. It grew 5 MB against a predicted 3, no row of the 13 tables of accounts and saved things was written, and no page address went.
@@ -261,6 +261,8 @@ If only clips fail, facts can go ahead without them.
 ### Step 6: The waves
 
 **Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its clips are still to come.
+
+**Waves 2 and 3 are built and passed their checks on 25 December 2026,** with 75,586 and 146,705 people. Neither is loaded anywhere.
 
 **A person read 50 of its profiles and found one thing wrong:** Sairam Shankar lacked *Neninthe*, because Wikidata's cast list for it leaves him out. That is common outside Hollywood: of the films TMDB credits 12 Telugu actors with, we had 22%, and 17% for 12 Korean ones. Most were in the catalogue but not linked to them. Profiles now add those when shown, which took the 12 Telugu actors from 230 films to 541. Clips still can't be found through those films, because nothing from TMDB is stored.
 
