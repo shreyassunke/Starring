@@ -169,6 +169,12 @@ describe("finding clips for them", () => {
     ["is only talk", video("aaaaaaaaaaa", "Kajal Aggarwal Talks About Magadheera 2009")],
     ["is a promo", video("aaaaaaaaaaa", "Magadheera | Coming Soon | Kajal Aggarwal")],
     ["is a cinema spot", video("aaaaaaaaaaa", "Magadheera | In Cinemas Now | Kajal Aggarwal")],
+    ["is a featurette", video("aaaaaaaaaaa", "Magadheera | Kajal Aggarwal Featurette")],
+    ["is a press meet", video("aaaaaaaaaaa", "Magadheera Press Meet with Kajal Aggarwal")],
+    ["is the cast at play", video("aaaaaaaaaaa", "Kajal Aggarwal & The Cast of Magadheera Get To Know")],
+    ["is a festival visit", video("aaaaaaaaaaa", "Kajal Aggarwal brings Magadheera to the London Film Festival")],
+    ["is a commentary", video("aaaaaaaaaaa", "Magadheera | Kajal Aggarwal Cast Commentary")],
+    ["is about an episode", video("aaaaaaaaaaa", "Magadheera: Inside The Episode | Kajal Aggarwal")],
     ["is a lyric video", video("aaaaaaaaaaa", "Panchadara - Lyric Video | Magadheera | Kajal Aggarwal")],
     ["is an interview", video("aaaaaaaaaaa", "Kajal Aggarwal: Love or War? | Magadheera", {}, "Catch Kajal Aggarwal discuss her longest shoot.")],
     ["came out before the film did", video("aaaaaaaaaaa", "Meet Indu | Kajal Aggarwal | Magadheera", {}, "Magadheera, coming on 30th July.")],
@@ -184,9 +190,9 @@ describe("finding clips for them", () => {
     youtube([item]);
     expect(await clips()).toEqual([]);
   });
-  it("refuses a clip from a channel of songs, whatever its title says", async () => {
+  it.each(["Shemaroo Filmi Gaane", "BFI"])("refuses a clip from %s, a channel of songs or interviews, whatever its title says", async (channelTitle) => {
     const item = video("aaaaaaaaaaa", "Panchadara | Magadheera 2009 | Kajal Aggarwal");
-    youtube([{ ...item, snippet: { ...item.snippet, channelTitle: "Shemaroo Filmi Gaane" } }]);
+    youtube([{ ...item, snippet: { ...item.snippet, channelTitle } }]);
     expect(await clips()).toEqual([]);
   });
   it("accepts a clip whose description says who she plays in it", async () => {
