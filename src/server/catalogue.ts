@@ -447,6 +447,18 @@ export async function findByTmdbIds(db: Db, tmdbIds: number[]): Promise<PersonSu
   return db.selectFrom("people").select(summaryColumns).where("tmdb_id", "in", tmdbIds).execute();
 }
 
+/** Someone with only the films that are in the catalogue already. */
+export async function withFilmsHere(db: Db, person: ImportedPerson): Promise<ImportedPerson> {
+  if (!person.films.length) return person;
+  const rows = await db.selectFrom("films").select("id").where("id", "in", person.films.map((f) => f.id)).execute();
+  const here = new Set(rows.map((f) => f.id));
+  return {
+    ...person,
+    films: person.films.filter((f) => here.has(f.id)),
+    awards: person.awards.map((a) => (a.filmId && !here.has(a.filmId) ? { ...a, filmId: null } : a)),
+  };
+}
+
 /** The catalogue's films among these. TMDB uses the same numbers for films and series, so both can come back. Those that may never be linked to anyone don't. */
 export async function findFilmsByTmdbIds(db: Db, tmdbIds: number[]): Promise<Film[]> {
   if (!tmdbIds.length) return [];

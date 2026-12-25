@@ -50,13 +50,14 @@ afterAll(() => db.destroy());
 
 describe("reading Wikidata", () => {
   /** Answers each question with the reply Wikidata gave to it. */
-  const answer = (over: Partial<Record<keyof typeof replies, unknown>> = {}) => {
-    const all = { ...replies, ...over };
+  const answer = (over: Partial<Record<keyof typeof replies | "adult", unknown>> = {}) => {
+    const all = { ...replies, adult: { results: { bindings: [] } }, ...over };
     return vi.fn(async (url: string, init?: { body?: URLSearchParams }) => {
       const query = init?.body?.get("query") ?? "";
       if (url.includes("commons.wikimedia.org")) return Response.json(all.commons);
       if (url.includes("en.wikipedia.org")) return Response.json(all.wikipedia);
       if (query.includes("psv:P569")) return Response.json(all.bio);
+      if (query.includes("wd:Q488111")) return Response.json(all.adult);
       if (query.includes("wdt:P279*")) return Response.json(all.kinds);
       if (query.includes("ps:P161")) return Response.json(all.credits);
       if (query.includes("ps:P166")) return Response.json(all.awards);
@@ -138,6 +139,12 @@ describe("reading Wikidata", () => {
       expect((await bioFrom([article], text)).summary?.value).toBe("Samuel L. Jackson Jr., is an actor. He works.");
       expect((await bioFrom([article], "")).summary).toBeNull();
     });
+  });
+  it("says who is listed as an adult-film performer", async () => {
+    vi.stubGlobal("fetch", answer());
+    expect((await fetchBoth()).adult).toEqual([]);
+    vi.stubGlobal("fetch", answer({ adult: { results: { bindings: [{ person: { value: "http://www.wikidata.org/entity/Q37001" } }] } } }));
+    expect((await fetchBoth()).adult).toEqual(["Q37001"]);
   });
   it("leaves out and counts films with no usable title", async () => {
     const bindings = replies.credits.results.bindings.map((b) => ({ ...b, title: undefined, titleAny: undefined }));

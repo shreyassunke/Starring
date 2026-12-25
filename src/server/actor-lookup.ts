@@ -1,7 +1,7 @@
 import { type Person, sharesCinema } from "@/lib/catalogue";
 import type { Found } from "@/lib/found";
 import type { Region } from "@/lib/schema";
-import { clipsCheckedAt, findByName, findPerson, saveClips, savePerson } from "./catalogue";
+import { clipsCheckedAt, findByName, findPerson, saveClips, savePerson, withFilmsHere } from "./catalogue";
 import { type Upload, clipsToTrust, findCandidates, searchTrusted } from "./clip-finder";
 import type { Database, Db } from "./db";
 import { type Wikidata, createWikidata } from "./wikidata";
@@ -81,13 +81,15 @@ async function importByName(db: Db, { name, regions }: Wanted, { now = new Date(
   try {
     const source = wikidata ?? createWikidata({ contact: process.env.WIKIMEDIA_CONTACT?.trim() });
     const likely = (await source.findByName(name)).slice(0, 3);
-    const { people } = likely.length ? await source.fetchPeople(likely.map((l) => l.id)) : { people: [] };
+    const { people, adult } = likely.length ? await source.fetchPeople(likely.map((l) => l.id)) : { people: [], adult: [] as string[] };
     const gapOf = new Map(likely.map((l) => [l.id, l.gap]));
     // Of two people with one name, the better known is far likelier to be meant.
-    const [person] = people
+    const [likeliest] = people
       .filter((p) => p.films.length > 0 && sharesCinema(p, { regions }))
       .sort((a, b) => (gapOf.get(a.id) ?? 0) - (gapOf.get(b.id) ?? 0) || b.fame - a.fame);
-    if (!person) {
+    // As in `bulk.ts`, someone listed as an adult-film performer never brings a film in.
+    const person = likeliest && adult.includes(likeliest.id) ? await withFilmsHere(db, likeliest) : likeliest;
+    if (!person?.films.length) {
       await note(db, "Wikidata", name, "none", regions.join(", "));
       return null;
     }

@@ -32,7 +32,7 @@ An actor must have an acting job on Wikidata, a name, a Wikipedia article in som
 
 - **Why not 280,000?** That is everyone in any cast. 192,280 of them are actors with a usable film. About 44,000 of those have no Wikipedia article in any language, so they are left out: many are private people, and we could say almost nothing about them.
 - **Wave 1 was 6,848 in the old plan.** The new count takes only real films and series with a title we can show.
-- **Under 18:** left out (4 would be in wave 1). **Listed as adult-film performers:** held until a person decides (49 would be in wave 1, and aren't counted above), because some are mainstream actors too. **They never bring a film in:** they get only the films somebody else brings, because Wikidata seldom marks an adult film as one.
+- **Under 18:** left out (4 would be in wave 1). **Listed as adult-film performers:** held until a person decides (49 would be in wave 1, and aren't counted above), because some are mainstream actors too. **They never bring a film in,** and nor does anyone on that list whom someone adds in the app: they get only the films somebody else brings, because Wikidata seldom marks an adult film as one.
 - The 55 people already in the catalogue stay and are refreshed, whatever the rules say.
 
 ## What I measured

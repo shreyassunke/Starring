@@ -8,7 +8,7 @@ import { z } from "zod";
 import { type Photo, bioSchema, mayBeUnder18, photoSchema, plain } from "@/lib/catalogue";
 import { type Region, regionSchema } from "@/lib/schema";
 import type { Changes, ImportedPerson } from "./catalogue";
-import { EVERY_ACTOR, type Wikidata, awardsQuery, bioQuery, kindsQuery, label, peopleQuery } from "./wikidata";
+import { EVERY_ACTOR, type Wikidata, adultQuery, awardsQuery, bioQuery, kindsQuery, label, peopleQuery } from "./wikidata";
 import { CINEMAS, type CreditFacts, type Row, articleOf, bioFrom, filmFrom, idOf, kindsFrom, numberOf, personFrom, photoFileOf } from "./wikidata-rules";
 
 /**
@@ -72,7 +72,7 @@ export const TABLES = {
   } GROUP BY ?person`,
   bios: bioQuery(EVERY_ACTOR),
   awards: awardsQuery(EVERY_ACTOR),
-  adult: `SELECT DISTINCT ?person WHERE { ?person wdt:P106 wd:Q488111 }`,
+  adult: adultQuery(),
 } satisfies Record<string, string>;
 export type TableName = keyof typeof TABLES;
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];

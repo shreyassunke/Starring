@@ -6,7 +6,7 @@ import { GET as getPerson } from "@/app/api/actors/[slug]/route";
 import { POST as lookUp } from "@/app/api/actors/lookup/route";
 import { NO_BIO, personSchema } from "@/lib/catalogue";
 import { LookupFailed, lookUpActor } from "./actor-lookup";
-import { type ImportedPerson, savePerson } from "./catalogue";
+import { type ImportedPerson, findPerson, savePerson } from "./catalogue";
 import type { Database, Db } from "./db";
 import { migrate } from "./migrate";
 import { createWikidata } from "./wikidata";
@@ -47,8 +47,9 @@ afterAll(() => db.destroy());
 
 const knows = (...people: ImportedPerson[]) => ({
   findByName: vi.fn(async () => people.map(({ id }) => ({ id, gap: 0 }))),
-  fetchPeople: vi.fn(async () => ({ people, missing: [], untitled: 0 })),
+  fetchPeople: vi.fn(async () => ({ people, missing: [], untitled: 0, adult: [] as string[] })),
 });
+const listed = (...people: ImportedPerson[]) => ({ ...knows(...people), fetchPeople: vi.fn(async () => ({ people, missing: [], untitled: 0, adult: [kajal.id] })) });
 const log = () => db.selectFrom("lookups").select(["source", "name", "outcome", "detail"]).orderBy("id").execute();
 
 describe("finding who an added actor is", () => {
@@ -78,6 +79,22 @@ describe("finding who an added actor is", () => {
     const lesser = { ...kajal, id: "Q6", fame: 2 };
     await lookUpActor(db, wanted, { wikidata: knows(korean, lesser, kajal) });
     expect(await db.selectFrom("people").select("id").execute()).toEqual([{ id: "Q224962" }]);
+  });
+  it("gives someone listed as an adult-film performer only the films that are here already", async () => {
+    const [here, elsewhere] = kajal.films;
+    await savePerson(db, { ...kajal, id: "Q5", name: "Someone Else", films: [here!] });
+    const awards = [here!, elsewhere!].map((f) => ({ id: `won-${f.id}`, name: `For ${f.title}`, year: 2013, filmId: f.id }));
+    const { person } = await lookUpActor(db, wanted, { wikidata: listed({ ...kajal, awards }) });
+    const saved = await findPerson(db, person!.slug);
+    expect(saved?.films.map((f) => f.title)).toEqual(["Magadheera"]);
+    expect(saved?.awards.map((a) => a.name).sort()).toEqual(["For Magadheera", "For Thuppakki"]);
+    expect(await db.selectFrom("films").select("id").execute()).toEqual([{ id: "Q1" }]);
+  });
+  it("finds nobody when they are only in films that aren't here, and doesn't take a lesser namesake instead", async () => {
+    const lesser = { ...kajal, id: "Q6", fame: 2 };
+    expect((await lookUpActor(db, wanted, { wikidata: listed(lesser, kajal) })).person).toBeNull();
+    expect(await db.selectFrom("films").select("id").execute()).toEqual([]);
+    expect(await log()).toMatchObject([{ outcome: "none" }]);
   });
   it("says so when nobody is found, and doesn't ask again for an hour", async () => {
     const wikidata = knows();

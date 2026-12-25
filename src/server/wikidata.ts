@@ -153,6 +153,9 @@ WHERE {
   OPTIONAL { ?won pq:P585 ?date } OPTIONAL { ?won pq:P1686 ?work }
 } GROUP BY ?person ?won`;
 
+/** Who is listed as an adult-film performer. */
+export const adultQuery = (who = "") => `SELECT DISTINCT ?person WHERE { ${who} ?person wdt:P106 wd:Q488111 }`;
+
 /** The title in a Wikipedia address. */
 const titleOf = (address: string) => decodeURIComponent(address.split("/wiki/")[1] ?? "").replaceAll("_", " ");
 
@@ -331,7 +334,7 @@ export function createWikidata({ contact, retryDelay = 5000, attempts = 3 }: { c
     },
 
     /** Everything about these people, in the order asked for. Keep to 5 or so, or Wikidata gives up. */
-    async fetchPeople(ids: string[]): Promise<{ people: ImportedPerson[]; missing: string[]; untitled: number }> {
+    async fetchPeople(ids: string[]): Promise<{ people: ImportedPerson[]; missing: string[]; untitled: number; /** Those listed as adult-film performers. */ adult: string[] }> {
       if (!ids.every((id) => /^Q\d+$/.test(id))) throw new Error("Wikidata ids look like Q873.");
       kinds ??= ask(kindsQuery).then(kindsFrom).catch((error) => {
         kinds = undefined;
@@ -343,6 +346,7 @@ export function createWikidata({ contact, retryDelay = 5000, attempts = 3 }: { c
       const credits = await ask(creditsQuery(ids));
       const awards = await ask(awardsQuery(only(ids)));
       const facts = await ask(bioQuery(only(ids)));
+      const adult = (await ask(adultQuery(only(ids)))).flatMap((r) => idOf(r.person) ?? []);
       const summaries = await loadSummaries(facts.flatMap((f) => (f.fact === "article" && f.value ? [f.value] : [])));
       const photos = await loadPhotos(details.flatMap((d) => photoFileOf(d) ?? []));
 
@@ -368,7 +372,7 @@ export function createWikidata({ contact, retryDelay = 5000, attempts = 3 }: { c
         return person ? [person] : [];
       });
       const got = new Set(people.map((p) => p.id));
-      return { people, missing: ids.filter((id) => !got.has(id)), untitled };
+      return { people, missing: ids.filter((id) => !got.has(id)), untitled, adult };
     },
 
     /** Actors called this, or nearly, by any name Wikidata has for them. The closest come first. */
