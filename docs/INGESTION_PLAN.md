@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) and waves 1 and 2 are live, with their clips. Wave 3 is built, checked and rehearsed on a local database, but not live. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) and all three waves are live, with their clips. What is left is the monthly run. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -273,6 +273,8 @@ If only clips fail, facts can go ahead without them.
 **Wave 2's clips are live since 25 December 2026:** 12,611 clips for 2,793 people, up from 9,968. The run took 112 seconds and also removed the wrong clips it found among wave 1's. No account table or address changed. 77 clips are shared by more than 3 actors, and a person still has to watch them and read 50 profiles.
 
 **Wave 3 was rehearsed on a local database on 25 December 2026:** 146,705 people and 203,948 films. The load took 101 seconds and repeating it changed nothing. The database grew by 120 MB against a predicted 186. For all three waves the estimate ran high, and further off each time. Searches take 0.02 to 0.06 seconds. Wave 3's own people get only about 50 clips. Four of the first 53 were wrong, three of them because a film like "The Peacock" counted as two words, so a first name was enough. Such a film now needs the actor's full name or the year.
+
+**Wave 3 is live since 25 December 2026,** the same day as waves 1 and 2 because the user chose to: 146,705 people, 203,948 films and 12,649 clips for 2,810 people. The load took 220 seconds and the clips 131. Repeating the load changed nothing. The database grew by 122 MB, to 400 MB. No account table or address changed. 50 random new profiles all opened, and pages and searches take 0.05 to 0.25 seconds. A person still has to read those 50 profiles.
 
 **Its clips were filtered once more before going live.** Among 7,774 different videos were the BFI's 91, nearly all interviews and galas, and about 70 featurettes, press meets, cast games and commentaries. The BFI's channel and those words are now refused. Of 110 others picked at random, about 5 looked doubtful by title.
 

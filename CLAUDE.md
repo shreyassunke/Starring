@@ -9,7 +9,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ## Status
 
 - **Built:** all of Phase 1, plus the Phase 2 code (`<ReelPlayer>` and the TMDB script).
-- **Catalogue:** steps 1 to 5 of `docs/CATALOGUE_PLAN.md`: filmographies, awards, film pages, biographies and actor search from Wikidata, with posters from TMDB when `TMDB_API_KEY` is set. It holds only actors people added until a wave is loaded with `npm run ingest`. Not built: the weekly update (step 6).
+- **Catalogue:** steps 1 to 5 of `docs/CATALOGUE_PLAN.md`: filmographies, awards, film pages, biographies and actor search from Wikidata, with posters from TMDB when `TMDB_API_KEY` is set. All three waves of `docs/INGESTION_PLAN.md` are live since 25 December 2026: 146,705 people. What step 6 was for is now a monthly `npm run ingest`, by hand.
 - **Clips:** 26 of 45 seed scenes have a `youtubeId`. For the rest, `/api/clips/[sceneId]` searches trusted YouTube channels when `YOUTUBE_API_KEY` is set; otherwise the reel says there is no clip yet. The app never links out to YouTube.
 - **Viewers' own content:** any scene can be given a pasted link or an uploaded video or picture, and be replaced, removed, re-tagged or given a thumbnail, with the edit button on its thumbnail. Only that person sees it.
 - **Portraits:** all 20 seed actors have a photo from Wikimedia Commons in `public/portraits/`. Their licences require the credits in `data/portrait-credits.json`, shown on `/about`. Every `tmdbId` is still `null`.
