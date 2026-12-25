@@ -191,7 +191,7 @@ Built. With 148,843 people and 205,496 films, 86 different searches gave exactly
 
 Done when: `check` passes for wave 1. None of these three commands opens the database.
 
-Built. On 24 December 2026 `check` refused wave 1 because a new Wikidata editor had changed Alia Bhatt's birth year from 1993 to 1997. It was corrected the same day, and the pilot then passed. Wave 1 has to be built and checked again.
+Built. On 24 December 2026 `check` refused wave 1 because a new Wikidata editor had changed Alia Bhatt's birth year from 1993 to 1997. It was corrected the same day, and the pilot then passed. Wave 1 passed on 25 December.
 
 - **Wave 1:** 6,403 people, 66,050 films and 183,338 credits. 4 may be under 18, and 45 are held for a person to decide.
 - **Same facts:** 40 people from the pilot were identical to what the app's own import made of them.
@@ -259,6 +259,8 @@ The local database first, then the live one. Neon says a preview release on Verc
 If only clips fail, facts can go ahead without them.
 
 ### Step 6: The waves
+
+**Wave 1 was built and passed its check on 25 December 2026, and isn't loaded anywhere yet:** 6,398 people, 66,018 films and 183,236 credits. The 45 people held are left out for now.
 
 Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. `robots.txt` is in place. Before wave 2, move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
 
