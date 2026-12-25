@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { oneList } from "@/lib/catalogue";
 import { useCatalogueSearch } from "@/lib/catalogue-search";
 import { plural, regionsOf, scenesOf, searchActors } from "@/lib/collection";
@@ -92,11 +92,30 @@ export function ActorsGallery() {
         {status === "loading" && (catalogue.query || catalogue.people.length > 0) ? "Looking for more actors…" : null}
         {status === "failed" ? "The rest of the list couldn’t be loaded." : null}
       </div>
-      {(status === "failed" || (status === "ready" && after)) && (
+      {status === "ready" && after && <NearTheEnd onNear={loadMore} />}
+      {status === "failed" && (
         <button type="button" onClick={loadMore} className="pill mt-4">
-          {status === "failed" ? "Try again" : "Show more"}
+          Try again
         </button>
       )}
     </>
   );
+}
+
+/** Marks the end of the list so far, and asks for more before a person scrolling reaches it. */
+function NearTheEnd({ onNear }: { onNear: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  const near = useEffectEvent(onNear);
+  useEffect(() => {
+    if (!end.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) near();
+      },
+      { rootMargin: "0px 0px 1500px" },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={end} />;
 }
