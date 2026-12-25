@@ -5,7 +5,7 @@ import { type Candidate, pickClip } from "./clip-search";
 import credits from "../../data/portrait-credits.json";
 import sceneFilms from "../../data/scene-films.json";
 import seedPeople from "../../data/seed-people.json";
-import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, countByKind, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, toActor, withoutMinorsBody } from "./catalogue";
+import { NO_BIO, type Picture, ageOf, backdropPictures, dateInWords, countByKind, filmsWithScenes, firstFilms, groupByDecade, nameGap, oneList, scenesInFilm, searchHref, toActor, toQuery, withoutMinorsBody } from "./catalogue";
 import { buildFeed, createActor, initials, mergeCollection, portraitUrl, regionsOf, searchActors, seed, withActorRestored, withScene } from "./collection";
 import { clipScene, filmScenes, incompleteActors, slugsToAsk, withActorEdited, withFollowed, withFound, withSharedClips } from "./found";
 import { createLocalStore } from "./local-store";
@@ -35,6 +35,12 @@ describe("catalogue", () => {
     expect(Object.keys(seedPeople).sort()).toEqual(seed.actors.map((a) => a.id).sort());
     expect(Object.keys(sceneFilms).sort()).toEqual(seed.scenes.map((s) => s.id).sort());
     for (const id of [...Object.values(seedPeople), ...Object.values(sceneFilms)]) expect(id).toMatch(/^Q\d+$/);
+  });
+  it("turns what was typed into a search and its address", () => {
+    expect(toQuery("  Uma & co ")).toBe("Uma & co");
+    expect(toQuery("a".repeat(150))).toHaveLength(100);
+    expect(searchHref("Uma & co")).toBe("/search?q=Uma+%26+co");
+    expect(searchHref(toQuery("   "))).toBe("/search");
   });
   it("keeps a logged scene of a catalogue actor in the logbook", () => {
     const saved = withScene(nothing, scene, toActor(person));

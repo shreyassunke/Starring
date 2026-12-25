@@ -3,22 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/lib/hooks";
+import { HeaderSearch } from "./header-search";
 import { Icon } from "./icons";
 import { LogoMark } from "./logo";
 
-const LINKS = [
-  { href: "/", label: "Reels" },
-  { href: "/actors", label: "Actors" },
-  { href: "/logbook", label: "Logbook" },
-  { href: "/add", label: "Add" },
-];
-/** On phones the feed's top row leads to Add. */
-const TABS = [
+const PLACES = [
   { href: "/", label: "Reels", icon: "reels" },
   { href: "/actors", label: "Actors", icon: "people" },
   { href: "/logbook", label: "Logbook", icon: "bookmark" },
-  { href: "/search", label: "Search", icon: "search" },
 ] as const;
+/** Phones have no search box in sight, and the feed's top row leads to Add. */
+const TABS = [...PLACES, { href: "/search", label: "Search", icon: "search" }] as const;
 
 /** The way around the app: a bar along the top of wide screens, and floating icons at the foot of a phone. */
 export function Header() {
@@ -32,40 +27,46 @@ export function Header() {
   return (
     <>
       <header className="site-header">
-        <div className="site-header-row">
-          <Link href="/" aria-label="Starring" className="mr-auto flex items-center gap-2 font-display text-[27px] italic">
-            <LogoMark className="size-7" />
-            <span>Starring</span>
-          </Link>
-          <nav aria-label="Main" className="flex gap-0.5">
-            {LINKS.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={isCurrent(href) ? "page" : undefined}
-                className={`flex min-h-11 items-center border-b px-3 text-[15px] ${
-                  isCurrent(href) ? "border-acc text-ink" : "border-transparent text-mute hover:text-ink"
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
+        <Link href="/" aria-label="Starring" className="site-logo">
+          <LogoMark className="size-7" />
+          <span>Starring</span>
+        </Link>
+        <nav aria-label="Main" className="site-places">
+          {PLACES.map(({ href, label, icon }) => (
             <Link
-              href={accountHref}
-              aria-label={accountLabel}
-              title={accountLabel}
-              aria-current={onAccount ? "page" : undefined}
-              className={`relative flex min-h-11 min-w-11 items-center justify-center border-b px-3 text-[15px] ${
-                onAccount ? "border-acc text-ink" : "border-transparent text-mute hover:text-ink"
-              }`}
+              key={href}
+              href={href}
+              title={label}
+              aria-label={label}
+              aria-current={isCurrent(href) ? "page" : undefined}
+              className="site-link"
             >
-              {/* Kept in place while loading so the links don't jump. */}
-              <span className={account.status === "loading" ? "invisible" : "contents"}>
-                {guest ? "Log in" : "Account"}
-              </span>
-              {problem && <span className="absolute top-2 right-1.5 size-2 rounded-full bg-acc" />}
+              <Icon name={icon} size={20} filled={isCurrent(href)} />
+              <span className="site-link-label">{label}</span>
             </Link>
-          </nav>
+          ))}
+        </nav>
+        <HeaderSearch />
+        <div className="site-actions">
+          <Link
+            href="/add"
+            title="Add an actor or a scene"
+            aria-label="Add an actor or a scene"
+            aria-current={isCurrent("/add") ? "page" : undefined}
+            className="site-link"
+          >
+            <Icon name="add" />
+          </Link>
+          <Link
+            href={accountHref}
+            title={accountLabel}
+            aria-label={accountLabel}
+            aria-current={onAccount ? "page" : undefined}
+            className="site-link"
+          >
+            {guest ? "Log in" : <Icon name="person" filled={onAccount} />}
+            {problem && <span className="absolute top-2 right-2 size-2 rounded-full bg-acc" />}
+          </Link>
         </div>
       </header>
 

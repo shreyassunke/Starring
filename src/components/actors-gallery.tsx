@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { oneList } from "@/lib/catalogue";
 import { useCatalogueSearch } from "@/lib/catalogue-search";
 import { plural, regionsOf, scenesOf, searchActors } from "@/lib/collection";
-import { useCollection, useLogbook } from "@/lib/hooks";
+import { useCollection, useIsPhone, useLogbook } from "@/lib/hooks";
 import type { Region } from "@/lib/schema";
 import { Portrait } from "./portrait";
 
@@ -15,6 +15,8 @@ export function ActorsGallery() {
   const { log } = useLogbook();
   const [region, setRegion] = useState<Region>();
   const [query, setQuery] = useState("");
+  // The laptop header has a search for everything, so there this one says that it only narrows the list.
+  const searchLabel = useIsPhone() ? "Search actors or films" : "Narrow by name or film";
   const catalogue = useCatalogueSearch(query, region);
   const { status, after, loadMore } = catalogue;
   const deleted = new Set(additions.actors.filter((a) => a.hidden).map((a) => a.id));
@@ -45,8 +47,8 @@ export function ActorsGallery() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search actors or films"
-          aria-label="Search actors or films"
+          placeholder={searchLabel}
+          aria-label={searchLabel}
           className="field w-auto flex-[1_1_220px]"
         />
       </div>

@@ -2,51 +2,44 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { filmsWithScenes, oneList, plain } from "@/lib/catalogue";
+import { useState } from "react";
+import { filmsWithScenes, oneList, plain, toQuery } from "@/lib/catalogue";
 import { useSearch } from "@/lib/catalogue-search";
 import { searchActors } from "@/lib/collection";
 import { useCollection } from "@/lib/hooks";
 import { PosterLink } from "./filmography";
+import { SEARCH_FIELD, useSearchBox } from "./header-search";
 import { Portrait } from "./portrait";
 
 /** Two rows on a phone, so that films aren't pushed out of sight. */
 const ACTORS_AT_FIRST = 6;
 
-/** Finds actors and films together. Before a search it shows the best-known films. */
+/** Finds actors and films together. Before a search it shows the best-known films. Wide screens type in the header. */
 export function SearchView() {
-  const [typed, setTyped] = useState(useSearchParams().get("q") ?? "");
-  const { query, answer, retry } = useSearch(typed);
-  // The address keeps the search, so that going back from a film returns to it.
-  useEffect(() => {
-    window.history.replaceState(null, "", query ? `/search?${new URLSearchParams({ q: query })}` : "/search");
-  }, [query]);
+  const { typed, type, send } = useSearchBox();
+  const { answer, retry } = useSearch(toQuery(useSearchParams().get("q") ?? ""));
 
   return (
     <>
       <form
         role="search"
+        className="md:hidden"
         onSubmit={(e) => {
           e.preventDefault();
+          send();
           // Puts the phone's keyboard away.
           if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         }}
       >
         <input
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
+          {...SEARCH_FIELD}
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="Search actors or films"
-          aria-label="Search actors or films"
+          onChange={(e) => type(e.target.value)}
           className="field max-w-[640px] text-[20px]"
         />
       </form>
       {answer?.failed ? (
-        <div role="alert" className="mt-8">
+        <div role="alert" className="mt-8 md:mt-0">
           <p className="text-mute">Search isn’t working right now.</p>
           <button type="button" onClick={retry} className="pill mt-4">
             Try again
@@ -73,7 +66,7 @@ function Results({ query, people, films }: NonNullable<ReturnType<typeof useSear
 
   return (
     <>
-      <p role="status" className={query && !actors.length && !found.length ? "mt-8 text-mute" : "sr-only"}>
+      <p role="status" className={query && !actors.length && !found.length ? "mt-8 text-mute md:mt-0" : "sr-only"}>
         {!query ? null : actors.length || found.length ? (
           `${actors.length} actors and ${found.length} films found`
         ) : (
@@ -87,7 +80,7 @@ function Results({ query, people, films }: NonNullable<ReturnType<typeof useSear
         )}
       </p>
       {actors.length > 0 && (
-        <section className="mt-9">
+        <section className="mt-9 md:mt-0">
           <h2 className="mb-4 text-[26px]">Actors</h2>
           <ul className="cast-grid">
             {(all ? actors : actors.slice(0, ACTORS_AT_FIRST)).map((actor) => (
@@ -109,7 +102,7 @@ function Results({ query, people, films }: NonNullable<ReturnType<typeof useSear
         </section>
       )}
       {found.length > 0 && (
-        <section className="mt-9">
+        <section className={actors.length > 0 ? "mt-9 md:mt-12" : "mt-9 md:mt-0"}>
           <h2 className="mb-4 text-[26px]">{query ? "Films and series" : "Best known"}</h2>
           <ul className="poster-grid">
             {found.map((film) => (

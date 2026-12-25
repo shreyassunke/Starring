@@ -67,10 +67,10 @@ async function loadFilms(query: string, signal: AbortSignal): Promise<FoundFilm[
 
 /**
  * The actors and films that match a search, or the best-known films without one. The last answer stays until the next is
- * in, so the page doesn't jump while someone types. `answer.query` says which search it belongs to.
+ * in, so the page doesn't jump while someone types. `answer.query` says which search it belongs to. The search box waits
+ * for a pause in typing, so this doesn't.
  */
-export function useSearch(typed: string) {
-  const query = useSettled(typed.trim().slice(0, MAX_QUERY));
+export function useSearch(query: string) {
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<{ query: string; people: PersonSummary[]; films: FoundFilm[]; failed: boolean }>();
   useEffect(() => {
@@ -85,7 +85,7 @@ export function useSearch(typed: string) {
       });
     return () => controller.abort();
   }, [query, attempt]);
-  return { query, answer, retry: () => setAttempt((n) => n + 1) };
+  return { answer, retry: () => setAttempt((n) => n + 1) };
 }
 
 const NOBODY: FollowedPeople["people"] = [];

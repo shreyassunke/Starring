@@ -240,6 +240,9 @@ export const filmChoicesSchema = z.object({ films: z.array(z.object({ title: z.s
 export type FilmChoices = z.infer<typeof filmChoicesSchema>;
 
 export const MAX_QUERY = 100;
+/** What a search box asks for: what was typed, without the spaces around it, and no longer than a search may be. */
+export const toQuery = (typed: string) => typed.trim().slice(0, MAX_QUERY).trim();
+export const searchHref = (query: string) => (query ? `/search?${new URLSearchParams({ q: query })}` : "/search");
 
 /** A catalogue person as an actor someone can add scenes to. The slug stays, so links and scenes agree. */
 export function toActor({ slug, name, regions, portraitPath }: PersonSummary): Actor {

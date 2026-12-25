@@ -48,6 +48,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   const [muted, setMuted] = useState(true);
   const [moving, setMoving] = useState(false);
   const [stripOpen, setStripOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   const actorById = useMemo(() => new Map(collection.actors.map((a) => [a.id, a])), [collection]);
@@ -117,18 +118,32 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
       <h1 className="sr-only">{scopedActor ? `${scopedActor.name} reels` : "Reels"}</h1>
       {/* An upright clip starts where this would be, so its own strip leads to it instead. */}
       {room !== "upright" && <FeedTop only={actorId && (scopedActor?.name ?? "Reels")} {...top} />}
-      <div className="feed-bar">
+      {/* It stands in the header. Without room for every cinema, a button puts them where the search box is. */}
+      <div className="feed-bar" data-open={(!actorId && choosing) || undefined}>
         {actorId ? (
           <Link
             href="/"
             aria-label="Show reels from all actors"
-            className="inline-flex min-h-11 items-center gap-2 px-4 text-[15px]"
+            className="site-link feed-bar-actor text-ink"
           >
-            {scopedActor?.name ?? "All reels"}
+            <span className="truncate">{scopedActor?.name ?? "All reels"}</span>
             <Icon name="close" size={16} />
           </Link>
         ) : (
-          <CinemaTabs region={region} regions={regions} onRegion={setRegion} />
+          <>
+            <button
+              type="button"
+              aria-expanded={choosing}
+              aria-label={choosing ? "Close the cinemas" : region ? `Filter by cinema, showing ${region}` : "Filter by cinema"}
+              data-on={!!region}
+              onClick={() => setChoosing(!choosing)}
+              className="site-link feed-bar-toggle"
+            >
+              <Icon name={choosing ? "close" : "filter"} size={20} />
+              {!choosing && <span className="site-link-label">{region ?? "All cinemas"}</span>}
+            </button>
+            <CinemaTabs region={region} regions={regions} onRegion={setRegion} />
+          </>
         )}
       </div>
 
