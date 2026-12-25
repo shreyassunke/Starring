@@ -1,18 +1,15 @@
 import { incompleteActors, withFound } from "@/lib/found";
 import { diffData } from "@/lib/saved-data";
-import { findClips, lookUpActor } from "@/server/actor-lookup";
-import { allSlugs, findPerson } from "@/server/catalogue";
+import { lookUpActor } from "@/server/actor-lookup";
 import { getDb } from "@/server/db";
 import { applyChanges, loadUserData, usersWithOwnActors } from "@/server/user-data";
 import { allUploads } from "./channel-uploads";
 
 /**
- * Finds every actor who is missing facts or clips, and fills them in: the ones people added, then the rest of
- * the catalogue. Nothing a person entered changes, and running it again only does what is left.
+ * Finds every actor people added who is missing facts or clips, and fills them in. Nothing a person entered changes,
+ * and running it again only does what is left. Clips for the rest of the catalogue come from `npm run ingest -- clips`.
  *
- *   npm run actors:fill                 everyone
- *   npm run actors:fill -- --own        only actors people added
- *   npm run actors:fill -- --refresh    everyone, looking for clips again even where we have some
+ *   npm run actors:fill                 everyone people added
  *   npm run actors:fill -- --dry-run    list who is missing something, and change nothing
  *
  * It names actors, never the people who added them.
@@ -52,20 +49,6 @@ for (const userId of await usersWithOwnActors(db)) {
     } catch (error) {
       problems.push(`${actor.name}: ${reasonOf(error)}`);
     }
-  }
-}
-
-if (!process.argv.includes("--own")) {
-  for (const slug of await allSlugs(db)) {
-    const person = await findPerson(db, slug);
-    if (!person) continue;
-    if (dryRun) {
-      if (!person.clips.length) console.log(`${person.name}: no clips in the catalogue`);
-      continue;
-    }
-    const { clips, clipsFailed } = await findClips(db, person, { uploads, refresh: process.argv.includes("--refresh") });
-    if (clipsFailed) problems.push(`${person.name}: YouTube couldn't be asked for clips`);
-    else console.log(`${person.name}: ${clips.length} clips`);
   }
 }
 

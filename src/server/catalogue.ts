@@ -20,7 +20,7 @@ import { slugBase } from "@/lib/collection";
 import type { FoundClip, Region } from "@/lib/schema";
 import handFactsJson from "../../data/bio-facts.json";
 import seedPeople from "../../data/seed-people.json";
-import { isBlocked } from "./clip-finder";
+import { type ClipTarget, isBlocked } from "./clip-finder";
 import type { Db } from "./db";
 
 /** Every query for the catalogue: people, films, credits and awards. It never touches a user's data. */
@@ -354,25 +354,42 @@ export async function findByName(db: Db, { name, regions }: { name: string; regi
   return best?.slug ?? null;
 }
 
-/** Everyone in the catalogue, best known first. */
-export async function allSlugs(db: Db): Promise<string[]> {
-  const rows = await db.selectFrom("people").select("slug").orderBy("fame", "desc").orderBy("id").execute();
-  return rows.map((r) => r.slug);
-}
-
 /** When someone last looked for clips of this person, or null. */
 export async function clipsCheckedAt(db: Db, slug: string): Promise<Date | null> {
   const row = await db.selectFrom("people").select("clips_at").where("slug", "=", slug).executeTakeFirst();
   return row?.clips_at ?? null;
 }
 
-export async function saveClips(db: Db, slug: string, clips: FoundClip[]): Promise<void> {
-  await db
-    .updateTable("people")
-    // The driver would send an array as a Postgres array, and this column is JSON.
-    .set({ clips: sql`${JSON.stringify(clips)}::jsonb`, clips_at: new Date() })
-    .where("slug", "=", slug)
-    .execute();
+/**
+ * The one way clips are saved, for one person or thousands. With `before`, someone whose clips have changed since those
+ * were read is left alone. Returns how many people were saved.
+ */
+export async function saveClips(db: Db, people: { slug: string; clips: FoundClip[]; before?: FoundClip[] }[]): Promise<number> {
+  if (!people.length) return 0;
+  const { numAffectedRows } = await sql`
+    update people set clips = n.clips, clips_at = ${new Date()}
+    from ${given(people, { slug: "text", clips: "jsonb", before: "jsonb" })}
+    where people.slug = n.slug and (n.before is null or people.clips = n.before)`.execute(db);
+  return Number(numAffectedRows ?? 0);
+}
+
+/** Everyone, with what is needed to look for their clips. Read a few thousand at a time. */
+export async function* clipTargets(db: Db, atOnce = 5000): AsyncGenerator<ClipTarget & { id: string }> {
+  for (let after = ""; ; ) {
+    const people = await db.selectFrom("people").select(["id", "slug", "name", "clips"]).where("id", ">", after).orderBy("id").limit(atOnce).execute();
+    if (!people.length) return;
+    after = people.at(-1)!.id;
+    const credits = await db
+      .selectFrom("credits")
+      .innerJoin("films", "films.id", "credits.film_id")
+      .select(["credits.person_id", "credits.role", "films.id", "films.title", "films.year", "films.kind", "films.tmdb_id as tmdbId"])
+      .where(sql<boolean>`credits.person_id = any(${people.map((p) => p.id)}::text[])`)
+      .orderBy("films.fame", "desc")
+      .orderBy("films.id")
+      .execute();
+    const filmsOf = Map.groupBy(credits, (c) => c.person_id);
+    for (const person of people) yield { ...person, films: filmsOf.get(person.id) ?? [] };
+  }
 }
 
 export async function findFilmChoices(db: Db, slug: string): Promise<FilmChoices["films"]> {

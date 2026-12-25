@@ -119,7 +119,7 @@ const KEEP_ANSWERS_FOR = 90 * 24 * 60 * 60 * 1000;
 const SAVE_EVERY = 25;
 
 /** What Commons or Wikipedia said, by what they were asked. Null when they had nothing we can use. */
-const answersSchema = <T extends z.ZodType>(value: T) => z.record(z.string(), z.object({ at: z.number(), value: value.nullable() }));
+export const answersSchema = <T extends z.ZodType>(value: T) => z.record(z.string(), z.object({ at: z.number(), value: value.nullable() }));
 export const photoAnswers = answersSchema(photoSchema);
 export const summaryAnswers = answersSchema(z.string());
 type Answers<T> = Record<string, { at: number; value: T | null }>;
@@ -128,20 +128,21 @@ export async function readAnswers<T>(file: string, schema: z.ZodType<Answers<T>>
   return existsSync(file) ? schema.parse(JSON.parse(await readFile(file, "utf8"))) : {};
 }
 
-/** Asks about whatever the file has no recent answer to. */
+/** Asks about whatever the file has no recent answer to, and forgets the old ones. */
 export async function updateAnswers<T>(
   file: string,
-  { schema, wanted, atOnce, ask, now, log }: {
+  { schema, wanted, atOnce, ask, now, log, keepFor = () => KEEP_ANSWERS_FOR }: {
     schema: z.ZodType<Answers<T>>;
     wanted: string[];
     atOnce: number;
     ask: (batch: string[]) => Promise<Map<string, T | null>>;
     now: number;
     log: (line: string) => void;
+    keepFor?: (key: string) => number;
   },
 ): Promise<void> {
   const saved = await readAnswers(file, schema);
-  const answers = new Map(Object.entries(saved).filter(([, a]) => now - a.at < KEEP_ANSWERS_FOR));
+  const answers = new Map(Object.entries(saved).filter(([key, a]) => now - a.at < keepFor(key)));
   const missing = [...new Set(wanted)].filter((key) => !answers.has(key));
   for (let i = 0; i < missing.length; i += atOnce) {
     const batch = missing.slice(i, i + atOnce);
@@ -191,7 +192,7 @@ function* rowsOf(table: string, spoiled: (line: string) => void): Generator<Row>
 export type SetAside = { reason: string; id: string | null; name: string | null };
 /** Someone who comes in, with all that Wikidata says about them. */
 type Chosen = { id: string; row: Row; credits: CreditFacts[]; awards: Row[]; facts: Row[] };
-export type Choice = { people: Chosen[]; setAside: SetAside[]; /** Everyone considered whom Wikidata lists as an adult-film performer. */ adult: string[] };
+export type Choice = { people: Chosen[]; setAside: SetAside[]; /** Everyone considered whom Wikidata lists as an adult-film performer. */ adult: string[]; /** Who would be in wave 1 too. Only their films are looked up on TMDB. */ first: string[] };
 
 const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
   const list = map.get(key);
@@ -300,7 +301,8 @@ export function choose(read: (table: TableName) => string, { wave, rules, day }:
     else byPerson.get(id)?.awards.push(row);
   }
   for (const id of new Set(chosen.flatMap((p) => [...actors.get(p.id)!.untitled]))) setAside.push({ reason: "a film with no title in English", id, name: null });
-  return { people: chosen, setAside, adult };
+  const first = chosen.filter(({ id }) => rules.always[id] || comesIn(id, "1")).map((p) => p.id);
+  return { people: chosen, setAside, adult, first };
 }
 
 /** Well known, middling and little known people from every cinema. `people` come best known first. */

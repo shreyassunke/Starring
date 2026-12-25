@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 3 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -162,7 +162,7 @@ A monthly run of an hour or two doesn't justify a queue.
 | 2 | High | Search reads every row: 1.6 to 2.5 seconds at full size. So does finding a film's cast by TMDB id. | Indexes, and separate queries for exact and near matches. |
 | 3 | High | Wikidata returns some awards twice, once for each film or date. My test load stopped on one. | Build keeps one of each; the check proves it. |
 | 4 | High | The live database also holds accounts. | Load can write to the four catalogue tables only. Tested. |
-| 5 | High | Nobody rechecks found clips. | Part of step 5. |
+| 5 | High | Nobody rechecks found clips. | Done. `clips` checks every saved one in each run. |
 | 6 | Medium | Two ways to save a person would drift apart: `savePerson` and the new load. | Done. `saveCatalogue` is the one writer, and `savePerson` calls it with one person. |
 | 7 | Medium | Search engines and bots could open 350,000 actor and film pages. Each asks TMDB and Commons, and is kept by Vercel. | Before wave 2, add `robots.txt` that keeps them out of actor and film pages. Open it up later on purpose. |
 | 8 | Medium | 27,535 films have no English title, so their credits are left out. | Listed in the report. 10,816 have an original title we could show later. |
@@ -220,6 +220,17 @@ Built, and tried only on throwaway databases, with wave 1's files after correcti
 `src/server/clip-finder.ts` and `scripts/ingest.ts`. `actors:fill` keeps looking after actors people added.
 
 Done when: today's 55 people get the same clips as now or better, and matching wave 1 takes under a minute.
+
+Built, and tried only on a throwaway copy of the local database, which has 50 people.
+
+- **Same clips or better:** 44 of 50 got exactly what today's method finds, and 4 got more. Denzel Washington and Robert De Niro, both at the limit of 24, swapped a few clips: all their films are now looked up on TMDB, not only 40, and films take turns.
+- **Matching wave 1:** about 30 seconds, building the index included. 17 people sampled got exactly what reading every title gives.
+- **Repeatable:** a second run changed nobody.
+- **YouTube is asked only about videos that name a film of someone in the catalogue,** not every listed one. For wave 1 that is 58,249 videos, or about 1,165 units.
+- **Its answers are kept for 7 days,** so waves days apart don't ask again. Saved clips are asked about in every run, and twice before one is dropped.
+- A saved clip that is on no list any more stays while it works and still passes `clipsToTrust`.
+- `clips` waits for a yes, like `load`, and writes `.data/ingest/clips.md` with a link to every clip, for a person to watch.
+- `actors:fill` lost `--own` and `--refresh`, because `clips` now covers the rest of the catalogue.
 
 ### Step 5: Pilot, 200 people
 

@@ -71,6 +71,7 @@ Keep this up to date.
 - Clips the app finds by itself for an actor (`src/server/actor-lookup.ts`):
   - They come only from trusted channels, and those made for kids or not embeddable are left out.
   - Descriptions are read to tell scenes from promotions, and then dropped.
+  - `npm run ingest -- clips` does the same for the whole catalogue. YouTube's answers, with the first 300 characters of each description, wait in `.data/ingest/videos.json` for up to 7 days so that a stopped run can carry on. Older ones are deleted by the next run. Every saved clip is asked about again in each run, and dropped if it is gone, private, no longer embeddable or made for kids. Run it at least every 30 days.
   - Only the video's id, its shape, and the film's name and year from our own catalogue are kept. YouTube's titles and channel names aren't stored, not even in the log of lookups.
   - They play like any other reel, and only as thumbnails on film pages.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
@@ -81,5 +82,5 @@ Keep this up to date.
 
 **Missing before a public launch**
 - Link to YouTube's terms, our own terms, and a privacy policy people accept
-- Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`. Found clips are checked when found, and again only when an actor's clips are looked for again.
+- Made for Kids check for links people paste themselves. The collection's own clips are covered by `npm run scenes:check`. Found clips are checked by `npm run ingest -- clips`, which someone has to run.
 - A decision on whether to show YouTube's logo beside thumbnails, and not only its name. The logo has [its own rules](https://developers.google.com/youtube/terms/branding-guidelines), such as linking to YouTube.

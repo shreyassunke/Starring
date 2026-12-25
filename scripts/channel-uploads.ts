@@ -14,8 +14,8 @@ const uploadsSchema = z.object({
   uploads: z.array(z.object({ youtubeId: z.string(), title: z.string() })),
 });
 
-/** Every trusted channel's uploads. Listing them costs up to 2,800 of YouTube's 10,000 daily units, so the list is kept for a week. */
-export async function allUploads(key: string): Promise<Upload[]> {
+/** Every trusted channel's uploads. Listing them costs up to 2,800 of YouTube's 10,000 daily units, so the list is kept for a week. With `whole`, a list with gaps is refused. */
+export async function allUploads(key: string, { whole = false } = {}): Promise<Upload[]> {
   const kept = await readFile(uploadsFile(), "utf8").then((text) => uploadsSchema.parse(JSON.parse(text)), () => null);
   if (kept && Date.now() - kept.listedAt < WEEK) return kept.uploads;
   const handles = [...TRUSTED_HANDLES];
@@ -35,6 +35,7 @@ export async function allUploads(key: string): Promise<Upload[]> {
       }
     }),
   );
+  if (failed.length && whole) throw new Error(`Couldn't list ${failed.join(", ")}.`);
   // A list with gaps isn't kept, so the next run tries again.
   if (failed.length) console.log(`Couldn't list ${failed.join(", ")}.`);
   else {

@@ -98,6 +98,9 @@ function usesFirstName(title: string, [first = "", ...rest]: string[]): boolean 
 
 export type Candidate = { youtubeId: string; title: string; handle: string };
 
+/** The words that `readClipTitle` compares. */
+export const wordsToMatch = knownWords;
+
 /** Lowercase words without accents. Doubled letters collapse, so "Baashha" matches "Baasha". */
 function words(text: string): string[] {
   return (

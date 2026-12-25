@@ -3,7 +3,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
+import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, clipTargets, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
@@ -313,7 +313,7 @@ describe("loading the catalogue", () => {
 
   it("ends the same when it is stopped after any part and run again", async () => {
     let parts = 0;
-    const options = { checkedAt, partSize: 9 };
+    const options = { checkedAt, partSize: 12 };
     await saveCatalogue(db, catalogue(), { ...options, onPart: (_, of) => (parts = of) });
     expect(parts).toBeGreaterThan(5);
     const whole = await contents(TABLES);
@@ -387,7 +387,7 @@ describe("loading the catalogue", () => {
   it("leaves clips, accounts and everything people saved exactly as they were", async () => {
     await saveCatalogue(db, catalogue(), { checkedAt });
     const clip = { youtubeId: "aaaaaaaaaaa", film: "Film 1", year: 2001, format: "horizontal" as const };
-    await saveClips(db, "actor-a", [clip]);
+    await saveClips(db, [{ slug: "actor-a", clips: [clip] }]);
     await sql`insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ('u', 'Una', 'una@example.com', true, now(), now())`.execute(db);
     await db.insertInto("actors").values({ user_id: "u", id: "mine-x", name: "Mine", regions: ["Tamil"], hue: 1, tagline: "", tmdb_id: null, portrait_path: null, hidden: false, person_slug: "actor-a" }).execute();
     await db.insertInto("logs").values({ user_id: "u", scene_id: "s", seen_at: new Date(), rating: 5, note: "Again" }).execute();
@@ -549,13 +549,36 @@ describe("films", () => {
   });
 });
 
+describe("looking for everyone's clips", () => {
+  const clip = (youtubeId: string) => ({ youtubeId, film: "Film 1", year: 2001, format: "horizontal" as const });
+  const saved = async () => Object.fromEntries((await db.selectFrom("people").select(["slug", "clips"]).execute()).map((p) => [p.slug, p.clips.map((c) => c.youtubeId)]));
+
+  it("reads everyone once, with their films best known first and the clips they have", async () => {
+    for (const n of [1, 2, 3]) await savePerson(db, person(n, `Actor ${"ABC"[n - 1]}`));
+    await saveClips(db, [{ slug: "actor-b", clips: [clip("aaaaaaaaaaa")] }]);
+    const targets = [];
+    for await (const target of clipTargets(db, 2)) targets.push(target);
+    expect(targets.map((t) => [t.slug, t.clips.length])).toEqual([["actor-a", 0], ["actor-b", 1], ["actor-c", 0]]);
+    for (const target of targets) expect(target.films.map((f) => f.id)).toEqual((await findPerson(db, target.slug))!.films.map((f) => f.id));
+  });
+
+  it("saves many at once, but not over clips that changed since they were read", async () => {
+    for (const n of [1, 2]) await savePerson(db, person(n, `Actor ${"AB"[n - 1]}`));
+    await saveClips(db, [{ slug: "actor-b", clips: [clip("aaaaaaaaaaa")] }]);
+    const people = ["actor-a", "actor-b"].map((slug) => ({ slug, clips: [clip("bbbbbbbbbbb")], before: [] }));
+    expect(await saveClips(db, people)).toBe(1);
+    expect(await saved()).toEqual({ "actor-a": ["bbbbbbbbbbb"], "actor-b": ["aaaaaaaaaaa"] });
+    expect(await saveClips(db, [])).toBe(0);
+  });
+});
+
 describe("the clips of the actors someone follows", () => {
   it("come with who each actor is, without strangers or clips ruled out for everyone", async () => {
     const clip = { youtubeId: "aaaaaaaaaaa", film: "Film 1", year: 2001, format: "horizontal" as const };
     const blocked = Object.keys(blockedClips)[0]!;
     await savePerson(db, person(1, "Ann Example"));
     await savePerson(db, person(2, "Bob Example"));
-    await saveClips(db, "ann-example", [clip, { ...clip, youtubeId: blocked }]);
+    await saveClips(db, [{ slug: "ann-example", clips: [clip, { ...clip, youtubeId: blocked }] }]);
     expect(await findClipsOf(db, ["ann-example", "nobody"])).toEqual([
       { slug: "ann-example", name: "Ann Example", regions: ["Malayalam"], tmdbId: null, portraitPath: null, clips: [clip] },
     ]);

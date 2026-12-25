@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NO_BIO, type Person } from "@/lib/catalogue";
 import { actorSchema, sceneSchema } from "@/lib/schema";
 import { readClipTitle } from "@/lib/clip-search";
-import { type Candidate, type Video, clipProblems, matchUploads, rankCandidates } from "./clip-finder";
+import blockedClips from "../../data/blocked-clips.json";
+import { type Candidate, type ClipTarget, type Video, clipProblems, clipsAmong, findVideosOf, indexUploads, matchUploads, rankCandidates } from "./clip-finder";
 import { type Approval, type SharedFiles, approveClip, loadShared } from "./review";
 
 const drishyam = { filmId: "Q1", film: "Drishyam", year: 2013 };
@@ -42,6 +43,71 @@ describe("matching uploads to films", () => {
   it.each(["Trailer", "Original Soundtrack", "OST", "Title Track Video", "Interview"])("refuses a %s", (kind) =>
     expect(match(`Drishyam - ${kind} | Mohanlal`)).toEqual([]),
   );
+});
+
+describe("matching uploads for thousands of actors", () => {
+  const films = [
+    drishyam,
+    { filmId: "Q3", film: "Drishyam 2", year: 2021 },
+    black,
+    { filmId: "Q4", film: "Marakkar", year: 1999 },
+    { filmId: "Q5", film: "Marakkar: Lion of the Sea", year: 2021 },
+    { filmId: "Q6", film: "Baashha", year: 1995 },
+    { filmId: "Q7", film: "2.0", year: 2018 },
+    { filmId: "Q8", film: "The Sea", year: 2005 },
+    { filmId: "Q9", film: "The Sea", year: 2013 },
+  ];
+
+  it("finds exactly what reading every title finds", () => {
+    // Titles in our own words, because YouTube's may not be kept. Always the same 6,000.
+    const parts = ["Drishyam", "drishyam2", "Drishyam 3", "#Drishyam", "Black", "Men in Black", "2005", "2013", "Marakkar", "Lion of the Sea", "The Sea", "Baasha", "2 0", "2018", "1995", "Mohanlal", "#mohanlal", "Mohan Lal's best", "Kajal Aggarwal", "#kajalagarwal", "Kajal", "Trailer", "Movie Scene", "|", "Song"];
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    const uploads = Array.from({ length: 6000 }, (_, i) => ({ youtubeId: `u${i}`, title: Array.from({ length: 1 + next(5) }, () => parts[next(parts.length)]).join(" ") }));
+    const index = indexUploads(uploads);
+    let found = 0;
+    for (const actor of ["Mohanlal", "Kajal Aggarwal", "Nobody Known"]) {
+      for (const list of [films, films.toReversed(), films.slice(3, 6)]) {
+        const slow = matchUploads(uploads, list, actor);
+        expect(index.match(list, actor)).toEqual(slow);
+        found += slow.length;
+      }
+    }
+    expect(found).toBeGreaterThan(5000);
+  });
+
+  const clip = (youtubeId: string, film = "Drishyam", year = 2013) => ({ youtubeId, film, year, format: "horizontal" as const });
+  const target = (clips: ClipTarget["clips"] = [], name = "Mohanlal"): ClipTarget => ({
+    slug: "mohanlal",
+    name,
+    clips,
+    films: [drishyam, black].map((f) => ({ id: f.filmId, title: f.film, year: f.year, role: "Georgekutty", kind: "film", tmdbId: 1 })),
+  });
+  const look = (who: ClipTarget, titles: Record<string, string>, official: Record<string, string[]> = {}) =>
+    findVideosOf(who, { index: indexUploads(Object.entries(titles).map(([youtubeId, title]) => ({ youtubeId, title }))), official: new Map(Object.entries(official)) });
+  const settle = (who: ClipTarget, videos: Record<string, Video | null>, titles: Record<string, string> = {}, official: Record<string, string[]> = {}) =>
+    clipsAmong(look(who, titles, official), new Map(Object.entries(videos)), who.name);
+
+  it("gives each of a film's cast only the clips that name them", () => {
+    const titles = { aaaaaaaaaaa: "Drishyam 2013 | Mohanlal", bbbbbbbbbbb: "Drishyam 2013 | Meena" };
+    const videos = { aaaaaaaaaaa: video({ title: titles.aaaaaaaaaaa }), bbbbbbbbbbb: video({ title: titles.bbbbbbbbbbb }), ccccccccccc: video({ title: "The Confession", description: "Georgekutty (Mohanlal) explains." }) };
+    expect(settle(target(), videos, titles, { Q1: ["ccccccccccc"] })).toEqual([clip("ccccccccccc"), clip("aaaaaaaaaaa")]);
+    expect(settle(target([], "Meena"), videos, titles, { Q1: ["ccccccccccc"] })).toEqual([clip("bbbbbbbbbbb")]);
+  });
+  it("keeps a saved clip that no list has any more, even of a film since renamed", () => {
+    const saved = [clip("aaaaaaaaaaa"), clip("bbbbbbbbbbb", "Drushyam", 2013)];
+    expect(settle(target(saved), { aaaaaaaaaaa: video(), bbbbbbbbbbb: video({ title: "Drushyam Scene | Mohanlal" }) })).toEqual(saved);
+  });
+  it("drops a saved clip that is gone, and stops when nobody could ask", () => {
+    const saved = [clip("aaaaaaaaaaa"), clip("bbbbbbbbbbb")];
+    expect(settle(target(saved), { aaaaaaaaaaa: null, bbbbbbbbbbb: video() })).toEqual([clip("bbbbbbbbbbb")]);
+    expect(settle(target(saved), { aaaaaaaaaaa: video({ isPublic: false }), bbbbbbbbbbb: video() })).toEqual([clip("bbbbbbbbbbb")]);
+    expect(() => settle(target(saved), { bbbbbbbbbbb: video() })).toThrow("hasn't been asked about aaaaaaaaaaa");
+  });
+  it("never saves a clip a person ruled out, saved before or found again", () => {
+    const blocked = Object.keys(blockedClips)[0]!;
+    expect(settle(target([clip(blocked)]), { [blocked]: video() }, { [blocked]: "Drishyam 2013 | Mohanlal" })).toEqual([]);
+  });
 });
 
 describe("telling whether a title names an actor", () => {

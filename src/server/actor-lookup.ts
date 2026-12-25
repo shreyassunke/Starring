@@ -49,8 +49,6 @@ type Options = {
   wikidata?: Pick<Wikidata, "findByName" | "fetchPeople">;
   /** Channel uploads to choose clips from. Without them, YouTube is searched. */
   uploads?: Upload[];
-  /** Look for clips again, however new the ones we have are. */
-  refresh?: boolean;
 };
 
 /** Asks Wikidata who this is and adds them to the catalogue. Null when it knows nobody by that name. */
@@ -105,10 +103,10 @@ async function importByName(db: Db, { name, regions }: Wanted, { now = new Date(
 }
 
 /** Someone's clips, looked for again when what we have is old. */
-export async function findClips(db: Db, person: Person, { now = new Date(), uploads, refresh }: Options = {}): Promise<Pick<Found, "clips" | "clipsFailed">> {
+async function findClips(db: Db, person: Person, { now = new Date(), uploads }: Options = {}): Promise<Pick<Found, "clips" | "clipsFailed">> {
   const kept = { clips: person.clips, clipsFailed: false };
   const checked = await clipsCheckedAt(db, person.slug);
-  if (!refresh && checked && now.getTime() - checked.getTime() < keepClipsFor(person.clips.length)) return kept;
+  if (checked && now.getTime() - checked.getTime() < keepClipsFor(person.clips.length)) return kept;
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return kept;
   if (!uploads && (await askedSince(db, "YouTube", new Date(now.getTime() - DAY))) >= YOUTUBE_A_DAY) return { ...kept, clipsFailed: true };
@@ -118,7 +116,7 @@ export async function findClips(db: Db, person: Person, { now = new Date(), uplo
       keys: { youtube: key, tmdb: process.env.TMDB_API_KEY },
     });
     const clips = clipsToTrust(candidates);
-    await saveClips(db, person.slug, clips);
+    await saveClips(db, [{ slug: person.slug, clips }]);
     await note(db, "YouTube", person.name, clips.length ? "found" : "none");
     return { clips, clipsFailed: false };
   } catch (error) {

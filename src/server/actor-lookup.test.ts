@@ -162,10 +162,7 @@ describe("finding clips for them", () => {
     expect(await clips()).toEqual(found);
     expect(fetch).toHaveBeenCalledTimes(asked);
     await clips(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
-    const monthLater = fetch.mock.calls.length;
-    expect(monthLater).toBeGreaterThan(asked);
-    await lookUpActor(db, wanted, { refresh: true });
-    expect(fetch.mock.calls.length).toBeGreaterThan(monthLater);
+    expect(fetch.mock.calls.length).toBeGreaterThan(asked);
   });
   it.each([
     ["doesn't name the actor", video("aaaaaaaaaaa", "Magadheera 2009 | Ram Charan")],
