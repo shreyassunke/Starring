@@ -46,6 +46,8 @@ const FILLER = new Set(["the", "and", "his", "her", "with", "you", "your", "scen
 /** Films are called these too, but channels write them in the title of any clip. */
 const IN_ANY_TITLE = new Set(["scene", "scenes", "climax", "comedy", "action", "love", "romance", "super", "mass", "movie", "film", "clip", "fight", "family"]);
 
+const ARTICLES = new Set(["the", "a", "an"]);
+
 /** Whether an upload's title rules it out, such as a trailer. */
 export const isNotAScene = (title: string) => NOT_A_SCENE.test(title);
 
@@ -90,8 +92,10 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
     // Channels often give the year a film reached them, but a remake is further away than that.
     const isRemake = years.length > 0 && !years.some((y) => Math.abs(y - year) <= 2);
     const namesFilm = !isSequel && !isRemake && (new Set(wanted).size > 1 || (isNamed && !IN_ANY_TITLE.has(wanted[0] ?? "")) || found.has(String(year)));
+    // "The Peacock" and a Victoria can both be in a title about something else.
+    const isClear = wanted.filter((w) => !ARTICLES.has(w)).length > 1 || found.has(String(year));
     const fullName = !isInTitle && name.every((w) => outsideTags.has(w));
-    return { namesFilm, isAnother: !namesFilm, namesActor: fullName || (namesFilm && !wanted.includes(name[0] ?? "") && usesFirstName(untagged, name)) };
+    return { namesFilm, isAnother: !namesFilm, namesActor: fullName || (namesFilm && isClear && !wanted.includes(name[0] ?? "") && usesFirstName(untagged, name)) };
   };
 }
 

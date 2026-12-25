@@ -183,6 +183,8 @@ describe("finding clips for them", () => {
     ["is a game", video("aaaaaaaaaaa", "Kajal Aggarwal & Ram Charan Play Who Said It | Magadheera")],
     ["is a meeting with fans", video("aaaaaaaaaaa", "Meet-n-Greet with Kajal Aggarwal | Magadheera")],
     ["is an advert", video("aaaaaaaaaaa", "MAGADHEERA. From director S. S. Rajamouli, starring Kajal Aggarwal.")],
+    ["is a chat on the set", video("aaaaaaaaaaa", "Kajal Aggarwal & Ram Charan on Creativity on the set of 'Magadheera'")],
+    ["is a game with the cast", video("aaaaaaaaaaa", "Tongue Twisters ft. Magadheera Cast | Kajal Aggarwal")],
     ["is about an episode", video("aaaaaaaaaaa", "Magadheera: Inside The Episode | Kajal Aggarwal")],
     ["is a lyric video", video("aaaaaaaaaaa", "Panchadara - Lyric Video | Magadheera | Kajal Aggarwal")],
     ["is an interview", video("aaaaaaaaaaa", "Kajal Aggarwal: Love or War? | Magadheera", {}, "Catch Kajal Aggarwal discuss her longest shoot.")],

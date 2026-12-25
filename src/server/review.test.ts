@@ -70,6 +70,12 @@ describe("telling films and people apart", () => {
     expect(names("I'll be with you till the end | Cold War", "Be with You", 2004, "You")).toBe(false);
     expect(names("Being John Malkovich | The Portal", "Being John Malkovich", 1999, "John Malkovich")).toBe(true);
   });
+  it("wants more than a first name when only one word names the film", () => {
+    expect(names("Welcome to the Peacock Throne | Victoria & Abdul", "The Peacock", 2023, "Victoria Carling")).toBe(false);
+    expect(names("Renata and Gordon Fight in the Car", "The inn", 1983, "Renata Berger")).toBe(false);
+    expect(names("The Peacock (2023) | Victoria | The Throne", "The Peacock", 2023, "Victoria Carling")).toBe(true);
+    expect(names("The Peacock | Victoria Carling", "The Peacock", 2023, "Victoria Carling")).toBe(true);
+  });
   it("wants more than one word said twice", () => {
     expect(found("Investigation Scene | Joseph Movie | Joju George", "Movie Movie", 1978, "George Burns")).toBe(false);
   });
