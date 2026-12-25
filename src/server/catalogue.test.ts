@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { NO_BIO } from "@/lib/catalogue";
 import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findFilmsByTmdbIds, findPerson, clipTargets, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
+import leftOutFilms from "../../data/left-out-films.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
 import { migrate } from "./migrate";
@@ -554,6 +555,11 @@ describe("films", () => {
     await savePerson(db, person(1, "A", { films: [film(1, { tmdbId: 501 }), film(2, { tmdbId: 502 }), film(3)] }));
     expect(await findFilmsByTmdbIds(db, [])).toEqual([]);
     expect(await findFilmsByTmdbIds(db, [502, 999])).toEqual([{ id: "Q92", title: "Film 2", year: 2002, kind: "film", tmdbId: 502 }]);
+  });
+  it("never links anyone to a film that was ruled out, though it is still in the catalogue", async () => {
+    const [ruledOut = ""] = Object.keys(leftOutFilms);
+    await savePerson(db, person(1, "Actor A", { films: [film(1, { id: ruledOut, tmdbId: 501 }), film(2, { tmdbId: 502 })] }));
+    expect((await findFilmsByTmdbIds(db, [501, 502])).map((f) => f.id)).toEqual(["Q92"]);
   });
 });
 

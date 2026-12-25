@@ -19,6 +19,7 @@ import {
 import { slugBase } from "@/lib/collection";
 import type { FoundClip, Region } from "@/lib/schema";
 import handFactsJson from "../../data/bio-facts.json";
+import leftOutFilms from "../../data/left-out-films.json";
 import seedPeople from "../../data/seed-people.json";
 import { type ClipTarget, isBlocked } from "./clip-finder";
 import type { Db } from "./db";
@@ -446,10 +447,10 @@ export async function findByTmdbIds(db: Db, tmdbIds: number[]): Promise<PersonSu
   return db.selectFrom("people").select(summaryColumns).where("tmdb_id", "in", tmdbIds).execute();
 }
 
-/** The catalogue's films among these. TMDB uses the same numbers for films and series, so both can come back. */
+/** The catalogue's films among these. TMDB uses the same numbers for films and series, so both can come back. Those that may never be linked to anyone don't. */
 export async function findFilmsByTmdbIds(db: Db, tmdbIds: number[]): Promise<Film[]> {
   if (!tmdbIds.length) return [];
-  return db.selectFrom("films").select(filmColumns).where("tmdb_id", "in", tmdbIds).orderBy("fame", "desc").orderBy("id").execute();
+  return db.selectFrom("films").select(filmColumns).where("tmdb_id", "in", tmdbIds).where("id", "not in", Object.keys(leftOutFilms)).orderBy("fame", "desc").orderBy("id").execute();
 }
 
 const summaryColumns = [
