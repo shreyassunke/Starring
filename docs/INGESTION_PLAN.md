@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Step 1 is built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 and 2 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -25,7 +25,7 @@ An actor must have an acting job on Wikidata, a name, a Wikipedia article in som
 | Wave | Who | Actors | Films |
 |---|---|---|---|
 | Pilot | 200 of wave 1: well known, middling and little known, from every cinema | 200 | |
-| 1 | 5+ films in Hindi, Tamil, Telugu, Malayalam, Korean or Japanese; or 10+ in English and 45+ Wikipedias | 6,403 | About 66,000 |
+| 1 | 5+ films in one of Hindi, Tamil, Telugu, Malayalam, Korean and Japanese; or 10+ in English and 45+ Wikipedias | 6,403 | About 66,000 |
 | 2 | Everyone else with a film in one of our seven languages | 69,185 | |
 | 3 | Everyone else, under "Other" | 71,122 | |
 | **All** | | **146,710** | **203,972** |
@@ -79,7 +79,7 @@ On 24 December 2026, with real data. Nothing was saved to the app. Database figu
 ```
 
 ```
-npm run ingest -- download               the tables, once for each run
+npm run ingest -- download --wave pilot  the tables, and photo credits and summaries for this wave
 npm run ingest -- build --wave pilot     who comes in, and everything about them
 npm run ingest -- check                  a report, and pass or fail
 npm run ingest -- load                   refuses unless the check passed
@@ -191,6 +191,15 @@ Built. With 148,843 people and 205,496 films, 86 different searches gave exactly
 
 Done when: `check` passes for wave 1. None of these three commands opens the database.
 
+Built, but `check` doesn't pass wave 1 yet. On 24 December 2026 a new Wikidata editor changed Alia Bhatt's birth year from 1993 to 1997, and she is one of the 20 known actors. That is the only problem. Once Wikidata is corrected, run the three commands again.
+
+- **Wave 1:** 6,403 people, 66,050 films and 183,338 credits. 4 may be under 18, and 45 are held for a person to decide.
+- **Same facts:** 40 people from the pilot were identical to what the app's own import made of them.
+- **Times:** 11 tables in about a minute, wave 1's photo credits and summaries in about 5 minutes, build in 35 to 45 seconds, check in 3.
+- `download` needs to know the wave too, because it asks about photos and summaries only for the people chosen. A day's tables are downloaded once, for every wave.
+- Each wave includes the ones before it, and the pilot's 200 come on top of the 55 already in the catalogue.
+- `scripts/import-people.ts` stays until step 3, because nothing else can save people yet.
+
 ### Step 3: Load
 
 `src/server/catalogue.ts`: one writer, `saveCatalogue`, for one person or 20,000. Finding 6.
@@ -262,7 +271,7 @@ No test uses the internet. Database tests use the in-app Postgres.
 ## What I need from you
 
 1. ~~A public contact for Wikimedia.~~ Done: the project's GitHub Issues page. Keep notifications on. The live site needs the same setting.
-2. **A yes or no on the 49 people held,** before wave 1.
+2. **A yes or no on the 45 people held,** before wave 1. `report.md` lists them. Answers go in `held` in `data/ingest-rules.json`.
 3. **An hour or so in the pilot,** to read 40 profiles and watch the clips.
 4. **A yes before each live load.**
 5. **A yes or no on 13 more YouTube channels,** whenever you like. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 41 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.

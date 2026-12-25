@@ -13,6 +13,7 @@
     "db:migrate": "tsx scripts/migrate-db.ts",
     "enrich:tmdb": "tsx scripts/enrich-tmdb.ts",
     "catalogue:import": "tsx scripts/import-people.ts",
+    "ingest": "tsx scripts/ingest.ts",
     "actors:fill": "tsx scripts/fill-actors.ts",
     "scenes:find": "tsx scripts/find-scenes.ts",
     "scenes:check": "tsx scripts/check-scenes.ts"

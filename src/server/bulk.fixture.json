@@ -1,0 +1,1803 @@
+{
+ "outsider": "Q3960010",
+ "tables": {
+  "credits": [
+   "?film\t?person",
+   "<http://www.wikidata.org/entity/Q1043614>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q104880249>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q105795501>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q1058539>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q111304992>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q11223353>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q1123621>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q112892327>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q1130343>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q1137907>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q1160221>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q117197428>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q124304410>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q125446214>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q1287979>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q12993457>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q13010360>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q13846052>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q141413707>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q14795754>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q1509429>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q15283831>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q15524911>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q16043869>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q16254876>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q18180905>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q18388225>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q185776>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q192259>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q19571823>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q19824741>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q20201985>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q202681>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q222041>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q22905756>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q22973831>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q23994919>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q2558109>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q28698824>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q30115167>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q30640718>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q3313206>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q3424087>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q3473448>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q3521964>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q3630260>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q391544>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q39670177>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q4657859>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q4662755>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q4692328>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q483605>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q483780>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q483849>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q4856321>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q485890>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q488169>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q488222>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q488947>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q4900903>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q491985>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q492851>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q492908>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q495134>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q496752>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q5068355>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q5104742>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q5242875>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q5267971>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q5766239>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q61448040>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q623787>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q624962>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q625136>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q626649>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q6305601>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q6382606>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q6400894>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q64869395>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q683308>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q6936779>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q6961951>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q6991673>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q6995918>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q7043349>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q7100810>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q7136307>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q7155458>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q7181086>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q72925>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q7302414>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q7403845>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q74560421>\t<http://www.wikidata.org/entity/Q3629983>",
+   "<http://www.wikidata.org/entity/Q7758070>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q7764017>\t<http://www.wikidata.org/entity/Q484400>",
+   "<http://www.wikidata.org/entity/Q7902166>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q7909282>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q8060340>\t<http://www.wikidata.org/entity/Q6203171>",
+   "<http://www.wikidata.org/entity/Q817266>\t<http://www.wikidata.org/entity/Q212002>",
+   "<http://www.wikidata.org/entity/Q85488320>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q85762670>\t<http://www.wikidata.org/entity/Q15215273>",
+   "<http://www.wikidata.org/entity/Q125446214>\t<http://www.wikidata.org/entity/Q3960010>"
+  ],
+  "types": [
+   "?film\t?type",
+   "<http://www.wikidata.org/entity/Q1043614>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q104880249>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q105795501>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1058539>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q111304992>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q11223353>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1123621>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q112892327>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1130343>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1137907>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1160221>\t<http://www.wikidata.org/entity/Q5398426>",
+   "<http://www.wikidata.org/entity/Q117197428>\t<http://www.wikidata.org/entity/Q5398426>",
+   "<http://www.wikidata.org/entity/Q124304410>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q125446214>\t<http://www.wikidata.org/entity/Q21191270>",
+   "<http://www.wikidata.org/entity/Q125446214>\t<http://www.wikidata.org/entity/Q21192427>",
+   "<http://www.wikidata.org/entity/Q1287979>\t<http://www.wikidata.org/entity/Q506240>",
+   "<http://www.wikidata.org/entity/Q12993457>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q13010360>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q13846052>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q141413707>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q14795754>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q1509429>\t<http://www.wikidata.org/entity/Q5398426>",
+   "<http://www.wikidata.org/entity/Q15283831>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q15524911>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q16043869>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q16254876>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q18180905>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q18388225>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q185776>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q192259>\t<http://www.wikidata.org/entity/Q5398426>",
+   "<http://www.wikidata.org/entity/Q19571823>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q19824741>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q20201985>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q202681>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q222041>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q22905756>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q22973831>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q23994919>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q2558109>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q28698824>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q30115167>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q30640718>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q3313206>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q3424087>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q3473448>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q3521964>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q3630260>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q391544>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q39670177>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q4657859>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q4662755>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q4692328>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q483605>\t<http://www.wikidata.org/entity/Q13593818>",
+   "<http://www.wikidata.org/entity/Q483780>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q483849>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q4856321>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q485890>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q488169>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q488222>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q488947>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q4900903>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q491985>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q492851>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q492908>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q495134>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q496752>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q5068355>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q5104742>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q5242875>\t<http://www.wikidata.org/entity/Q24862>",
+   "<http://www.wikidata.org/entity/Q5267971>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q5766239>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q61448040>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q623787>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q624962>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q625136>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q626649>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6305601>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6382606>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6400894>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q64869395>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q683308>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6936779>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6961951>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6991673>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q6995918>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7043349>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7100810>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7136307>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7155458>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7181086>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q72925>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7302414>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7403845>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q74560421>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7758070>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7764017>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7902166>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q7909282>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q8060340>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q817266>\t<http://www.wikidata.org/entity/Q11424>",
+   "<http://www.wikidata.org/entity/Q85488320>\t<http://www.wikidata.org/entity/Q526877>",
+   "<http://www.wikidata.org/entity/Q85762670>\t<http://www.wikidata.org/entity/Q11424>"
+  ],
+  "films": [
+   "?film\t?title\t?titleAny\t?released\t?began\t?fame\t?tmdbFilm\t?tmdbTv",
+   "<http://www.wikidata.org/entity/Q1043614>\t\"Taare Zameen Par\"@en\t\t2007-12-21T00:00:00Z\t\t53\t\"7508\"\t",
+   "<http://www.wikidata.org/entity/Q104880249>\t\"Tera Kya Hoga Lovely\"@en\t\t2024-03-08T00:00:00Z\t\t4\t\"753522\"\t",
+   "<http://www.wikidata.org/entity/Q105795501>\t\"Emergency Declaration\"@en\t\t2022-08-03T00:00:00Z\t\t13\t\"626872\"\t",
+   "<http://www.wikidata.org/entity/Q1058539>\t\"Lakshya\"@en\t\t2004-06-18T00:00:00Z\t\t19\t\"21175\"\t",
+   "<http://www.wikidata.org/entity/Q111304992>\t\"One Win\"@en\t\t2023-01-27T00:00:00Z\t\t8\t\"714650\"\t",
+   "<http://www.wikidata.org/entity/Q11223353>\t\"Nidra\"@en\t\"Nidra\"@mul\t2012-02-24T00:00:00Z\t\t3\t\"140998\"\t",
+   "<http://www.wikidata.org/entity/Q1123621>\t\"What a Girl Wants\"@en\t\"What a Girl Wants\"@mul\t2003-04-04T00:00:00Z\t\t35\t\"10735\"\t",
+   "<http://www.wikidata.org/entity/Q112892327>\t\"Cobweb\"@en\t\t2023-05-01T00:00:00Z\t\t13\t\"901121\"\t",
+   "<http://www.wikidata.org/entity/Q1130343>\t\"Rab Ne Bana Di Jodi\"@en\t\t2008-12-11T00:00:00Z\t\t28\t\"14072\"\t",
+   "<http://www.wikidata.org/entity/Q1137907>\t\"Sydney White\"@en\t\t2007-01-01T00:00:00Z\t\t29\t\"10760\"\t",
+   "<http://www.wikidata.org/entity/Q1160221>\t\"What I Like About You\"@en\t\t\t2002-09-20T00:00:00Z\t26\t\t\"33\"",
+   "<http://www.wikidata.org/entity/Q117197428>\t\"Uncle Samsik\"@en\t\t\t2024-05-15T00:00:00Z\t11\t\t\"209173\"",
+   "<http://www.wikidata.org/entity/Q124304410>\t\"Do Aur Do Pyaar\"@en\t\t2024-03-29T00:00:00Z\t\t6\t\"951015\"\t",
+   "<http://www.wikidata.org/entity/Q125446214>\t\"Amanda Bynes/City High\"@en\t\t2002-04-06T00:00:00Z\t\t0\t\t",
+   "<http://www.wikidata.org/entity/Q1287979>\t\"Love Wrecked\"@en\t\t2005-01-01T00:00:00Z\t\t19\t\"27902\"\t",
+   "<http://www.wikidata.org/entity/Q12993457>\t\"Kick\"@en\t\t2009-01-01T00:00:00Z\t\t6\t\"60807\"\t",
+   "<http://www.wikidata.org/entity/Q13010360>\t\"Shakti\"@en\t\t2011-01-01T00:00:00Z\t\t8\t\"63372\"\t",
+   "<http://www.wikidata.org/entity/Q13846052>\t\"Howling\"@en\t\t2012-01-01T00:00:00Z\t\t5\t\"116227\"\t",
+   "<http://www.wikidata.org/entity/Q141413707>\t\"Batt Koch\"@en\t\t2025-01-01T00:00:00Z\t\t1\t\"1631533\"\t",
+   "<http://www.wikidata.org/entity/Q14795754>\t\"The Face Reader\"@en\t\t2013-09-11T00:00:00Z\t\t13\t\"220176\"\t",
+   "<http://www.wikidata.org/entity/Q1509429>\t\"The Amanda Show\"@en\t\"The Amanda Show\"@mul\t\t1999-10-06T00:00:00Z\t19\t\t\"376\"",
+   "<http://www.wikidata.org/entity/Q15283831>\t\"The Attorney\"@en\t\t2013-12-18T00:00:00Z\t\t14\t\"242452\"\t",
+   "<http://www.wikidata.org/entity/Q15524911>\t\"The Interview\"@en\t\"The Interview\"@mul\t2014-01-01T00:00:00Z\t\t52\t\"228967\"\t",
+   "<http://www.wikidata.org/entity/Q16043869>\t\"Main Tera Hero\"@en\t\t2014-04-03T00:00:00Z\t\t11\t\"262903\"\t",
+   "<http://www.wikidata.org/entity/Q16254876>\t\"Traffic\"@en\t\"Traffic\"@mul\t2016-01-01T00:00:00Z\t\t2\t\"396488\"\t",
+   "<http://www.wikidata.org/entity/Q18180905>\t\"The Throne\"@en\t\t2015-01-01T00:00:00Z\t\t19\t\"315439\"\t",
+   "<http://www.wikidata.org/entity/Q18388225>\t\"Kilippattu\"@en\t\"Kilippattu\"@mul\t1987-01-01T00:00:00Z\t\t1\t\t",
+   "<http://www.wikidata.org/entity/Q185776>\t\"Big Fat Liar\"@en\t\"Big Fat Liar\"@mul\t2002-02-08T00:00:00Z\t\t29\t\"11870\"\t",
+   "<http://www.wikidata.org/entity/Q192259>\t\"CSI: NY\"@en\t\t\t2004-09-22T00:00:00Z\t49\t\t\"2458\"",
+   "<http://www.wikidata.org/entity/Q19571823>\t\"Freedom\"@en\t\"Freedom\"@mul\t2004-01-01T00:00:00Z\t\t0\t\"1238696\"\t",
+   "<http://www.wikidata.org/entity/Q19824741>\t\"Kallappadam\"@en\t\"Kallappadam\"@mul\t2015-01-01T00:00:00Z\t\t3\t\"270773\"\t",
+   "<http://www.wikidata.org/entity/Q20201985>\t\"Baadshaho\"@en\t\t2017-05-12T00:00:00Z\t\t10\t\"441894\"\t",
+   "<http://www.wikidata.org/entity/Q202681>\t\"Joint Security Area\"@en\t\t2000-09-09T00:00:00Z\t\t26\t\"2440\"\t",
+   "<http://www.wikidata.org/entity/Q222041>\t\"Hairspray\"@en\t\"Hairspray\"@mul\t2007-07-10T00:00:00Z\t\t45\t\"2976\"\t",
+   "<http://www.wikidata.org/entity/Q22905756>\t\"Rustom\"@en\t\t2016-08-12T00:00:00Z\t\t15\t\"392572\"\t",
+   "<http://www.wikidata.org/entity/Q22973831>\t\"The Age of Shadows\"@en\t\t2016-09-02T00:00:00Z\t\t19\t\"363579\"\t",
+   "<http://www.wikidata.org/entity/Q23994919>\t\"Broker\"@en\t\t2022-05-26T00:00:00Z\t\t20\t\"736732\"\t",
+   "<http://www.wikidata.org/entity/Q2558109>\t\"Barfi!\"@en\t\t2012-01-01T00:00:00Z\t\t33\t\"127501\"\t",
+   "<http://www.wikidata.org/entity/Q28698824>\t\"A Taxi Driver\"@en\t\t2017-08-02T00:00:00Z\t\t24\t\"437068\"\t",
+   "<http://www.wikidata.org/entity/Q30115167>\t\"The Drug King\"@en\t\t2018-01-01T00:00:00Z\t\t7\t\"497370\"\t",
+   "<http://www.wikidata.org/entity/Q30640718>\t\"Rebecca Uthup Kizhakkemala\"@en\t\"Rebecca Uthup Kizhakkemala\"@mul\t2013-03-07T00:00:00Z\t\t2\t\"194008\"\t",
+   "<http://www.wikidata.org/entity/Q3313206>\t\"Annum Innum Ennum\"@en\t\"Annum Innum Ennum\"@mul\t2013-01-01T00:00:00Z\t\t3\t\"274235\"\t",
+   "<http://www.wikidata.org/entity/Q3424087>\t\"Jalsa\"@en\t\t2008-01-01T00:00:00Z\t\t8\t\"73578\"\t",
+   "<http://www.wikidata.org/entity/Q3473448>\t\"The Foul King\"@en\t\"반칙왕\"@mul\t2000-01-01T00:00:00Z\t\t9\t\"52663\"\t",
+   "<http://www.wikidata.org/entity/Q3521964>\t\"Devadasu\"@en\t\t2006-01-01T00:00:00Z\t\t10\t\"80802\"\t",
+   "<http://www.wikidata.org/entity/Q3630260>\t\"Pokiri\"@en\t\t2006-01-01T00:00:00Z\t\t15\t\"23381\"\t",
+   "<http://www.wikidata.org/entity/Q391544>\t\"Shiri\"@en\t\t1999-01-01T00:00:00Z\t\t20\t\"10355\"\t",
+   "<http://www.wikidata.org/entity/Q39670177>\t\"Raid\"@en\t\t2018-03-16T00:00:00Z\t\t16\t\"503838\"\t",
+   "<http://www.wikidata.org/entity/Q4657859>\t\"A Little Pond\"@en\t\t2009-01-01T00:00:00Z\t\t6\t\"120247\"\t",
+   "<http://www.wikidata.org/entity/Q4662755>\t\"Aata\"@en\t\t2007-01-01T00:00:00Z\t\t5\t\"63471\"\t",
+   "<http://www.wikidata.org/entity/Q4692328>\t\"Aghaat\"@en\t\t1985-01-01T00:00:00Z\t\t6\t\"82274\"\t",
+   "<http://www.wikidata.org/entity/Q483605>\t\"The Vengeance Trilogy\"@en\t\t2002-01-01T00:00:00Z\t\t9\t\t",
+   "<http://www.wikidata.org/entity/Q483780>\t\"Thirst\"@en\t\t2009-01-01T00:00:00Z\t\t23\t\"22536\"\t",
+   "<http://www.wikidata.org/entity/Q483849>\t\"Sympathy for Mr. Vengeance\"@en\t\t2002-03-29T00:00:00Z\t\t29\t\"4689\"\t",
+   "<http://www.wikidata.org/entity/Q4856321>\t\"Banking Hours 10 to 4\"@en\t\"Banking Hours 10 to 4\"@mul\t2012-01-01T00:00:00Z\t\t2\t\"152828\"\t",
+   "<http://www.wikidata.org/entity/Q485890>\t\"Secret Reunion\"@en\t\t2010-02-04T00:00:00Z\t\t9\t\"50090\"\t",
+   "<http://www.wikidata.org/entity/Q488169>\t\"Memories of Murder\"@en\t\"살인의 추억\"@mul\t2003-05-02T00:00:00Z\t\t39\t\"11423\"\t",
+   "<http://www.wikidata.org/entity/Q488222>\t\"The Host\"@en\t\"괴물\"@mul\t2006-05-21T00:00:00Z\t\t32\t\"1255\"\t",
+   "<http://www.wikidata.org/entity/Q488947>\t\"The Good, the Bad, the Weird\"@en\t\t2008-01-01T00:00:00Z\t\t21\t\"15067\"\t",
+   "<http://www.wikidata.org/entity/Q4900903>\t\"Bhale Dongalu\"@en\t\t2008-01-01T00:00:00Z\t\t7\t\"113775\"\t",
+   "<http://www.wikidata.org/entity/Q491985>\t\"YMCA Baseball Team\"@en\t\t2002-01-01T00:00:00Z\t\t5\t\"120244\"\t",
+   "<http://www.wikidata.org/entity/Q492851>\t\"The Quiet Family\"@en\t\t1998-01-01T00:00:00Z\t\t13\t\"74336\"\t",
+   "<http://www.wikidata.org/entity/Q492908>\t\"Snowpiercer\"@en\t\"설국열차\"@mul\t2013-07-29T00:00:00Z\t\t46\t\"110415\"\t",
+   "<http://www.wikidata.org/entity/Q495134>\t\"Sympathy for Lady Vengeance\"@en\t\"친절한 금자씨\"@mul\t2005-07-29T00:00:00Z\t\t29\t\"4550\"\t",
+   "<http://www.wikidata.org/entity/Q496752>\t\"Secret Sunshine\"@en\t\t2007-01-01T00:00:00Z\t\t17\t\"2015\"\t",
+   "<http://www.wikidata.org/entity/Q5068355>\t\"Chakkara Muthu\"@en\t\"Chakkara Muthu\"@mul\t2006-01-01T00:00:00Z\t\t3\t\"373906\"\t",
+   "<http://www.wikidata.org/entity/Q5104742>\t\"Choonda\"@en\t\"Choonda\"@mul\t2003-01-01T00:00:00Z\t\t1\t\"1144770\"\t",
+   "<http://www.wikidata.org/entity/Q5242875>\t\"Day Trip\"@en\t\t2012-12-28T00:00:00Z\t\t2\t\"195811\"\t",
+   "<http://www.wikidata.org/entity/Q5267971>\t\"Devudu Chesina Manushulu\"@en\t\t2012-01-01T00:00:00Z\t\t4\t\"199544\"\t",
+   "<http://www.wikidata.org/entity/Q5766239>\t\"Hindsight\"@en\t\t2011-08-31T00:00:00Z\t\t7\t\"81460\"\t",
+   "<http://www.wikidata.org/entity/Q61448040>\t\"Parasite\"@en\t\t2019-05-21T00:00:00Z\t\t83\t\"496243\"\t",
+   "<http://www.wikidata.org/entity/Q623787>\t\"Bad Movie\"@en\t\t1997-01-01T00:00:00Z\t\t6\t\"101348\"\t",
+   "<http://www.wikidata.org/entity/Q624962>\t\"Antarctic Journal\"@en\t\t2005-01-01T00:00:00Z\t\t7\t\"49190\"\t",
+   "<http://www.wikidata.org/entity/Q625136>\t\"The Day a Pig Fell into the Well\"@en\t\t1996-01-01T00:00:00Z\t\t6\t\"86267\"\t",
+   "<http://www.wikidata.org/entity/Q626649>\t\"Green Fish\"@en\t\t1997-01-01T00:00:00Z\t\t6\t\"95482\"\t",
+   "<http://www.wikidata.org/entity/Q6305601>\t\"Julai\"@en\t\t2012-08-08T00:00:00Z\t\t9\t\"125835\"\t",
+   "<http://www.wikidata.org/entity/Q6382606>\t\"Kedi\"@en\t\t2006-01-01T00:00:00Z\t\t7\t\"224609\"\t",
+   "<http://www.wikidata.org/entity/Q6400894>\t\"Khatarnak\"@en\t\t2006-01-01T00:00:00Z\t\t3\t\"348807\"\t",
+   "<http://www.wikidata.org/entity/Q64869395>\t\"The King's Letters\"@en\t\t2019-07-24T00:00:00Z\t\t8\t\"572988\"\t",
+   "<http://www.wikidata.org/entity/Q683308>\t\"Nanban\"@en\t\t2012-01-01T00:00:00Z\t\t9\t\"69537\"\t",
+   "<http://www.wikidata.org/entity/Q6936779>\t\"Munna\"@en\t\t2007-01-01T00:00:00Z\t\t7\t\"199229\"\t",
+   "<http://www.wikidata.org/entity/Q6961951>\t\"Nammal\"@en\t\"Nammal\"@mul\t2002-12-20T00:00:00Z\t\t3\t\"354934\"\t",
+   "<http://www.wikidata.org/entity/Q6991673>\t\"Nenu Naa Rakshasi\"@en\t\t2011-01-01T00:00:00Z\t\t4\t\"82909\"\t",
+   "<http://www.wikidata.org/entity/Q6995918>\t\"Nerariyan CBI\"@en\t\"Nerariyan CBI\"@mul\t2005-01-01T00:00:00Z\t\t3\t\"277827\"\t",
+   "<http://www.wikidata.org/entity/Q7043349>\t\"No. 3\"@en\t\t1997-08-02T00:00:00Z\t\t5\t\"120243\"\t",
+   "<http://www.wikidata.org/entity/Q7100810>\t\"Ordinary\"@en\t\"Ordinary\"@mul\t2012-01-01T00:00:00Z\t\t3\t\"129441\"\t",
+   "<http://www.wikidata.org/entity/Q7136307>\t\"Parayam\"@en\t\"Parayam\"@mul\t2004-01-01T00:00:00Z\t\t0\t\t",
+   "<http://www.wikidata.org/entity/Q7155458>\t\"Pauran\"@en\t\"Pauran\"@mul\t2005-01-01T00:00:00Z\t\t2\t\"279535\"\t",
+   "<http://www.wikidata.org/entity/Q7181086>\t\"Phata Poster Nikla Hero\"@en\t\t2013-01-01T00:00:00Z\t\t12\t\"222430\"\t",
+   "<http://www.wikidata.org/entity/Q72925>\t\t\"She's the Man\"@mul\t2006-01-01T00:00:00Z\t\t44\t\"9655\"\t",
+   "<http://www.wikidata.org/entity/Q7302414>\t\"Rechipo\"@en\t\t2009-01-01T00:00:00Z\t\t4\t\"23773\"\t",
+   "<http://www.wikidata.org/entity/Q7403845>\t\"Saleem\"@en\t\t2009-01-01T00:00:00Z\t\t6\t\"260013\"\t",
+   "<http://www.wikidata.org/entity/Q74560421>\t\"The Big Bull\"@en\t\t2021-04-08T00:00:00Z\t\t8\t\"660042\"\t",
+   "<http://www.wikidata.org/entity/Q7758070>\t\"The President's Barber\"@en\t\t2004-01-01T00:00:00Z\t\t8\t\"38053\"\t",
+   "<http://www.wikidata.org/entity/Q7764017>\t\"The Show Must Go On\"@en\t\t2007-01-01T00:00:00Z\t\t6\t\"55771\"\t",
+   "<http://www.wikidata.org/entity/Q7902166>\t\"Ustad Hotel\"@en\t\"Ustad Hotel\"@mul\t2012-06-29T00:00:00Z\t\t12\t\"117751\"\t",
+   "<http://www.wikidata.org/entity/Q7909282>\t\"Valathottu Thirinjal Nalamathe Veedu\"@en\t\"Valathottu Thirinjal Nalamathe Veedu\"@mul\t2003-01-01T00:00:00Z\t\t0\t\"388526\"\t",
+   "<http://www.wikidata.org/entity/Q8060340>\t\"Yugapurushan\"@en\t\"Yugapurushan\"@mul\t2010-02-05T00:00:00Z\t\t2\t\"142483\"\t",
+   "<http://www.wikidata.org/entity/Q817266>\t\t\"Easy A\"@mul\t2010-09-11T00:00:00Z\t\t43\t\"37735\"\t",
+   "<http://www.wikidata.org/entity/Q85488320>\t\"The Forgotten Army - Azaadi Ke Liye\"@en\t\t2020-01-24T00:00:00Z\t\t5\t\t\"96853\"",
+   "<http://www.wikidata.org/entity/Q85762670>\t\"Gangubai Kathiawadi\"@en\t\t2022-01-01T00:00:00Z\t\t25\t\"664332\"\t"
+  ],
+  "languages": [
+   "?film\t?code",
+   "<http://www.wikidata.org/entity/Q1043614>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q1043614>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q104880249>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q105795501>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q1058539>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q111304992>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q11223353>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q1123621>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q112892327>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q1130343>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q1137907>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q1160221>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q117197428>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q124304410>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q1287979>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q12993457>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q13010360>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q13846052>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q141413707>\t\"ks\"",
+   "<http://www.wikidata.org/entity/Q14795754>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q1509429>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q15283831>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q15524911>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q15524911>\t\"ja\"",
+   "<http://www.wikidata.org/entity/Q15524911>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q16043869>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q16254876>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q18180905>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q18388225>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q185776>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q192259>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q19571823>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q19824741>\t\"ta\"",
+   "<http://www.wikidata.org/entity/Q20201985>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q202681>\t\"de\"",
+   "<http://www.wikidata.org/entity/Q202681>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q202681>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q222041>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q22905756>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q22973831>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q23994919>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q2558109>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q28698824>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q30115167>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q3313206>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q3424087>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q3473448>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q3521964>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q3630260>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q391544>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q39670177>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q4657859>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q4662755>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q4692328>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q483605>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q483780>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q483849>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q4856321>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q485890>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q488169>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q488222>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q488947>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q4900903>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q491985>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q492851>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q492908>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q492908>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q495134>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q495134>\t\"ja\"",
+   "<http://www.wikidata.org/entity/Q495134>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q496752>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q5068355>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q5104742>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q5242875>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q5267971>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q5766239>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q61448040>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q623787>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q624962>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q625136>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q626649>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q6305601>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q6382606>\t\"ta\"",
+   "<http://www.wikidata.org/entity/Q6400894>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q64869395>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q683308>\t\"ta\"",
+   "<http://www.wikidata.org/entity/Q683308>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q6936779>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q6961951>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q6991673>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q6995918>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q7043349>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q7100810>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q7136307>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q7155458>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q7181086>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q72925>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q7302414>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q7403845>\t\"te\"",
+   "<http://www.wikidata.org/entity/Q74560421>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q7758070>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q7764017>\t\"ko\"",
+   "<http://www.wikidata.org/entity/Q7902166>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q7909282>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q8060340>\t\"ml\"",
+   "<http://www.wikidata.org/entity/Q817266>\t\"en\"",
+   "<http://www.wikidata.org/entity/Q85488320>\t\"hi\"",
+   "<http://www.wikidata.org/entity/Q85762670>\t\"hi\""
+  ],
+  "kinds": [
+   "?type\t?kind",
+   "<http://www.wikidata.org/entity/Q11424>\t\"film\"",
+   "<http://www.wikidata.org/entity/Q24862>\t\"film\"",
+   "<http://www.wikidata.org/entity/Q506240>\t\"film\"",
+   "<http://www.wikidata.org/entity/Q526877>\t\"tv\"",
+   "<http://www.wikidata.org/entity/Q5398426>\t\"tv\""
+  ],
+  "roles": [
+   "?film\t?person\t?role\t?roleAny",
+   "<http://www.wikidata.org/entity/Q18180905>\t<http://www.wikidata.org/entity/Q484400>\t\"Yeongjo of Joseon\"@en\t",
+   "<http://www.wikidata.org/entity/Q64869395>\t<http://www.wikidata.org/entity/Q484400>\t\"Sejong the Great\"@en\t",
+   "<http://www.wikidata.org/entity/Q85762670>\t<http://www.wikidata.org/entity/Q15215273>\t\"Jawaharlal Nehru\"@en\t",
+   "<http://www.wikidata.org/entity/Q11223353>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Vishwan\"",
+   "<http://www.wikidata.org/entity/Q112892327>\t<http://www.wikidata.org/entity/Q484400>\t\t\"Kim\"",
+   "<http://www.wikidata.org/entity/Q16254876>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Hemaan\"",
+   "<http://www.wikidata.org/entity/Q19571823>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Lalan\"",
+   "<http://www.wikidata.org/entity/Q19824741>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Arun\"",
+   "<http://www.wikidata.org/entity/Q30115167>\t<http://www.wikidata.org/entity/Q484400>\t\t\"이두삼\"",
+   "<http://www.wikidata.org/entity/Q30640718>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Kuruvilla Kattingal\"",
+   "<http://www.wikidata.org/entity/Q3313206>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Dr. Shridhar Krishna\"",
+   "<http://www.wikidata.org/entity/Q4856321>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Avinash Sekhar\"",
+   "<http://www.wikidata.org/entity/Q488222>\t<http://www.wikidata.org/entity/Q484400>\t\t\"박강두\"",
+   "<http://www.wikidata.org/entity/Q492908>\t<http://www.wikidata.org/entity/Q484400>\t\t\"Namgoong\"",
+   "<http://www.wikidata.org/entity/Q5068355>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Jeevan George\"",
+   "<http://www.wikidata.org/entity/Q5104742>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Devan\"",
+   "<http://www.wikidata.org/entity/Q61448040>\t<http://www.wikidata.org/entity/Q484400>\t\t\"Ki-taek\"",
+   "<http://www.wikidata.org/entity/Q6961951>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Shivan\"",
+   "<http://www.wikidata.org/entity/Q6995918>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"ASP Saikumar\"",
+   "<http://www.wikidata.org/entity/Q7100810>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Jose Mash\"",
+   "<http://www.wikidata.org/entity/Q7136307>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Raju\"",
+   "<http://www.wikidata.org/entity/Q7155458>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Shivadasan Nair\"",
+   "<http://www.wikidata.org/entity/Q7902166>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Meharoof\"",
+   "<http://www.wikidata.org/entity/Q7909282>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"Ajith Shekhar\"",
+   "<http://www.wikidata.org/entity/Q8060340>\t<http://www.wikidata.org/entity/Q6203171>\t\t\"K. A. Ayyappan\""
+  ],
+  "people": [
+   "?person\t?name\t?nameAny\t?photo\t?tmdb\t?imdb\t?fame",
+   "<http://www.wikidata.org/entity/Q15215273>\t\"M. K. Raina\"@en\t\t\t\"1033169\"\t\"nm0706954\"\t8",
+   "<http://www.wikidata.org/entity/Q212002>\t\"Amanda Bynes\"@en\t\"Amanda Bynes\"@mul\t<http://commons.wikimedia.org/wiki/Special:FilePath/Amanda%20Bynes%202009%20%28facecrop%29.jpg>\t\"29220\"\t\"nm0004789\"\t58",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"Ileana D'Cruz\"@en\t\"Ileana D'Cruz\"@mul\t<http://commons.wikimedia.org/wiki/Special:FilePath/Ileana%20D%27Cruz%20grace%20the%20trailer%20launch%20of%20Raid%20%2816%29.jpg>\t\"237040\"\t\"nm2299825\"\t53",
+   "<http://www.wikidata.org/entity/Q484400>\t\"Song Kang-ho\"@en\t\t<http://commons.wikimedia.org/wiki/Special:FilePath/Song%20Gangho%202016.jpg>\t\"20738\"\t\"nm0814280\"\t37",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"Jishnu Raghavan\"@en\t\"Jishnu Raghavan\"@mul\t<http://commons.wikimedia.org/wiki/Special:FilePath/Jishnu%20Raghavan%201.png>\t\"1133395\"\t\"nm1517703\"\t34"
+  ],
+  "wikipedias": [
+   "?person\t?count",
+   "<http://www.wikidata.org/entity/Q15215273>\t8",
+   "<http://www.wikidata.org/entity/Q212002>\t57",
+   "<http://www.wikidata.org/entity/Q3629983>\t52",
+   "<http://www.wikidata.org/entity/Q484400>\t32",
+   "<http://www.wikidata.org/entity/Q6203171>\t31"
+  ],
+  "bios": [
+   "?person\t?fact\t?value\t?language\t?precision\t?when\t?country",
+   "<http://www.wikidata.org/entity/Q15215273>\t\"born\"\t1948-01-01T00:00:00Z\t\"\"\t9\t\t",
+   "<http://www.wikidata.org/entity/Q212002>\t\"born\"\t1986-04-03T00:00:00Z\t\"\"\t11\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"born\"\t1986-11-01T00:00:00Z\t\"\"\t11\t\t",
+   "<http://www.wikidata.org/entity/Q484400>\t\"born\"\t1967-01-17T00:00:00Z\t\"\"\t11\t\t",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"born\"\t1979-04-23T00:00:00Z\t\"\"\t11\t\t",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"died\"\t2016-03-25T00:00:00Z\t\"\"\t11\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"height\"\t1.65\t\"\"\t\t\t",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"height\"\t1.89\t\"\"\t\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"weight\"\t55.0\t\"\"\t\t\t",
+   "<http://www.wikidata.org/entity/Q15215273>\t\"birthplace\"\t\"Srinagar\"@en\t\"en\"\t\t\t\"India\"@en",
+   "<http://www.wikidata.org/entity/Q212002>\t\"birthplace\"\t\"Thousand Oaks\"@en\t\"en\"\t\t\t\"United States\"@en",
+   "<http://www.wikidata.org/entity/Q212002>\t\"birthplace\"\t\"Thousand Oaks\"@mul\t\"mul\"\t\t\t\"United States\"@en",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"birthplace\"\t\"Mumbai\"@en\t\"en\"\t\t\t\"India\"@en",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"birthplace\"\t\"Mumbai\"@mul\t\"mul\"\t\t\t\"India\"@en",
+   "<http://www.wikidata.org/entity/Q484400>\t\"birthplace\"\t\"Gimhae\"@en\t\"en\"\t\t\t\"South Korea\"@en",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"birthplace\"\t\"Kannur\"@en\t\"en\"\t\t\t\"India\"@en",
+   "<http://www.wikidata.org/entity/Q6203171>\t\"birthplace\"\t\"Kannur\"@mul\t\"mul\"\t\t\t\"India\"@en",
+   "<http://www.wikidata.org/entity/Q212002>\t\"article\"\t<https://en.wikipedia.org/wiki/Amanda_Bynes>\t\t\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t\"article\"\t<https://en.wikipedia.org/wiki/Ileana_D%27Cruz>\t\t\t\t",
+   "<http://www.wikidata.org/entity/Q15215273>\t\"article\"\t<https://en.wikipedia.org/wiki/M._K._Raina>\t\t\t\t",
+   "<http://www.wikidata.org/entity/Q484400>\t\"article\"\t<https://en.wikipedia.org/wiki/Song_Kang-ho>\t\t\t\t"
+  ],
+  "awards": [
+   "?person\t?won\t?award\t?awardAny\t?when\t?film",
+   "<http://www.wikidata.org/entity/Q15215273>\t<http://www.wikidata.org/entity/statement/Q15215273-4BAF8791-72B4-4A26-9A48-95C7AEA366C0>\t\"Sangeet Natak Akademi Award\"@en\t\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-27cd6975-4db9-bd77-d15e-5d8521553d5f>\t\"Filmfare Award for Best Female Debut\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q2558109>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-5c47333c-4a68-ec50-5d6c-2b2d5fb0df90>\t\"Screen Award for Most Promising Newcomer – Female\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q2558109>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-654448a7-44ef-5867-a14b-860f04d3a6da>\t\"Santosham Film Awards\"@en\t\t\t<http://www.wikidata.org/entity/Q3424087>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-7a4584e7-4df7-1ac5-e7ba-7c18f5e2fa8b>\t\"Times of India Film Awards\"@en\t\t\t<http://www.wikidata.org/entity/Q2558109>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-8acfa49a-4102-e6be-0c3f-098787927866>\t\"ETC Bollywood Business Awards\"@en\t\t\t",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-991901ee-4f89-3d9f-3336-949d26bf2531>\t\"Zee Cine Award for Best Female Debut\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q2558109>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-a0c0defa-48f9-fa92-7b6b-5211303d1f25>\t\"Apsara Award for Best Female Debut\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q2558109>",
+   "<http://www.wikidata.org/entity/Q3629983>\t<http://www.wikidata.org/entity/statement/Q3629983-AAE7D025-E0EE-4D4C-9708-C5C33C325D5D>\t\"Filmfare Award for Best Female Debut – South\"@en\t\t\t<http://www.wikidata.org/entity/Q3521964>",
+   "<http://www.wikidata.org/entity/Q484400>\t<http://www.wikidata.org/entity/statement/Q484400-513E89A6-B3C0-4C10-8E6C-A8B266299316>\t\"Blue Dragon Film Award for Best Actor\"@en\t\t\t",
+   "<http://www.wikidata.org/entity/Q484400>\t<http://www.wikidata.org/entity/statement/q484400-552b3bf5-4475-6f27-c3d7-6f2dda3602cc>\t\"Asian Film Award for Best Actor\"@en\t\t2007-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q488222>",
+   "<http://www.wikidata.org/entity/Q484400>\t<http://www.wikidata.org/entity/statement/Q484400-55F5104D-0DB6-47A1-984E-C61322AAB048>\t\"Grand Bell Awards\"@en\t\t\t",
+   "<http://www.wikidata.org/entity/Q484400>\t<http://www.wikidata.org/entity/statement/Q484400-6d21a08f-42fc-ee95-f2be-9801f1d3dccf>\t\"Order of Cultural Merit\"@en\t\t\t",
+   "<http://www.wikidata.org/entity/Q484400>\t<http://www.wikidata.org/entity/statement/Q484400-f2b14151-4138-6e16-c386-2ad04c769c65>\t\"Cannes Film Festival Award for Best Actor\"@en\t\t\t<http://www.wikidata.org/entity/Q23994919>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-44e7d78e-44fa-c6ae-15da-7d80078cb970>\t\"Kerala Film Critics Association Awards\"@en\t\t2003-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q6961951>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-6e263778-440a-ed34-800a-a3d4a4994515>\t\"Asianet Film Awards\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q7100810>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-8248c4b2-4114-3377-c6e5-5f9c02442e7a>\t\"Mathrubhumi Film Awards\"@en\t\t2003-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q6961951>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-aa2e59d6-4bd1-aac4-7449-e19bbc2f0b90>\t\"Kerala Film Critics Association Awards\"@en\t\t2013-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q4856321>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-b8c0b490-4988-4412-fbd6-4581707700cd>\t\"Kerala Film Critics Association Awards\"@en\t\t2014-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q3313206>",
+   "<http://www.wikidata.org/entity/Q6203171>\t<http://www.wikidata.org/entity/statement/Q6203171-cb5a95bf-4cab-c532-4f07-e87ae5d5093a>\t\"SIIMA Award for Best Supporting Actor\"@en\t\t2012-01-01T00:00:00Z\t<http://www.wikidata.org/entity/Q11223353>"
+  ],
+  "adult": [
+   "?person"
+  ]
+ },
+ "photos": {
+  "Amanda Bynes 2009 (facecrop).jpg": {
+   "at": 1798166044242,
+   "value": {
+    "file": "Amanda Bynes 2009 (facecrop).jpg",
+    "author": "The Heart Truth",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Amanda_Bynes_2009_(facecrop).jpg"
+   }
+  },
+  "Ileana D'Cruz grace the trailer launch of Raid (16).jpg": {
+   "at": 1798166044242,
+   "value": {
+    "file": "Ileana D'Cruz grace the trailer launch of Raid (16).jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ileana_D%27Cruz_grace_the_trailer_launch_of_Raid_(16).jpg"
+   }
+  },
+  "Song Gangho 2016.jpg": {
+   "at": 1798166044242,
+   "value": {
+    "file": "Song Gangho 2016.jpg",
+    "author": "Ministry of Information and Broadcasting",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "source": "https://commons.wikimedia.org/wiki/File:Song_Gangho_2016.jpg"
+   }
+  },
+  "Jishnu Raghavan 1.png": {
+   "at": 1798166044242,
+   "value": {
+    "file": "Jishnu Raghavan 1.png",
+    "author": "Photographed for Jishnu Raghavan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jishnu_Raghavan_1.png"
+   }
+  }
+ },
+ "summaries": {
+  "https://en.wikipedia.org/wiki/Amanda_Bynes": {
+   "at": 1798166044242,
+   "value": "Amanda Laura Bynes is an American retired actress. Bynes began her career as a child actress and received recognition for her roles on the Nickelodeon sketch comedy series All That and The Amanda Show, for both of which she won several Kids' Choice Awards."
+  },
+  "https://en.wikipedia.org/wiki/Ileana_D%27Cruz": {
+   "at": 1798166044242,
+   "value": "Ileana D'Cruz is an Indian-born Portuguese actress who primarily appears in Hindi and Telugu films. She is the recipient of several accolades including a Filmfare Award and a Filmfare Awards South."
+  },
+  "https://en.wikipedia.org/wiki/M._K._Raina": {
+   "at": 1798166044242,
+   "value": "Maharaj Krishen Raina, popularly known as M. K. Raina, is an Indian theatre actor and director. Raina graduated from National School of Drama in 1970 with the Best Actor award."
+  },
+  "https://en.wikipedia.org/wiki/Song_Kang-ho": {
+   "at": 1798166044242,
+   "value": "Song Kang-ho is a South Korean actor. Widely regarded as one of the most influential actors in Korean cinema, he has appeared in critically acclaimed films across various genres."
+  }
+ },
+ "expected": [
+  {
+   "id": "Q15215273",
+   "name": "M. K. Raina",
+   "regions": [
+    "Hindi"
+   ],
+   "tmdbId": 1033169,
+   "imdbId": "nm0706954",
+   "fame": 8,
+   "photo": null,
+   "bio": {
+    "born": {
+     "value": "1948",
+     "source": "https://www.wikidata.org/wiki/Q15215273#P569"
+    },
+    "died": null,
+    "birthplace": {
+     "value": "Srinagar, India",
+     "source": "https://www.wikidata.org/wiki/Q15215273#P19"
+    },
+    "summary": {
+     "value": "Maharaj Krishen Raina, popularly known as M. K. Raina, is an Indian theatre actor and director. Raina graduated from National School of Drama in 1970 with the Best Actor award.",
+     "source": "https://en.wikipedia.org/wiki/M._K._Raina"
+    },
+    "height": null,
+    "weight": null,
+    "measurements": null
+   },
+   "films": [
+    {
+     "id": "Q1043614",
+     "title": "Taare Zameen Par",
+     "year": 2007,
+     "fame": 53,
+     "kind": "film",
+     "tmdbId": 7508,
+     "role": null
+    },
+    {
+     "id": "Q1058539",
+     "title": "Lakshya",
+     "year": 2004,
+     "fame": 19,
+     "kind": "film",
+     "tmdbId": 21175,
+     "role": null
+    },
+    {
+     "id": "Q1130343",
+     "title": "Rab Ne Bana Di Jodi",
+     "year": 2008,
+     "fame": 28,
+     "kind": "film",
+     "tmdbId": 14072,
+     "role": null
+    },
+    {
+     "id": "Q141413707",
+     "title": "Batt Koch",
+     "year": 2025,
+     "fame": 1,
+     "kind": "film",
+     "tmdbId": 1631533,
+     "role": null
+    },
+    {
+     "id": "Q4692328",
+     "title": "Aghaat",
+     "year": 1985,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 82274,
+     "role": null
+    },
+    {
+     "id": "Q85488320",
+     "title": "The Forgotten Army - Azaadi Ke Liye",
+     "year": 2020,
+     "fame": 5,
+     "kind": "tv",
+     "tmdbId": 96853,
+     "role": null
+    },
+    {
+     "id": "Q85762670",
+     "title": "Gangubai Kathiawadi",
+     "year": 2022,
+     "fame": 25,
+     "kind": "film",
+     "tmdbId": 664332,
+     "role": "Jawaharlal Nehru"
+    }
+   ],
+   "awards": [
+    {
+     "id": "Q15215273-4BAF8791-72B4-4A26-9A48-95C7AEA366C0",
+     "name": "Sangeet Natak Akademi Award",
+     "year": null,
+     "filmId": null
+    }
+   ]
+  },
+  {
+   "id": "Q212002",
+   "name": "Amanda Bynes",
+   "regions": [
+    "Hollywood"
+   ],
+   "tmdbId": 29220,
+   "imdbId": "nm0004789",
+   "fame": 58,
+   "photo": {
+    "file": "Amanda Bynes 2009 (facecrop).jpg",
+    "author": "The Heart Truth",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Amanda_Bynes_2009_(facecrop).jpg"
+   },
+   "bio": {
+    "born": {
+     "value": "1986-04-03",
+     "source": "https://www.wikidata.org/wiki/Q212002#P569"
+    },
+    "died": null,
+    "birthplace": {
+     "value": "Thousand Oaks, United States",
+     "source": "https://www.wikidata.org/wiki/Q212002#P19"
+    },
+    "summary": {
+     "value": "Amanda Laura Bynes is an American retired actress. Bynes began her career as a child actress and received recognition for her roles on the Nickelodeon sketch comedy series All That and The Amanda Show, for both of which she won several Kids' Choice Awards.",
+     "source": "https://en.wikipedia.org/wiki/Amanda_Bynes"
+    },
+    "height": null,
+    "weight": null,
+    "measurements": null
+   },
+   "films": [
+    {
+     "id": "Q1123621",
+     "title": "What a Girl Wants",
+     "year": 2003,
+     "fame": 35,
+     "kind": "film",
+     "tmdbId": 10735,
+     "role": null
+    },
+    {
+     "id": "Q1137907",
+     "title": "Sydney White",
+     "year": 2007,
+     "fame": 29,
+     "kind": "film",
+     "tmdbId": 10760,
+     "role": null
+    },
+    {
+     "id": "Q1160221",
+     "title": "What I Like About You",
+     "year": 2002,
+     "fame": 26,
+     "kind": "tv",
+     "tmdbId": 33,
+     "role": null
+    },
+    {
+     "id": "Q1287979",
+     "title": "Love Wrecked",
+     "year": 2005,
+     "fame": 19,
+     "kind": "film",
+     "tmdbId": 27902,
+     "role": null
+    },
+    {
+     "id": "Q1509429",
+     "title": "The Amanda Show",
+     "year": 1999,
+     "fame": 19,
+     "kind": "tv",
+     "tmdbId": 376,
+     "role": null
+    },
+    {
+     "id": "Q185776",
+     "title": "Big Fat Liar",
+     "year": 2002,
+     "fame": 29,
+     "kind": "film",
+     "tmdbId": 11870,
+     "role": null
+    },
+    {
+     "id": "Q192259",
+     "title": "CSI: NY",
+     "year": 2004,
+     "fame": 49,
+     "kind": "tv",
+     "tmdbId": 2458,
+     "role": null
+    },
+    {
+     "id": "Q222041",
+     "title": "Hairspray",
+     "year": 2007,
+     "fame": 45,
+     "kind": "film",
+     "tmdbId": 2976,
+     "role": null
+    },
+    {
+     "id": "Q72925",
+     "title": "She's the Man",
+     "year": 2006,
+     "fame": 44,
+     "kind": "film",
+     "tmdbId": 9655,
+     "role": null
+    },
+    {
+     "id": "Q817266",
+     "title": "Easy A",
+     "year": 2010,
+     "fame": 43,
+     "kind": "film",
+     "tmdbId": 37735,
+     "role": null
+    }
+   ],
+   "awards": []
+  },
+  {
+   "id": "Q3629983",
+   "name": "Ileana D'Cruz",
+   "regions": [
+    "Telugu",
+    "Hindi"
+   ],
+   "tmdbId": 237040,
+   "imdbId": "nm2299825",
+   "fame": 53,
+   "photo": {
+    "file": "Ileana D'Cruz grace the trailer launch of Raid (16).jpg",
+    "author": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ileana_D%27Cruz_grace_the_trailer_launch_of_Raid_(16).jpg"
+   },
+   "bio": {
+    "born": {
+     "value": "1986-11-01",
+     "source": "https://www.wikidata.org/wiki/Q3629983#P569"
+    },
+    "died": null,
+    "birthplace": {
+     "value": "Mumbai, India",
+     "source": "https://www.wikidata.org/wiki/Q3629983#P19"
+    },
+    "summary": {
+     "value": "Ileana D'Cruz is an Indian-born Portuguese actress who primarily appears in Hindi and Telugu films. She is the recipient of several accolades including a Filmfare Award and a Filmfare Awards South.",
+     "source": "https://en.wikipedia.org/wiki/Ileana_D%27Cruz"
+    },
+    "height": {
+     "value": 165,
+     "source": "https://www.wikidata.org/wiki/Q3629983#P2048"
+    },
+    "weight": {
+     "value": 55,
+     "source": "https://www.wikidata.org/wiki/Q3629983#P2067"
+    },
+    "measurements": null
+   },
+   "films": [
+    {
+     "id": "Q104880249",
+     "title": "Tera Kya Hoga Lovely",
+     "year": 2024,
+     "fame": 4,
+     "kind": "film",
+     "tmdbId": 753522,
+     "role": null
+    },
+    {
+     "id": "Q124304410",
+     "title": "Do Aur Do Pyaar",
+     "year": 2024,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 951015,
+     "role": null
+    },
+    {
+     "id": "Q12993457",
+     "title": "Kick",
+     "year": 2009,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 60807,
+     "role": null
+    },
+    {
+     "id": "Q13010360",
+     "title": "Shakti",
+     "year": 2011,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 63372,
+     "role": null
+    },
+    {
+     "id": "Q16043869",
+     "title": "Main Tera Hero",
+     "year": 2014,
+     "fame": 11,
+     "kind": "film",
+     "tmdbId": 262903,
+     "role": null
+    },
+    {
+     "id": "Q20201985",
+     "title": "Baadshaho",
+     "year": 2017,
+     "fame": 10,
+     "kind": "film",
+     "tmdbId": 441894,
+     "role": null
+    },
+    {
+     "id": "Q22905756",
+     "title": "Rustom",
+     "year": 2016,
+     "fame": 15,
+     "kind": "film",
+     "tmdbId": 392572,
+     "role": null
+    },
+    {
+     "id": "Q2558109",
+     "title": "Barfi!",
+     "year": 2012,
+     "fame": 33,
+     "kind": "film",
+     "tmdbId": 127501,
+     "role": null
+    },
+    {
+     "id": "Q3424087",
+     "title": "Jalsa",
+     "year": 2008,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 73578,
+     "role": null
+    },
+    {
+     "id": "Q3521964",
+     "title": "Devadasu",
+     "year": 2006,
+     "fame": 10,
+     "kind": "film",
+     "tmdbId": 80802,
+     "role": null
+    },
+    {
+     "id": "Q3630260",
+     "title": "Pokiri",
+     "year": 2006,
+     "fame": 15,
+     "kind": "film",
+     "tmdbId": 23381,
+     "role": null
+    },
+    {
+     "id": "Q39670177",
+     "title": "Raid",
+     "year": 2018,
+     "fame": 16,
+     "kind": "film",
+     "tmdbId": 503838,
+     "role": null
+    },
+    {
+     "id": "Q4662755",
+     "title": "Aata",
+     "year": 2007,
+     "fame": 5,
+     "kind": "film",
+     "tmdbId": 63471,
+     "role": null
+    },
+    {
+     "id": "Q4900903",
+     "title": "Bhale Dongalu",
+     "year": 2008,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 113775,
+     "role": null
+    },
+    {
+     "id": "Q5267971",
+     "title": "Devudu Chesina Manushulu",
+     "year": 2012,
+     "fame": 4,
+     "kind": "film",
+     "tmdbId": 199544,
+     "role": null
+    },
+    {
+     "id": "Q6305601",
+     "title": "Julai",
+     "year": 2012,
+     "fame": 9,
+     "kind": "film",
+     "tmdbId": 125835,
+     "role": null
+    },
+    {
+     "id": "Q6382606",
+     "title": "Kedi",
+     "year": 2006,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 224609,
+     "role": null
+    },
+    {
+     "id": "Q6400894",
+     "title": "Khatarnak",
+     "year": 2006,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 348807,
+     "role": null
+    },
+    {
+     "id": "Q683308",
+     "title": "Nanban",
+     "year": 2012,
+     "fame": 9,
+     "kind": "film",
+     "tmdbId": 69537,
+     "role": null
+    },
+    {
+     "id": "Q6936779",
+     "title": "Munna",
+     "year": 2007,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 199229,
+     "role": null
+    },
+    {
+     "id": "Q6991673",
+     "title": "Nenu Naa Rakshasi",
+     "year": 2011,
+     "fame": 4,
+     "kind": "film",
+     "tmdbId": 82909,
+     "role": null
+    },
+    {
+     "id": "Q7181086",
+     "title": "Phata Poster Nikla Hero",
+     "year": 2013,
+     "fame": 12,
+     "kind": "film",
+     "tmdbId": 222430,
+     "role": null
+    },
+    {
+     "id": "Q7302414",
+     "title": "Rechipo",
+     "year": 2009,
+     "fame": 4,
+     "kind": "film",
+     "tmdbId": 23773,
+     "role": null
+    },
+    {
+     "id": "Q7403845",
+     "title": "Saleem",
+     "year": 2009,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 260013,
+     "role": null
+    },
+    {
+     "id": "Q74560421",
+     "title": "The Big Bull",
+     "year": 2021,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 660042,
+     "role": null
+    }
+   ],
+   "awards": [
+    {
+     "id": "Q3629983-27cd6975-4db9-bd77-d15e-5d8521553d5f",
+     "name": "Filmfare Award for Best Female Debut",
+     "year": 2013,
+     "filmId": "Q2558109"
+    },
+    {
+     "id": "Q3629983-5c47333c-4a68-ec50-5d6c-2b2d5fb0df90",
+     "name": "Screen Award for Most Promising Newcomer – Female",
+     "year": 2013,
+     "filmId": "Q2558109"
+    },
+    {
+     "id": "Q3629983-991901ee-4f89-3d9f-3336-949d26bf2531",
+     "name": "Zee Cine Award for Best Female Debut",
+     "year": 2013,
+     "filmId": "Q2558109"
+    },
+    {
+     "id": "Q3629983-a0c0defa-48f9-fa92-7b6b-5211303d1f25",
+     "name": "Apsara Award for Best Female Debut",
+     "year": 2013,
+     "filmId": "Q2558109"
+    },
+    {
+     "id": "Q3629983-7a4584e7-4df7-1ac5-e7ba-7c18f5e2fa8b",
+     "name": "Times of India Film Awards",
+     "year": null,
+     "filmId": "Q2558109"
+    },
+    {
+     "id": "Q3629983-654448a7-44ef-5867-a14b-860f04d3a6da",
+     "name": "Santosham Film Awards",
+     "year": null,
+     "filmId": "Q3424087"
+    },
+    {
+     "id": "Q3629983-AAE7D025-E0EE-4D4C-9708-C5C33C325D5D",
+     "name": "Filmfare Award for Best Female Debut – South",
+     "year": null,
+     "filmId": "Q3521964"
+    },
+    {
+     "id": "Q3629983-8acfa49a-4102-e6be-0c3f-098787927866",
+     "name": "ETC Bollywood Business Awards",
+     "year": null,
+     "filmId": null
+    }
+   ]
+  },
+  {
+   "id": "Q484400",
+   "name": "Song Kang-ho",
+   "regions": [
+    "Korean"
+   ],
+   "tmdbId": 20738,
+   "imdbId": "nm0814280",
+   "fame": 37,
+   "photo": {
+    "file": "Song Gangho 2016.jpg",
+    "author": "Ministry of Information and Broadcasting",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "source": "https://commons.wikimedia.org/wiki/File:Song_Gangho_2016.jpg"
+   },
+   "bio": {
+    "born": {
+     "value": "1967-01-17",
+     "source": "https://www.wikidata.org/wiki/Q484400#P569"
+    },
+    "died": null,
+    "birthplace": {
+     "value": "Gimhae, South Korea",
+     "source": "https://www.wikidata.org/wiki/Q484400#P19"
+    },
+    "summary": {
+     "value": "Song Kang-ho is a South Korean actor. Widely regarded as one of the most influential actors in Korean cinema, he has appeared in critically acclaimed films across various genres.",
+     "source": "https://en.wikipedia.org/wiki/Song_Kang-ho"
+    },
+    "height": null,
+    "weight": null,
+    "measurements": null
+   },
+   "films": [
+    {
+     "id": "Q105795501",
+     "title": "Emergency Declaration",
+     "year": 2022,
+     "fame": 13,
+     "kind": "film",
+     "tmdbId": 626872,
+     "role": null
+    },
+    {
+     "id": "Q111304992",
+     "title": "One Win",
+     "year": 2023,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 714650,
+     "role": null
+    },
+    {
+     "id": "Q112892327",
+     "title": "Cobweb",
+     "year": 2023,
+     "fame": 13,
+     "kind": "film",
+     "tmdbId": 901121,
+     "role": "Kim"
+    },
+    {
+     "id": "Q117197428",
+     "title": "Uncle Samsik",
+     "year": 2024,
+     "fame": 11,
+     "kind": "tv",
+     "tmdbId": 209173,
+     "role": null
+    },
+    {
+     "id": "Q13846052",
+     "title": "Howling",
+     "year": 2012,
+     "fame": 5,
+     "kind": "film",
+     "tmdbId": 116227,
+     "role": null
+    },
+    {
+     "id": "Q14795754",
+     "title": "The Face Reader",
+     "year": 2013,
+     "fame": 13,
+     "kind": "film",
+     "tmdbId": 220176,
+     "role": null
+    },
+    {
+     "id": "Q15283831",
+     "title": "The Attorney",
+     "year": 2013,
+     "fame": 14,
+     "kind": "film",
+     "tmdbId": 242452,
+     "role": null
+    },
+    {
+     "id": "Q15524911",
+     "title": "The Interview",
+     "year": 2014,
+     "fame": 52,
+     "kind": "film",
+     "tmdbId": 228967,
+     "role": null
+    },
+    {
+     "id": "Q18180905",
+     "title": "The Throne",
+     "year": 2015,
+     "fame": 19,
+     "kind": "film",
+     "tmdbId": 315439,
+     "role": "Yeongjo of Joseon"
+    },
+    {
+     "id": "Q202681",
+     "title": "Joint Security Area",
+     "year": 2000,
+     "fame": 26,
+     "kind": "film",
+     "tmdbId": 2440,
+     "role": null
+    },
+    {
+     "id": "Q22973831",
+     "title": "The Age of Shadows",
+     "year": 2016,
+     "fame": 19,
+     "kind": "film",
+     "tmdbId": 363579,
+     "role": null
+    },
+    {
+     "id": "Q23994919",
+     "title": "Broker",
+     "year": 2022,
+     "fame": 20,
+     "kind": "film",
+     "tmdbId": 736732,
+     "role": null
+    },
+    {
+     "id": "Q28698824",
+     "title": "A Taxi Driver",
+     "year": 2017,
+     "fame": 24,
+     "kind": "film",
+     "tmdbId": 437068,
+     "role": null
+    },
+    {
+     "id": "Q30115167",
+     "title": "The Drug King",
+     "year": 2018,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 497370,
+     "role": "이두삼"
+    },
+    {
+     "id": "Q3473448",
+     "title": "The Foul King",
+     "year": 2000,
+     "fame": 9,
+     "kind": "film",
+     "tmdbId": 52663,
+     "role": null
+    },
+    {
+     "id": "Q391544",
+     "title": "Shiri",
+     "year": 1999,
+     "fame": 20,
+     "kind": "film",
+     "tmdbId": 10355,
+     "role": null
+    },
+    {
+     "id": "Q4657859",
+     "title": "A Little Pond",
+     "year": 2009,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 120247,
+     "role": null
+    },
+    {
+     "id": "Q483780",
+     "title": "Thirst",
+     "year": 2009,
+     "fame": 23,
+     "kind": "film",
+     "tmdbId": 22536,
+     "role": null
+    },
+    {
+     "id": "Q483849",
+     "title": "Sympathy for Mr. Vengeance",
+     "year": 2002,
+     "fame": 29,
+     "kind": "film",
+     "tmdbId": 4689,
+     "role": null
+    },
+    {
+     "id": "Q485890",
+     "title": "Secret Reunion",
+     "year": 2010,
+     "fame": 9,
+     "kind": "film",
+     "tmdbId": 50090,
+     "role": null
+    },
+    {
+     "id": "Q488169",
+     "title": "Memories of Murder",
+     "year": 2003,
+     "fame": 39,
+     "kind": "film",
+     "tmdbId": 11423,
+     "role": null
+    },
+    {
+     "id": "Q488222",
+     "title": "The Host",
+     "year": 2006,
+     "fame": 32,
+     "kind": "film",
+     "tmdbId": 1255,
+     "role": "박강두"
+    },
+    {
+     "id": "Q488947",
+     "title": "The Good, the Bad, the Weird",
+     "year": 2008,
+     "fame": 21,
+     "kind": "film",
+     "tmdbId": 15067,
+     "role": null
+    },
+    {
+     "id": "Q491985",
+     "title": "YMCA Baseball Team",
+     "year": 2002,
+     "fame": 5,
+     "kind": "film",
+     "tmdbId": 120244,
+     "role": null
+    },
+    {
+     "id": "Q492851",
+     "title": "The Quiet Family",
+     "year": 1998,
+     "fame": 13,
+     "kind": "film",
+     "tmdbId": 74336,
+     "role": null
+    },
+    {
+     "id": "Q492908",
+     "title": "Snowpiercer",
+     "year": 2013,
+     "fame": 46,
+     "kind": "film",
+     "tmdbId": 110415,
+     "role": "Namgoong"
+    },
+    {
+     "id": "Q495134",
+     "title": "Sympathy for Lady Vengeance",
+     "year": 2005,
+     "fame": 29,
+     "kind": "film",
+     "tmdbId": 4550,
+     "role": null
+    },
+    {
+     "id": "Q496752",
+     "title": "Secret Sunshine",
+     "year": 2007,
+     "fame": 17,
+     "kind": "film",
+     "tmdbId": 2015,
+     "role": null
+    },
+    {
+     "id": "Q5242875",
+     "title": "Day Trip",
+     "year": 2012,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 195811,
+     "role": null
+    },
+    {
+     "id": "Q5766239",
+     "title": "Hindsight",
+     "year": 2011,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 81460,
+     "role": null
+    },
+    {
+     "id": "Q61448040",
+     "title": "Parasite",
+     "year": 2019,
+     "fame": 83,
+     "kind": "film",
+     "tmdbId": 496243,
+     "role": "Ki-taek"
+    },
+    {
+     "id": "Q623787",
+     "title": "Bad Movie",
+     "year": 1997,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 101348,
+     "role": null
+    },
+    {
+     "id": "Q624962",
+     "title": "Antarctic Journal",
+     "year": 2005,
+     "fame": 7,
+     "kind": "film",
+     "tmdbId": 49190,
+     "role": null
+    },
+    {
+     "id": "Q625136",
+     "title": "The Day a Pig Fell into the Well",
+     "year": 1996,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 86267,
+     "role": null
+    },
+    {
+     "id": "Q626649",
+     "title": "Green Fish",
+     "year": 1997,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 95482,
+     "role": null
+    },
+    {
+     "id": "Q64869395",
+     "title": "The King's Letters",
+     "year": 2019,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 572988,
+     "role": "Sejong the Great"
+    },
+    {
+     "id": "Q7043349",
+     "title": "No. 3",
+     "year": 1997,
+     "fame": 5,
+     "kind": "film",
+     "tmdbId": 120243,
+     "role": null
+    },
+    {
+     "id": "Q7758070",
+     "title": "The President's Barber",
+     "year": 2004,
+     "fame": 8,
+     "kind": "film",
+     "tmdbId": 38053,
+     "role": null
+    },
+    {
+     "id": "Q7764017",
+     "title": "The Show Must Go On",
+     "year": 2007,
+     "fame": 6,
+     "kind": "film",
+     "tmdbId": 55771,
+     "role": null
+    }
+   ],
+   "awards": [
+    {
+     "id": "q484400-552b3bf5-4475-6f27-c3d7-6f2dda3602cc",
+     "name": "Asian Film Award for Best Actor",
+     "year": 2007,
+     "filmId": "Q488222"
+    },
+    {
+     "id": "Q484400-f2b14151-4138-6e16-c386-2ad04c769c65",
+     "name": "Cannes Film Festival Award for Best Actor",
+     "year": null,
+     "filmId": "Q23994919"
+    },
+    {
+     "id": "Q484400-513E89A6-B3C0-4C10-8E6C-A8B266299316",
+     "name": "Blue Dragon Film Award for Best Actor",
+     "year": null,
+     "filmId": null
+    },
+    {
+     "id": "Q484400-55F5104D-0DB6-47A1-984E-C61322AAB048",
+     "name": "Grand Bell Awards",
+     "year": null,
+     "filmId": null
+    },
+    {
+     "id": "Q484400-6d21a08f-42fc-ee95-f2be-9801f1d3dccf",
+     "name": "Order of Cultural Merit",
+     "year": null,
+     "filmId": null
+    }
+   ]
+  },
+  {
+   "id": "Q6203171",
+   "name": "Jishnu Raghavan",
+   "regions": [
+    "Malayalam"
+   ],
+   "tmdbId": 1133395,
+   "imdbId": "nm1517703",
+   "fame": 34,
+   "photo": {
+    "file": "Jishnu Raghavan 1.png",
+    "author": "Photographed for Jishnu Raghavan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jishnu_Raghavan_1.png"
+   },
+   "bio": {
+    "born": {
+     "value": "1979-04-23",
+     "source": "https://www.wikidata.org/wiki/Q6203171#P569"
+    },
+    "died": {
+     "value": "2016-03-25",
+     "source": "https://www.wikidata.org/wiki/Q6203171#P570"
+    },
+    "birthplace": {
+     "value": "Kannur, India",
+     "source": "https://www.wikidata.org/wiki/Q6203171#P19"
+    },
+    "summary": null,
+    "height": {
+     "value": 189,
+     "source": "https://www.wikidata.org/wiki/Q6203171#P2048"
+    },
+    "weight": null,
+    "measurements": null
+   },
+   "films": [
+    {
+     "id": "Q11223353",
+     "title": "Nidra",
+     "year": 2012,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 140998,
+     "role": "Vishwan"
+    },
+    {
+     "id": "Q16254876",
+     "title": "Traffic",
+     "year": 2016,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 396488,
+     "role": "Hemaan"
+    },
+    {
+     "id": "Q18388225",
+     "title": "Kilippattu",
+     "year": 1987,
+     "fame": 1,
+     "kind": "film",
+     "tmdbId": null,
+     "role": null
+    },
+    {
+     "id": "Q19571823",
+     "title": "Freedom",
+     "year": 2004,
+     "fame": 0,
+     "kind": "film",
+     "tmdbId": 1238696,
+     "role": "Lalan"
+    },
+    {
+     "id": "Q19824741",
+     "title": "Kallappadam",
+     "year": 2015,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 270773,
+     "role": "Arun"
+    },
+    {
+     "id": "Q30640718",
+     "title": "Rebecca Uthup Kizhakkemala",
+     "year": 2013,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 194008,
+     "role": "Kuruvilla Kattingal"
+    },
+    {
+     "id": "Q3313206",
+     "title": "Annum Innum Ennum",
+     "year": 2013,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 274235,
+     "role": "Dr. Shridhar Krishna"
+    },
+    {
+     "id": "Q4856321",
+     "title": "Banking Hours 10 to 4",
+     "year": 2012,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 152828,
+     "role": "Avinash Sekhar"
+    },
+    {
+     "id": "Q5068355",
+     "title": "Chakkara Muthu",
+     "year": 2006,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 373906,
+     "role": "Jeevan George"
+    },
+    {
+     "id": "Q5104742",
+     "title": "Choonda",
+     "year": 2003,
+     "fame": 1,
+     "kind": "film",
+     "tmdbId": 1144770,
+     "role": "Devan"
+    },
+    {
+     "id": "Q6961951",
+     "title": "Nammal",
+     "year": 2002,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 354934,
+     "role": "Shivan"
+    },
+    {
+     "id": "Q6995918",
+     "title": "Nerariyan CBI",
+     "year": 2005,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 277827,
+     "role": "ASP Saikumar"
+    },
+    {
+     "id": "Q7100810",
+     "title": "Ordinary",
+     "year": 2012,
+     "fame": 3,
+     "kind": "film",
+     "tmdbId": 129441,
+     "role": "Jose Mash"
+    },
+    {
+     "id": "Q7136307",
+     "title": "Parayam",
+     "year": 2004,
+     "fame": 0,
+     "kind": "film",
+     "tmdbId": null,
+     "role": "Raju"
+    },
+    {
+     "id": "Q7155458",
+     "title": "Pauran",
+     "year": 2005,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 279535,
+     "role": "Shivadasan Nair"
+    },
+    {
+     "id": "Q7902166",
+     "title": "Ustad Hotel",
+     "year": 2012,
+     "fame": 12,
+     "kind": "film",
+     "tmdbId": 117751,
+     "role": "Meharoof"
+    },
+    {
+     "id": "Q7909282",
+     "title": "Valathottu Thirinjal Nalamathe Veedu",
+     "year": 2003,
+     "fame": 0,
+     "kind": "film",
+     "tmdbId": 388526,
+     "role": "Ajith Shekhar"
+    },
+    {
+     "id": "Q8060340",
+     "title": "Yugapurushan",
+     "year": 2010,
+     "fame": 2,
+     "kind": "film",
+     "tmdbId": 142483,
+     "role": "K. A. Ayyappan"
+    }
+   ],
+   "awards": [
+    {
+     "id": "Q6203171-44e7d78e-44fa-c6ae-15da-7d80078cb970",
+     "name": "Kerala Film Critics Association Awards",
+     "year": 2003,
+     "filmId": "Q6961951"
+    },
+    {
+     "id": "Q6203171-8248c4b2-4114-3377-c6e5-5f9c02442e7a",
+     "name": "Mathrubhumi Film Awards",
+     "year": 2003,
+     "filmId": "Q6961951"
+    },
+    {
+     "id": "Q6203171-cb5a95bf-4cab-c532-4f07-e87ae5d5093a",
+     "name": "SIIMA Award for Best Supporting Actor",
+     "year": 2012,
+     "filmId": "Q11223353"
+    },
+    {
+     "id": "Q6203171-aa2e59d6-4bd1-aac4-7449-e19bbc2f0b90",
+     "name": "Kerala Film Critics Association Awards",
+     "year": 2013,
+     "filmId": "Q4856321"
+    },
+    {
+     "id": "Q6203171-6e263778-440a-ed34-800a-a3d4a4994515",
+     "name": "Asianet Film Awards",
+     "year": 2013,
+     "filmId": "Q7100810"
+    },
+    {
+     "id": "Q6203171-b8c0b490-4988-4412-fbd6-4581707700cd",
+     "name": "Kerala Film Critics Association Awards",
+     "year": 2014,
+     "filmId": "Q3313206"
+    }
+   ]
+  }
+ ]
+}

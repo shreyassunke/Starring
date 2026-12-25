@@ -85,12 +85,16 @@ export function ageOf({ born, died }: Bio, today: string): number | null {
   return born && isExact(born.value) && isExact(until) ? yearsBetween(born.value, until) : null;
 }
 
+/** The latest day a partly known date could mean. */
+const latestDay = (date: string) => (date.length === 7 ? `${date}-31` : date.padEnd(10, "-12-31"));
+
+/** Whether someone born on this day, as far as it is known, may still be under 18. */
+export const mayBeUnder18 = (born: string, today: string) => yearsBetween(latestDay(born), today) < 18;
+
 /** Hides height, weight and measurements unless the person certainly reached 18. */
 export function withoutMinorsBody(bio: Bio, today: string): Bio {
-  const born = bio.born?.value ?? "";
-  // The latest day a partly known date could mean.
-  const latest = born.length === 7 ? `${born}-31` : born.padEnd(10, "-12-31");
-  return born && yearsBetween(latest, bio.died?.value ?? today) >= 18 ? bio : { ...bio, height: null, weight: null, measurements: null };
+  const born = bio.born?.value;
+  return born && !mayBeUnder18(born, bio.died?.value ?? today) ? bio : { ...bio, height: null, weight: null, measurements: null };
 }
 
 /** "21 May 1960", or as much of it as is known. */
@@ -167,6 +171,23 @@ const filmSchema = z.object({
 const textFact = factSchema(z.string()).nullable();
 const numberFact = factSchema(z.number()).nullable();
 
+export const photoSchema: z.ZodType<Photo> = z.object({
+  file: z.string(),
+  author: z.string(),
+  license: z.string(),
+  licenseUrl: nullableText,
+  source: z.string(),
+});
+export const bioSchema: z.ZodType<Bio> = z.object({
+  born: textFact,
+  died: textFact,
+  birthplace: textFact,
+  summary: textFact,
+  height: numberFact,
+  weight: numberFact,
+  measurements: textFact,
+});
+
 /** The body of `GET /api/actors/[slug]`. */
 export const personSchema: z.ZodType<Person> = z.object({
   id: z.string(),
@@ -175,18 +196,8 @@ export const personSchema: z.ZodType<Person> = z.object({
   regions: z.array(regionSchema),
   tmdbId: z.number().nullable(),
   portraitPath: z.string().startsWith("/").nullable(),
-  photo: z
-    .object({ file: z.string(), author: z.string(), license: z.string(), licenseUrl: nullableText, source: z.string() })
-    .nullable(),
-  bio: z.object({
-    born: textFact,
-    died: textFact,
-    birthplace: textFact,
-    summary: textFact,
-    height: numberFact,
-    weight: numberFact,
-    measurements: textFact,
-  }),
+  photo: photoSchema.nullable(),
+  bio: bioSchema,
   films: z.array(filmSchema),
   awards: z.array(
     z.object({
