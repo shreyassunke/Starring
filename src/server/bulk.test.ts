@@ -39,6 +39,7 @@ const rules = (over: Partial<Rules> = {}): Rules => ({
   always: {},
   known: [{ id: SONG, name: "Song Kang-ho", cinema: "Korean", born: 1967, film: "Parasite" }],
   held: {},
+  leaveOut: {},
   ...over,
 });
 type Lines = Record<TableName, string[]>;
@@ -149,6 +150,16 @@ describe("choosing who comes in", () => {
     expect(idsOf(choice({ change, over: { held: { [AMANDA]: "yes" } } }))).toContain(AMANDA);
   });
 
+  it("leaves out whoever a person ruled out, even if they are in the catalogue already", () => {
+    const { people, setAside } = choice({ over: { always: { [SONG]: "Song Kang-ho" }, leaveOut: { [SONG]: "Song Kang-ho" } } });
+    expect(idsOf({ people })).not.toContain(SONG);
+    expect(setAside).toContainEqual({ reason: "left out by a person", id: SONG, name: "Song Kang-ho" });
+    // Everyone else in the pilot stays the same.
+    const pilot = (leaveOut: Record<string, string>) => idsOf(choice({ wave: "pilot", over: { pilot: 2, waves: { "1": [{ films: 1 }], "2": [], "3": [] }, leaveOut } }));
+    const [first, ...others] = pilot({});
+    expect(pilot({ [first!]: "Someone" })).toEqual(others);
+  });
+
   it("picks the pilot from every cinema, however many one of them has", () => {
     const copies = Array.from({ length: 20 }, (_, i) => `Q9000000${i + 10}`);
     const change = (tables: Lines) => {
@@ -207,6 +218,10 @@ describe("checking a build", () => {
     expect(checksThatFail((b) => (b.people.find((p) => p.id === AMANDA)!.bio.born!.value = "2010"))).toEqual(["People"]);
     expect(checksThatFail(() => {}, { adult: [AMANDA] })).toEqual(["People"]);
     expect(checksThatFail(() => {}, { adult: [AMANDA], rules: rules({ held: { [AMANDA]: "yes" } }) })).toEqual([]);
+  });
+
+  it("fails someone a person left out", () => {
+    expect(checksThatFail(() => {}, { rules: rules({ leaveOut: { [AMANDA]: "Amanda" } }) })).toEqual(["People"]);
   });
 
   it("reports who is new, who changed and who was set aside", () => {

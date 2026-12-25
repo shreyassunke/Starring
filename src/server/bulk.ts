@@ -37,6 +37,8 @@ export const rulesSchema = z.strictObject({
   known: z.array(z.strictObject({ id: idSchema, name: z.string(), cinema: regionSchema, born: z.number().int(), film: z.string() })).min(1),
   /** People Wikidata lists as adult-film performers. Nobody else on that list comes in until a person has decided. */
   held: z.record(idSchema, z.enum(["yes", "no"])),
+  /** People a person ruled out, though Wikidata lists acting among their jobs. This wins over everything else. */
+  leaveOut: z.record(idSchema, z.string()),
 });
 export type Rules = z.infer<typeof rulesSchema>;
 
@@ -289,6 +291,9 @@ export function choose(read: (table: TableName) => string, { wave, rules, day }:
     const pilot = pickPilot(chosen.filter((p) => !rules.always[p.id]), rules.pilot);
     chosen = chosen.filter((p) => rules.always[p.id] || pilot.has(p.id));
   }
+  // After the pilot is picked, so that ruling one person out doesn't swap the others.
+  for (const { id, row } of chosen) if (rules.leaveOut[id]) setAside.push({ reason: "left out by a person", id, name: row.name ?? row.nameAny ?? null });
+  chosen = chosen.filter((p) => !rules.leaveOut[p.id]);
 
   const byPerson = new Map(chosen.map((p) => [p.id, p]));
   for (const { film, person, role, roleAny } of rows("roles")) {
@@ -421,6 +426,7 @@ export function check(
     const born = person.bio.born?.value;
     if (born && mayBeUnder18(born, day)) problems.push({ check: "People", detail: `${who} may be under 18` });
     if (listed.has(person.id) && rules.held[person.id] !== "yes") problems.push({ check: "People", detail: `${who} is held, and nobody has said yes` });
+    if (rules.leaveOut[person.id]) problems.push({ check: "People", detail: `${who} was left out by a person` });
   }
 
   const titles = new Map(films.map((f) => [f.id, plain(f.title)]));

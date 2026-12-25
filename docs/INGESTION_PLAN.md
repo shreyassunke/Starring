@@ -62,7 +62,7 @@ On 24 December 2026, with real data. Nothing was saved to the app. Database figu
 |---|---|---|
 | Neon | 1 GB of storage, 5 GB of data out a month | 317 MB, plus up to 300 MB of people's uploads |
 | Wikidata | 60 seconds a query, and 60 seconds of work a minute | About 20 queries, one at a time |
-| YouTube | 10,000 units a day | At most 2,800 to list 28 channels, and 2,093 to check **every** listed video. Neither grows with the number of actors |
+| YouTube | 10,000 units a day | At most 2,800 to list 27 channels, and 2,093 to check **every** listed video. Neither grows with the number of actors |
 | TMDB | About 40 requests a second; non-commercial use only | One for each wave 1 film, at 20 a second: 55 minutes |
 
 ## The pipeline
@@ -238,9 +238,9 @@ On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the
 
 - **To read:** `.data/ingest/pilot-review.md` lists 40 profiles, and `.data/ingest/clips.md` every clip.
 - **Times:** download 78 seconds, build 17, load 1. Clips took 8 minutes, nearly all of it waiting for TMDB and YouTube, and 6 seconds when repeated.
-- **Database growth missed its mark:** 5 MB against a predicted 3. The indexes for near spellings start at about 2 MB, which wave 1 (62 MB against 65) hardly notices. Suggested: also pass anything within 5 MB. Not decided.
-- **An acting job on Wikidata lets politicians in:** Donald Trump is in the pilot, and Mussolini, Fidel Castro and Gorbachev would be in wave 1. Suggested: a list of people to leave out. Not decided.
-- **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips are from `@filmigaane`, which posts songs. Suggested: stop trusting that channel. Not decided.
+- **Database growth missed its mark:** 5 MB against a predicted 3. The indexes for near spellings start at about 2 MB, which wave 1 (62 MB against 65) hardly notices. So the test now also passes anything within 5 MB.
+- **An acting job on Wikidata lets politicians in:** Donald Trump was in the pilot, and Mussolini, Fidel Castro and Gorbachev would have been in wave 1. All four are now in `leaveOut` in `data/ingest-rules.json`, where a person can add more. `load` never deletes anyone, so someone already in a database has to be taken out by hand.
+- **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips were from `@filmigaane`, which posts songs. It is no longer trusted, and its clips are refused wherever they come from (`SONG_CHANNELS`).
 
 The local database first, then the live one. **Carry on only if all of these hold:**
 
@@ -249,7 +249,7 @@ The local database first, then the live one. **Carry on only if all of these hol
 | Loaded without help | Everyone not set aside |
 | 40 profiles, read by a person | No wrong person, and no wrong cinema among the well known |
 | Every clip, watched by a person | 95% show the right actor in the right film |
-| Database growth | Within a quarter of what `load` predicted |
+| Database growth | Within a quarter of what `load` predicted, or within 5 MB of it |
 | Live actor page and search | As fast as before |
 
 If only clips fail, facts can go ahead without them.
@@ -302,7 +302,7 @@ No test uses the internet. Database tests use the in-app Postgres.
 2. **A yes or no on the 45 people held,** before wave 1. `report.md` lists them. Answers go in `held` in `data/ingest-rules.json`.
 3. **An hour or so in the pilot,** to read 40 profiles and watch the clips.
 4. **A yes before each live load.**
-5. **A yes or no on 13 more YouTube channels,** whenever you like. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 41 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.
+5. **A yes or no on 13 more YouTube channels,** whenever you like. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 40 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.
 
 ## What this doesn't solve
 

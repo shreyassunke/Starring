@@ -18,7 +18,6 @@ export const TRUSTED_HANDLES: ReadonlySet<string> = new Set([
   "@bhavanastudios",
   "@britishfilminstitute",
   "@dcofficial",
-  "@filmigaane",
   "@focusfeatures",
   "@hbo",
   "@hbomax",

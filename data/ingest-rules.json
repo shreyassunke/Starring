@@ -87,5 +87,11 @@
     { "id": "Q484400", "name": "Song Kang-ho", "cinema": "Korean", "born": 1967, "film": "Parasite" },
     { "id": "Q37001", "name": "Toshiro Mifune", "cinema": "Japanese", "born": 1920, "film": "Seven Samurai" }
   ],
-  "held": {}
+  "held": {},
+  "leaveOut": {
+    "Q22686": "Donald Trump",
+    "Q23559": "Benito Mussolini",
+    "Q11256": "Fidel Castro",
+    "Q30487": "Mikhail Gorbachev"
+  }
 }

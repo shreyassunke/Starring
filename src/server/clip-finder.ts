@@ -322,6 +322,8 @@ export const isBlocked = (youtubeId: string) => youtubeId in blockedClips;
 
 const MOST_CLIPS = 24;
 const MOST_FROM_A_FILM = 4;
+/** Channels of songs, by the name YouTube shows. Their titles seldom say so, and TMDB or a saved clip may still lead to them. */
+const SONG_CHANNELS = new Set(["Shemaroo Filmi Gaane"]);
 /** In seconds. Anything shorter is usually an advert. */
 const SHORTEST = 20;
 /** Titles that name a film and an actor without being from the film. */
@@ -336,7 +338,7 @@ export function clipsToTrust(candidates: Candidate[]): FoundClip[] {
   const fromFilm = new Map<string, number>();
   const usable = candidates.filter((c) => {
     if (!c.namesActor && !c.namesRole) return false;
-    if (c.isPromo || c.onlyIn || c.seconds < SHORTEST || ABOUT_A_FILM.test(c.videoTitle) || isSong(c.videoTitle) || isBlocked(c.youtubeId)) return false;
+    if (c.isPromo || c.onlyIn || c.seconds < SHORTEST || ABOUT_A_FILM.test(c.videoTitle) || isSong(c.videoTitle) || SONG_CHANNELS.has(c.channel) || isBlocked(c.youtubeId)) return false;
     const before = fromFilm.get(c.filmId) ?? 0;
     fromFilm.set(c.filmId, before + 1);
     return before < MOST_FROM_A_FILM;

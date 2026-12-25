@@ -184,6 +184,11 @@ describe("finding clips for them", () => {
     youtube([item]);
     expect(await clips()).toEqual([]);
   });
+  it("refuses a clip from a channel of songs, whatever its title says", async () => {
+    const item = video("aaaaaaaaaaa", "Panchadara | Magadheera 2009 | Kajal Aggarwal");
+    youtube([{ ...item, snippet: { ...item.snippet, channelTitle: "Shemaroo Filmi Gaane" } }]);
+    expect(await clips()).toEqual([]);
+  });
   it("accepts a clip whose description says who she plays in it", async () => {
     youtube([
       video("aaaaaaaaaaa", "The Chariot Race | Magadheera 2009", {}, "Indu (Kajal Aggarwal) is taken from the palace."),
