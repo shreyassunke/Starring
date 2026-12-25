@@ -45,6 +45,38 @@ describe("matching uploads to films", () => {
   );
 });
 
+describe("telling films and people apart", () => {
+  const found = (title: string, film: string, year: number, actorName: string) =>
+    matchUploads([{ youtubeId: "aaaaaaaaaaa", title }], [{ filmId: "Q1", film, year }], actorName).length > 0;
+  const names = (title: string, film: string, year: number, actorName: string) => readClipTitle(title)({ film, year, actorName }).namesActor;
+
+  it("doesn't take a remake for the original, but allows for a late release", () => {
+    expect(found("Pride & Prejudice (2005) - The Dance | Keira Knightley", "Pride and Prejudice", 1980, "Elizabeth Garvie")).toBe(false);
+    expect(found("Scary Movie (2026) 4K - The Fight | Regina Hall", "Scary Movie", 2000, "Regina Hall")).toBe(false);
+    expect(found("Americana (2025) 4K - Halsey Gets Away", "Americana", 2023, "Halsey")).toBe(true);
+    expect(found("Pride & Prejudice (2005 Movie) - The Dance", "Pride & Prejudice", 2005, "Keira Knightley")).toBe(true);
+  });
+  it("knows a second part from a third", () => {
+    expect(found("Halloween III | The Mask Factory", "Halloween II", 1981, "Jamie Lee Curtis")).toBe(false);
+    expect(found("Halloween II | The Hospital", "Halloween II", 1981, "Jamie Lee Curtis")).toBe(true);
+  });
+  it("wants the year of a film named after what every title says", () => {
+    expect(found("Drishyam Climax Scene | Mohanlal", "Scene", 2026, "Mohanlal")).toBe(false);
+    expect(found("Kaala Climax Scene | Rajinikanth", "Climax", 2026, "Rajinikanth")).toBe(false);
+    expect(found("Climax (2026) | Rajinikanth", "Climax", 2026, "Rajinikanth")).toBe(true);
+  });
+  it("wants more than one word said twice", () => {
+    expect(found("Investigation Scene | Joseph Movie | Joju George", "Movie Movie", 1978, "George Burns")).toBe(false);
+  });
+  it("doesn't take a character, a film's title or someone's surname for an actor's first name", () => {
+    expect(names("The Tower Scene | Richard III", "Richard III", 2008, "Richard Brake")).toBe(false);
+    expect(names("Halloween Ends - Laurie Kills Michael", "Halloween Ends", 2022, "Michael O'Leary")).toBe(false);
+    expect(names("First Dates ft. Simone Ashley | Picture This", "Picture This", 2008, "Ashley Tisdale")).toBe(false);
+    expect(names("Chinna Mappilai 4K | Prabhu | Revathi", "Chinna Mappilai", 1993, "Prabhu Ganesan")).toBe(true);
+    expect(names("Trouble for Tamannaah | Babli Bouncer", "Babli Bouncer", 2022, "Tamannaah Bhatia")).toBe(true);
+  });
+});
+
 describe("matching uploads for thousands of actors", () => {
   const films = [
     drishyam,

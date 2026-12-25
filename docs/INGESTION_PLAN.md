@@ -264,6 +264,10 @@ If only clips fail, facts can go ahead without them.
 
 **Waves 2 and 3 are built and passed their checks on 25 December 2026,** with 75,586 and 146,705 people. Neither is loaded anywhere.
 
+**Wave 2's people are live since 25 December 2026,** the same day as wave 1 because the user chose to: 75,586 people, 177,284 films and 922,997 credits. The load took 203 seconds. The database grew by 198 MB, to 274 MB, against a predicted 266: just over a quarter less, so the estimate runs high. No account table or address changed.
+
+**Its clips showed four faults in how titles are read,** all fixed with tests: a remake counted for the original, II for III, a first name for a character or someone's surname, and films called "Scene" or "Climax" for any clip with those words. Left alone: about 15 of 1,444 clips of actors with one name show someone else with it, such as Ramya Krishnan for Ramya. Telling them apart would need everyone's names.
+
 **Its clips were filtered once more before going live.** Among 7,774 different videos were the BFI's 91, nearly all interviews and galas, and about 70 featurettes, press meets, cast games and commentaries. The BFI's channel and those words are now refused. Of 110 others picked at random, about 5 looked doubtful by title.
 
 **A person read 50 of its profiles and found one thing wrong:** Sairam Shankar lacked *Neninthe*, because Wikidata's cast list for it leaves him out. That is common outside Hollywood: of the films TMDB credits 12 Telugu actors with, we had 22%, and 17% for 12 Korean ones. Most were in the catalogue but not linked to them. Profiles now add those when shown, which took the 12 Telugu actors from 230 films to 541. Clips still can't be found through those films, because nothing from TMDB is stored.

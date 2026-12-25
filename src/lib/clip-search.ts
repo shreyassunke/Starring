@@ -43,6 +43,9 @@ const NOT_A_SCENE =
 
 const FILLER = new Set(["the", "and", "his", "her", "with", "you", "your", "scene", "from", "into"]);
 
+/** Films are called these too, but channels write them in the title of any clip. */
+const IN_ANY_TITLE = new Set(["scene", "scenes", "climax", "comedy", "action", "love", "romance", "super", "mass", "movie", "film", "clip", "fight", "family"]);
+
 /** Whether an upload's title rules it out, such as a trailer. */
 export const isNotAScene = (title: string) => NOT_A_SCENE.test(title);
 
@@ -59,7 +62,7 @@ export type FilmNames = { film: string; year: number; actorName: string };
 /**
  * Reads an upload's title. The answer says whether it names a film, and whether it names the actor.
  * A film with a one-word title, such as "Black", also needs the actor or the year: that word alone
- * is in too many titles. "Drishyam 3" doesn't name "Drishyam".
+ * is in too many titles. "Drishyam 3" doesn't name "Drishyam", and "(2005)" doesn't name a film from 1980.
  *
  * Hashtags help tell which film it is, but never say that the actor is in the clip: channels put the whole cast in the
  * hashtags of every clip.
@@ -69,6 +72,7 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
   const found = new Set(inOrder);
   const untagged = title.replace(/#\S+/g, " ");
   const outsideTags = new Set(words(untagged));
+  const years = [...title.matchAll(/\(((?:19|20)\d\d)\b[^)]*\)/g)].map((m) => Number(m[1]));
   return ({ film, year, actorName }) => {
     const wanted = knownWords(film);
     if (!wanted.length || !wanted.every((w) => found.has(w))) return { namesFilm: false, namesActor: false };
@@ -79,20 +83,23 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
     const isSequel = inOrder.some(
       (w, i) => (inOrder[i - 1] === last && /^[2-9]$/.test(w)) || (w.startsWith(last) && /^[2-9]$/.test(w.slice(last.length))),
     );
-    const namesFilm = !isSequel && (wanted.length > 1 || isNamed || found.has(String(year)));
+    // Channels often give the year a film reached them, but a remake is further away than that.
+    const isRemake = years.length > 0 && !years.some((y) => Math.abs(y - year) <= 2);
+    const namesFilm = !isSequel && !isRemake && (new Set(wanted).size > 1 || (isNamed && !IN_ANY_TITLE.has(wanted[0] ?? "")) || found.has(String(year)));
     const fullName = name.every((w) => outsideTags.has(w));
-    return { namesFilm, namesActor: fullName || (namesFilm && usesFirstName(untagged, name)) };
+    return { namesFilm, namesActor: fullName || (namesFilm && !wanted.includes(name[0] ?? "") && usesFirstName(untagged, name)) };
   };
 }
 
 /**
  * Whether a title calls someone by their first name alone, as in "Trouble for Tamannaah". Only a long name is telling
- * enough, and one followed by another capital may be someone else: "Anushka Sharma" isn't Anushka Shetty.
+ * enough, and one beside another capital may be someone else: "Anushka Sharma" isn't Anushka Shetty, and "Simone Ashley"
+ * isn't Ashley Tisdale.
  */
 function usesFirstName(title: string, [first = "", ...rest]: string[]): boolean {
   if (first.length < 6 || !rest.length) return false;
   const inOrder = title.match(/[\p{L}\p{M}\p{N}'’]+|[^\s]/gu) ?? [];
-  return inOrder.some((word, i) => words(word)[0] === first && !/^\p{Lu}/u.test(inOrder[i + 1] ?? ""));
+  return inOrder.some((word, i) => words(word)[0] === first && ![inOrder[i - 1], inOrder[i + 1]].some((beside) => /^\p{Lu}/u.test(beside ?? "")));
 }
 
 export type Candidate = { youtubeId: string; title: string; handle: string };
@@ -100,7 +107,7 @@ export type Candidate = { youtubeId: string; title: string; handle: string };
 /** The words that `readClipTitle` compares. */
 export const wordsToMatch = knownWords;
 
-/** Lowercase words without accents. Doubled letters collapse, so "Baashha" matches "Baasha". */
+/** Lowercase words without accents. Doubled letters collapse, so "Baashha" matches "Baasha", but not those of "II" and "III". */
 function words(text: string): string[] {
   return (
     text
@@ -110,7 +117,7 @@ function words(text: string): string[] {
       .toLowerCase()
       .replace(/['’]s?\b/g, "")
       .match(/[\p{L}\p{N}]+/gu) ?? []
-  ).map((w) => w.replace(/(\p{L})\1+/gu, "$1"));
+  ).map((w) => (/^i+$/.test(w) ? w : w.replace(/(\p{L})\1+/gu, "$1")));
 }
 
 /**
