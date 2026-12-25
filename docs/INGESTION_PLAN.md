@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot is in the local database and has passed a person's review. Nobody has been imported into the live one. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) is live. Wave 1 is next, from 26 December 2026 at the earliest. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -234,7 +234,7 @@ Built, and tried only on a throwaway copy of the local database, which has 50 pe
 
 ### Step 5: Pilot, 200 people
 
-On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the pilot passed its check and was loaded into the local database: 255 people (205 new), 7,669 films and 968 clips for 84 people. A second load changed nothing. A person then read the 40 profiles and the clips and found nothing wrong. Nothing is live yet.
+On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the pilot passed its check and was loaded into the local database: 255 people (205 new), 7,669 films and 968 clips for 84 people. A second load changed nothing. A person then read the 40 profiles and the clips and found nothing wrong.
 
 - **To read:** `.data/ingest/pilot-review.md` lists 40 profiles, and `.data/ingest/clips.md` every clip.
 - **Times:** download 78 seconds, build 17, load 1. Clips took 8 minutes, nearly all of it waiting for TMDB and YouTube, and 6 seconds when repeated.
@@ -243,6 +243,8 @@ On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the
 - **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips were from `@filmigaane`, which posts songs. It is no longer trusted, and its clips are refused wherever they come from (`SONG_CHANNELS`). The local pilot now has 254 people and 941 clips for 83 of them.
 
 **Rehearsed on `pilot-test`, a Neon copy of the live database, on 24 December 2026:** the update took 3 seconds, the load 7 (199 people new) and the clips 10. Repeating the load and the clips changed nothing. It grew 5 MB against a predicted 3, no row of the 13 tables of accounts and saved things was written, and no page address went.
+
+**Live on 25 December 2026, and every check below held:** 254 people, 7,641 films and 941 clips. The update took 3 seconds, the load 6 and the clips 6, with TMDB's and YouTube's answers already kept. It grew 5 MB. No account table changed, and all 55 addresses stayed. Pages and searches take 0.19 to 0.26 seconds, against 0.18 to 0.25 before.
 
 The local database first, then the live one. Neon says a preview release on Vercel gets its own copy of the database, but none has been made yet, so check that before pushing a branch to try something out. Update the live database before the code reaches `main`: the code from before `011-search.sql` works with it, but the new code doesn't work without it. **Carry on only if all of these hold:**
 
