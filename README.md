@@ -30,8 +30,8 @@ The database runs inside the app and lives in `.data/`. Back that folder up (wit
 
 Film lists, awards and the actors beyond the collection come from Wikidata. Stop the app before running these on the local database: only one program can use it at a time.
 
-1. `npm run catalogue:import -- --seed` imports the collection's 20 actors.
-2. For more, set `WIKIMEDIA_CONTACT` in `.env.local` to a public page or address, then run `npm run catalogue:import -- --cinema Malayalam --top 200`. If it stops, run it again to carry on.
+1. Set `WIKIMEDIA_CONTACT` in `.env.local` to a public page or address. Wikimedia asks for one.
+2. Run `npm run ingest -- download --wave pilot`, `npm run ingest -- build --wave pilot`, `npm run ingest -- check` and `npm run ingest -- load`, in that order. This brings in the collection's actors, the others in `data/ingest-rules.json` and 200 more. Waves `1`, `2` and `3` bring in thousands. If a step stops, run it again to carry on. `docs/INGESTION_PLAN.md` explains each one.
 3. `npm run scenes:find -- --actor mohanlal` looks for clips of an actor's films (needs `YOUTUBE_API_KEY`). Then start the app and approve or skip each one at http://localhost:3000/review. What you approve is written to `data/`.
 4. `npm run actors:fill` finds every actor with no biography, films or clips, including those people added, and fills in what it can. Add `-- --dry-run` to only list them. The app also does this by itself when someone adds an actor.
 5. `npm run scenes:check` reports clips that stopped working. Run it at least every 30 days.

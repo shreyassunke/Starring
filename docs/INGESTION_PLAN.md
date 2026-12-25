@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 and 2 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 3 are built. Nobody has been imported. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -163,7 +163,7 @@ A monthly run of an hour or two doesn't justify a queue.
 | 3 | High | Wikidata returns some awards twice, once for each film or date. My test load stopped on one. | Build keeps one of each; the check proves it. |
 | 4 | High | The live database also holds accounts. | Load can write to the four catalogue tables only. Tested. |
 | 5 | High | Nobody rechecks found clips. | Part of step 5. |
-| 6 | Medium | Two ways to save a person would drift apart: `savePerson` and the new load. | One writer. `savePerson` becomes a call to it with one person. |
+| 6 | Medium | Two ways to save a person would drift apart: `savePerson` and the new load. | Done. `saveCatalogue` is the one writer, and `savePerson` calls it with one person. |
 | 7 | Medium | Search engines and bots could open 350,000 actor and film pages. Each asks TMDB and Commons, and is kept by Vercel. | Before wave 2, add `robots.txt` that keeps them out of actor and film pages. Open it up later on purpose. |
 | 8 | Medium | 27,535 films have no English title, so their credits are left out. | Listed in the report. 10,816 have an original title we could show later. |
 | 9 | Low | Episodes credited on their own (about 65,000 credits) aren't counted towards their series. | Not now. |
@@ -198,13 +198,22 @@ Built, but `check` doesn't pass wave 1 yet. On 24 December 2026 a new Wikidata e
 - **Times:** 11 tables in about a minute, wave 1's photo credits and summaries in about 5 minutes, build in 35 to 45 seconds, check in 3.
 - `download` needs to know the wave too, because it asks about photos and summaries only for the people chosen. A day's tables are downloaded once, for every wave.
 - Each wave includes the ones before it, and the pilot's 200 come on top of the 55 already in the catalogue.
-- `scripts/import-people.ts` stays until step 3, because nothing else can save people yet.
 
 ### Step 3: Load
 
 `src/server/catalogue.ts`: one writer, `saveCatalogue`, for one person or 20,000. Finding 6.
 
 Done when: loading twice writes nothing the second time, and stopping at any part and running again ends with the same data.
+
+Built, and tried only on throwaway databases, with wave 1's files after correcting the one wrong birth year in a copy.
+
+- **Time:** 22 seconds for wave 1 in the in-app Postgres, and 5 to find that nothing differs. The live database is further away, so the pilot will time it.
+- **Room:** wave 1 takes 62 MB, and `load` predicted 65.
+- **The live site's driver:** wave 1 went through it into a copy of the local database. The 50 people there kept their addresses, and no account table changed.
+- `load` and `check` take the newest build. `--from 2026-12-25/1` takes an older one, which is the way back.
+- Someone's "checked on" day is now the day of the tables that last changed them, because nothing is written for people who are the same.
+- After a load, days older than the last three that passed are deleted from `.data/ingest`.
+- `scripts/import-people.ts` is gone.
 
 ### Step 4: Clips
 

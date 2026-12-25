@@ -1,10 +1,8 @@
 import { z } from "zod";
 import { type Photo, type Picture, nameGap } from "@/lib/catalogue";
-import type { Region } from "@/lib/schema";
 import type { ImportedPerson } from "./catalogue";
 import {
   ACTOR_JOBS,
-  CINEMAS,
   type CreditFacts,
   type Row,
   articleOf,
@@ -154,12 +152,6 @@ WHERE {
   ?person p:P166 ?won . ?won ps:P166 ?item ; a wikibase:BestRank . ${label("?item", "award")}
   OPTIONAL { ?won pq:P585 ?date } OPTIONAL { ?won pq:P1686 ?work }
 } GROUP BY ?person ?won`;
-
-const topQuery = (language: string, top: number) => `SELECT ?person (MIN(?links) AS ?fame) WHERE {
-  ?film wdt:P364 wd:${language} ; wdt:P161 ?person .
-  ?person wdt:P31 wd:Q5 ; wikibase:sitelinks ?links .
-  FILTER EXISTS { VALUES ?job { ${values(ACTOR_JOBS)} } ?person wdt:P106 ?job }
-} GROUP BY ?person HAVING(COUNT(DISTINCT ?film) >= 10) ORDER BY DESC(?fame) ?person LIMIT ${top}`;
 
 /** The title in a Wikipedia address. */
 const titleOf = (address: string) => decodeURIComponent(address.split("/wiki/")[1] ?? "").replaceAll("_", " ");
@@ -404,13 +396,6 @@ export function createWikidata({ contact, retryDelay = 5000, attempts = 3 }: { c
           return gaps.length ? [{ id: title, gap: Math.min(...gaps) }] : [];
         })
         .sort((a, b) => a.gap - b.gap);
-    },
-
-    /** The best-known actors with 10 or more films in a cinema's language. */
-    async findActors(region: Region, top: number): Promise<string[]> {
-      const cinema = Object.values(CINEMAS).find((c) => c.region === region);
-      if (!cinema) throw new Error(`There is no language to search for under ${region}.`);
-      return (await ask(topQuery(cinema.item, top))).flatMap((r) => idOf(r.person) ?? []);
     },
   };
 }

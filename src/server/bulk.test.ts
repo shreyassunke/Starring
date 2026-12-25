@@ -14,13 +14,16 @@ import {
   check,
   choose,
   countsOf,
+  hashOf,
   downloadTables,
+  outdated,
   photoAnswers,
   readAnswers,
   report,
   rulesSchema,
   summaryAnswers,
   updateAnswers,
+  whyNotLoad,
 } from "./bulk";
 import { createWikidata } from "./wikidata";
 
@@ -215,6 +218,23 @@ describe("checking a build", () => {
     expect(text).toMatch(/## New: 1\n\n- \[M\. K\. Raina\]/);
     expect(text).toMatch(/## Changed: 1\n\n- \[Song Kang-ho\]/);
     expect(text).toMatch(/### may be under 18: 1\n\n- \[A Child\]/);
+  });
+});
+
+describe("deciding what may be loaded", () => {
+  it("refuses files that failed, weren't checked, or aren't the ones that were", () => {
+    const hash = hashOf("films", "people");
+    expect(whyNotLoad({ passed: true, hash }, hash)).toBeNull();
+    expect(whyNotLoad({ passed: false, hash }, hash)).toContain("failed");
+    expect(whyNotLoad({ passed: true, hash }, hashOf("films", "people, edited"))).toContain("changed");
+    expect(whyNotLoad(null, hash)).toContain("haven't been checked");
+  });
+
+  it("keeps the last three days that passed, and everything since", () => {
+    const day = (n: number, passed = true) => ({ day: `2027-0${n}-01`, passed });
+    expect(outdated([day(5), day(4), day(1), day(2)])).toEqual(["2027-01-01"]);
+    expect(outdated([day(1), day(2, false), day(3), day(4), day(5, false), day(6)])).toEqual(["2027-01-01", "2027-02-01"]);
+    expect(outdated([day(1), day(2), day(3, false), day(4, false)])).toEqual([]);
   });
 });
 

@@ -128,7 +128,7 @@ Each step works on its own and can be released separately.
 | `src/server/db.ts` | Add the table types; turn on `pg_trgm` for the local database |
 | `src/server/wikidata.ts` | New: fetches and checks people and films. The only file that knows Wikidata's format |
 | `src/server/catalogue.ts` | New: `savePerson`, `findPerson`, and later `searchPeople` |
-| `scripts/import-people.ts` | New: `npm run catalogue:import -- --seed`, or a list of Wikidata ids |
+| `scripts/import-people.ts` | New: `npm run catalogue:import -- --seed`, or a list of Wikidata ids. Since replaced by `npm run ingest` |
 | `data/seed-people.json` | New: slug to Wikidata id |
 | `src/app/actors/[slug]/page.tsx`, `error.tsx` | Load the person; handle failure |
 | `src/components/filmography.tsx` | New: the film list |
@@ -196,7 +196,7 @@ An actor who is new to the collection gets their name, cinemas and credited phot
 
 ### Step 3: Many actors, with search
 
-- `npm run catalogue:import -- --cinema Malayalam --top 200` picks actors with 10 or more films, best known first.
+- `npm run catalogue:import -- --cinema Malayalam --top 200` picks actors with 10 or more films, best known first. (Since replaced by `npm run ingest`.)
 - `GET /api/actors?q=&region=&after=` returns 48 at a time. It has no user data, so it can be cached publicly.
 - `/actors` is one list: the collection first, then the catalogue, without duplicates. Search covers both and forgives misspellings.
 - "Add a scene" works from any catalogue actor (findings 1 and 2).

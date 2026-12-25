@@ -12,14 +12,14 @@ import type { ImportedPerson } from "./catalogue";
 export type Row = Record<string, string | undefined>;
 
 /** Languages by the codes Wikidata gives them, and the cinema each stands for. */
-export const CINEMAS: Record<string, { region: Region; item: string }> = {
-  en: { region: "Hollywood", item: "Q1860" },
-  hi: { region: "Hindi", item: "Q1568" },
-  ta: { region: "Tamil", item: "Q5885" },
-  te: { region: "Telugu", item: "Q8097" },
-  ml: { region: "Malayalam", item: "Q36236" },
-  ko: { region: "Korean", item: "Q9176" },
-  ja: { region: "Japanese", item: "Q5287" },
+export const CINEMAS: Record<string, Region> = {
+  en: "Hollywood",
+  hi: "Hindi",
+  ta: "Tamil",
+  te: "Telugu",
+  ml: "Malayalam",
+  ko: "Korean",
+  ja: "Japanese",
 };
 
 /** Actor, and film, television, voice and stage actor. */
@@ -170,7 +170,7 @@ function regionsFrom(languages: string[][]): Region[] {
   for (const codes of languages) {
     if (codes.length) known++;
     for (const code of codes) {
-      const region = CINEMAS[code]?.region;
+      const region = CINEMAS[code];
       if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
     }
   }

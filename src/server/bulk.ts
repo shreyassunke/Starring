@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { type Photo, bioSchema, mayBeUnder18, photoSchema, plain } from "@/lib/catalogue";
 import { type Region, regionSchema } from "@/lib/schema";
-import type { ImportedPerson } from "./catalogue";
+import type { Changes, ImportedPerson } from "./catalogue";
 import { EVERY_ACTOR, type Wikidata, awardsQuery, bioQuery, kindsQuery, label, peopleQuery } from "./wikidata";
 import { CINEMAS, type CreditFacts, type Row, articleOf, bioFrom, filmFrom, idOf, kindsFrom, numberOf, personFrom, photoFileOf } from "./wikidata-rules";
 
@@ -198,7 +198,7 @@ const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
   if (list) list.push(value);
   else map.set(key, [value]);
 };
-const cinemasOf = (credit: CreditFacts): Region[] => credit.languages.flatMap((code) => CINEMAS[code]?.region ?? []);
+const cinemasOf = (credit: CreditFacts): Region[] => credit.languages.flatMap((code) => CINEMAS[code] ?? []);
 
 /** Who comes in. The same tables and rules always choose the same people. `day` is the day of the tables, like "2026-12-24". */
 export function choose(read: (table: TableName) => string, { wave, rules, day }: { wave: Wave; rules: Rules; day: string }): Choice {
@@ -305,7 +305,7 @@ export function choose(read: (table: TableName) => string, { wave, rules, day }:
 
 /** Well known, middling and little known people from every cinema. `people` come best known first. */
 function pickPilot(people: Chosen[], size: number): Set<string> {
-  const cinemas = new Map<Region, string[]>(Object.values(CINEMAS).map(({ region }) => [region, []]));
+  const cinemas = new Map<Region, string[]>(Object.values(CINEMAS).map((region) => [region, []]));
   for (const { id, row, credits, facts } of people) {
     const [main] = personFrom({ row, credits, awards: [], facts, photo: null, summary: null })?.regions ?? [];
     if (main) cinemas.get(main)?.push(id);
@@ -445,6 +445,35 @@ export function check(
 
 /** Tells one build from another, so that nothing is loaded on the strength of a check of other files. */
 export const hashOf = (...files: string[]) => files.reduce((hash, text) => hash.update(text).update("\0"), createHash("sha256")).digest("hex");
+
+/** What `check` decided, and about which files. */
+export const checkedSchema = z.object({ passed: z.boolean(), hash: z.string() });
+export type Checked = z.infer<typeof checkedSchema>;
+
+// ---- 4. Load ----
+
+/** Why files can't be loaded, or null when they can. */
+export function whyNotLoad(checked: Checked | null, hash: string): string | null {
+  if (!checked) return "These files haven't been checked yet. Run the check first.";
+  if (checked.hash !== hash) return "These files have changed since they were checked. Run the check again.";
+  return checked.passed ? null : "These files failed their check, so they can't be loaded. Its report says why.";
+}
+
+/** The room a row takes with its indexes, measured with wave 1. A changed row needs as much as a new one until Postgres clears the old one away. */
+const BYTES = { people: 1600, films: 400, credits: 140, awards: 260 };
+export const roomNeeded = (changes: Changes) =>
+  (Object.keys(BYTES) as (keyof typeof BYTES)[]).reduce((sum, table) => sum + BYTES[table] * (changes[table].added + changes[table].changed), 0);
+/** Neon's free database holds 1 GB, and may also count recent changes. */
+export const MOST_ROOM = 800_000_000;
+
+const RUNS_KEPT = 3;
+/** The days whose files can go. The last three that passed a check are kept, to go back to, and everything since. */
+export function outdated(days: { day: string; passed: boolean }[]): string[] {
+  const oldest = days.filter((d) => d.passed).map((d) => d.day).sort().at(-RUNS_KEPT);
+  return oldest ? days.map((d) => d.day).filter((day) => day < oldest).sort() : [];
+}
+
+// ---- The report ----
 
 const MOST_LISTED = 100;
 

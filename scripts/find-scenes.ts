@@ -48,7 +48,7 @@ await db.destroy();
 
 async function loadOne(wanted: string): Promise<Person[]> {
   const person = await findPerson(db, wanted);
-  return person ? [person] : stop(`${wanted} isn't in the catalogue. Import them first with npm run catalogue:import.`);
+  return person ? [person] : stop(`${wanted} isn't in the catalogue. Add them in the app, or bring in their wave with npm run ingest.`);
 }
 
 /** The search leaves out the collection's actors already. */

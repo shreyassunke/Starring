@@ -44,93 +44,252 @@ const handFacts = handFactsSchema.parse(handFactsJson);
 /** Actors in the seed keep the address they have always had. */
 const seedSlugs = new Map<string, string>(Object.entries(seedPeople).map(([slug, id]) => [id, slug]));
 
-async function newSlug(db: Db, { id, name }: ImportedPerson): Promise<string> {
-  const seedSlug = seedSlugs.get(id);
-  if (seedSlug) return seedSlug;
-  const base = slugBase(name);
-  const rows = await db.selectFrom("people").select("slug").where("slug", "like", `${base}%`).execute();
-  const taken = new Set([...rows.map((r) => r.slug), ...seedSlugs.values()]);
-  // Addresses ending in "-x" belong to actors people add themselves.
-  const free = (slug: string) => !taken.has(slug) && !slug.endsWith("-x");
-  let slug = base;
-  for (let n = 2; !free(slug); n++) slug = `${base}-${n}`;
-  return slug;
-}
-
-/** Postgres allows a limited number of values in one statement. */
-function chunks<T>(rows: T[]): T[][] {
-  return Array.from({ length: Math.ceil(rows.length / 1000) }, (_, i) => rows.slice(i * 1000, (i + 1) * 1000));
-}
+/** What `saveCatalogue` saves, the best known first. A credit or award may only name a film that is here or already saved. */
+export type Catalogue = {
+  films: Omit<ImportedPerson["films"][number], "role">[];
+  people: (Omit<ImportedPerson, "films"> & { credits: { filmId: string; role: string | null }[] })[];
+};
 
 /**
- * Adds or refreshes one person, all or nothing. Refuses when they would lose more than half their
- * credits, because that is far likelier to be a bad edit or a cut-off reply than the truth.
+ * The only tables this file writes to. `facts` are the columns that make a row differ from the one we have. `also` are
+ * written with them, and `once` only when the row is new.
  */
-export async function savePerson(db: Db, person: ImportedPerson): Promise<{ saved: true } | { saved: false; reason: string }> {
-  if (!person.films.length) return { saved: false, reason: "no films found" };
-  return db.transaction().execute(async (tx) => {
-    const existing = await tx.selectFrom("people").select("slug").where("id", "=", person.id).executeTakeFirst();
-    const before = await tx.selectFrom("credits").select("film_id").where("person_id", "=", person.id).execute();
-    const now = new Set(person.films.map((f) => f.id));
-    const lost = before.filter((c) => !now.has(c.film_id)).length;
-    if (lost > before.length / 2) return { saved: false, reason: `would lose ${lost} of ${before.length} credits` };
+const TABLES = {
+  films: { key: { id: "text" }, facts: { title: "text", year: "integer", fame: "integer", kind: "text", tmdb_id: "integer" }, also: {}, once: {} },
+  people: {
+    key: { id: "text" },
+    facts: { name: "text", regions: "text[]", tmdb_id: "integer", imdb_id: "text", fame: "integer", photo: "jsonb", bio: "jsonb" },
+    also: { imported_at: "timestamptz" },
+    once: { slug: "text" },
+  },
+  credits: { key: { person_id: "text", film_id: "text" }, facts: { role: "text" }, also: {}, once: {} },
+  awards: { key: { person_id: "text", id: "text" }, facts: { name: "text", year: "integer", film_id: "text" }, also: {}, once: {} },
+} as const;
+type TableName = keyof typeof TABLES;
 
-    const facts = {
-      name: person.name,
-      regions: person.regions,
-      tmdb_id: person.tmdbId,
-      imdb_id: person.imdbId,
-      fame: person.fame,
-      photo: person.photo,
-      bio: person.bio,
-      imported_at: new Date(),
-    };
-    const slug = existing?.slug ?? (await newSlug(tx, person));
-    await tx
-      .insertInto("people")
-      .values({ id: person.id, slug, ...facts })
-      .onConflict((oc) => oc.column("id").doUpdateSet(facts))
-      .execute();
+const columns = (names: string[], from?: string) => sql.join(names.map((name) => sql.ref(from ? `${from}.${name}` : name)));
 
-    // Always in the same order. Two imports saving a shared film would otherwise wait on each other for ever.
-    const films = person.films
-      .map(({ id, title, year, fame, kind, tmdbId }) => ({ id, title, year, fame, kind, tmdb_id: tmdbId }))
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
-    for (const rows of chunks(films)) {
-      await tx
-        .insertInto("films")
-        .values(rows)
-        .onConflict((oc) =>
-          oc.column("id").doUpdateSet((eb) => ({
-            title: eb.ref("excluded.title"),
-            year: eb.ref("excluded.year"),
-            fame: eb.ref("excluded.fame"),
-            kind: eb.ref("excluded.kind"),
-            tmdb_id: eb.ref("excluded.tmdb_id"),
-          })),
-        )
-        .execute();
-    }
-    await tx.deleteFrom("credits").where("person_id", "=", person.id).execute();
-    for (const rows of chunks(person.films)) {
-      await tx.insertInto("credits").values(rows.map((f) => ({ person_id: person.id, film_id: f.id, role: f.role }))).execute();
-    }
-    await tx.deleteFrom("awards").where("person_id", "=", person.id).execute();
-    for (const rows of chunks(person.awards)) {
-      await tx
-        .insertInto("awards")
-        .values(rows.map((a) => ({ person_id: person.id, id: a.id, name: a.name, year: a.year, film_id: a.filmId })))
-        .execute();
-    }
-    return { saved: true };
-  });
+/** Rows as a table called `n`. They travel as one value, because Postgres limits how many a statement can have. */
+const given = (rows: object[], types: Record<string, string>) =>
+  sql`jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as n(${sql.raw(Object.entries(types).map(([name, type]) => `${name} ${type}`).join(", "))})`;
+
+/** The rows that are new or not as we have them. */
+async function differences<T extends object>(db: Db, table: TableName, rows: T[]): Promise<{ row: T; added: boolean }[]> {
+  if (!rows.length) return [];
+  const { key, facts } = TABLES[table];
+  const [keys, compared] = [Object.keys(key), Object.keys(facts)];
+  const found = await sql<{ at: number; added: boolean }>`
+    select n.at, t.${sql.ref(keys[0]!)} is null as added
+    from ${given(rows.map((row, at) => ({ ...row, at })), { at: "integer", ...key, ...facts })}
+    left join ${sql.table(table)} t on row(${columns(keys, "t")}) = row(${columns(keys, "n")})
+    where t.${sql.ref(keys[0]!)} is null or row(${columns(compared, "t")}) is distinct from row(${columns(compared, "n")})`.execute(db);
+  return found.rows.map(({ at, added }) => ({ row: rows[at]!, added }));
 }
 
-/** Which of these people were imported since `since`, so that a stopped import can carry on. */
-export async function importedSince(db: Db, ids: string[], since: Date): Promise<Set<string>> {
-  if (!ids.length) return new Set();
-  const rows = await db.selectFrom("people").select("id").where("id", "in", ids).where("imported_at", ">=", since).execute();
-  return new Set(rows.map((r) => r.id));
+/** Always in the same order. Two imports saving a shared film would otherwise wait on each other for ever. */
+async function write(db: Db, table: TableName, rows: object[]): Promise<void> {
+  if (!rows.length) return;
+  const { key, facts, also, once } = TABLES[table];
+  const all = { ...key, ...facts, ...also, ...once };
+  const updates = Object.keys({ ...facts, ...also }).map((name) => sql`${sql.ref(name)} = ${sql.ref(`excluded.${name}`)}`);
+  await sql`
+    insert into ${sql.table(table)} (${columns(Object.keys(all))})
+    select ${columns(Object.keys(all), "n")} from ${given(rows, all)} order by ${columns(Object.keys(key), "n")}
+    on conflict (${columns(Object.keys(key))}) do update set ${sql.join(updates)}`.execute(db);
+}
+
+/** Someone's credits or awards that we have and `rows` hasn't. */
+async function gone<K extends "film_id" | "id">(db: Db, table: "credits" | "awards", column: K, ids: string[], rows: object[]) {
+  const names = columns(["person_id", column]);
+  const found = await sql<{ person_id: string } & Record<K, string>>`
+    select ${names} from ${sql.table(table)} where person_id = any(${ids}::text[])
+    and (${names}) not in (select ${names} from ${given(rows, { person_id: "text", [column]: "text" })})`.execute(db);
+  return found.rows;
+}
+async function remove(db: Db, table: "credits" | "awards", column: "film_id" | "id", rows: object[]): Promise<void> {
+  if (!rows.length) return;
+  const names = columns(["person_id", column]);
+  await sql`delete from ${sql.table(table)} where (${names}) in (select ${names} from ${given(rows, { person_id: "text", [column]: "text" })})`.execute(db);
+}
+
+/** Everyone's address: the one they have, or a new one. Of new people with one name, the first gets the plain one. */
+async function slugsFor(db: Db, people: { id: string; name: string }[]): Promise<Map<string, string>> {
+  if (!people.length) return new Map();
+  const known = await db.selectFrom("people").select(["id", "slug"]).where(sql<boolean>`id = any(${people.map((p) => p.id)}::text[])`).execute();
+  const slugs = new Map(known.map((p) => [p.id, p.slug]));
+  const fresh = people.filter((p) => !slugs.has(p.id));
+  if (!fresh.length) return slugs;
+  const bases = [...new Set(fresh.map((p) => slugBase(p.name)))];
+  const alike = await db
+    .selectFrom("people")
+    .select("slug")
+    .where(sql<boolean>`slug = any(${bases}::text[]) or regexp_replace(slug, '-[0-9]+$', '') = any(${bases}::text[])`)
+    .execute();
+  const taken = new Set([...alike.map((r) => r.slug), ...seedSlugs.values()]);
+  // Addresses ending in "-x" belong to actors people add themselves.
+  const free = (slug: string) => !taken.has(slug) && !slug.endsWith("-x");
+  for (const { id, name } of fresh) {
+    const base = slugBase(name);
+    let slug = seedSlugs.get(id) ?? base;
+    for (let n = 2; !seedSlugs.has(id) && !free(slug); n++) slug = `${base}-${n}`;
+    taken.add(slug);
+    slugs.set(id, slug);
+  }
+  return slugs;
+}
+
+/** How many rows of each table a load adds, changes and removes. Someone whose credits or awards change counts as changed. */
+export type Changes = Record<TableName, { added: number; changed: number; removed: number }>;
+type Saved = { changes: Changes; /** People left as they were, and why. */ setAside: { id: string; name: string; reason: string }[] };
+
+async function savePart(tx: Db, part: Catalogue, { checkedAt, dryRun }: { checkedAt: Date; dryRun: boolean }): Promise<Saved> {
+  const ids = part.people.map((p) => p.id);
+  const allCredits = part.people.flatMap((p) => p.credits.map((c) => ({ person_id: p.id, film_id: c.filmId, role: c.role })));
+  const allLost = ids.length ? await gone(tx, "credits", "film_id", ids, allCredits) : [];
+  const lost = Map.groupBy(allLost, (c) => c.person_id);
+  const before = new Map<string, number>();
+  if (lost.size) {
+    const counts = await sql<{ id: string; count: number }>`
+      select person_id as id, count(*)::int as count from credits where person_id = any(${[...lost.keys()]}::text[]) group by person_id`.execute(tx);
+    for (const { id, count } of counts.rows) before.set(id, count);
+  }
+  const setAside = part.people.flatMap(({ id, name, credits }) => {
+    if (!credits.length) return [{ id, name, reason: "no films found" }];
+    const [had, losing] = [before.get(id) ?? 0, lost.get(id)?.length ?? 0];
+    // Far likelier to be a bad edit or a cut-off reply than the truth.
+    return losing > had / 2 ? [{ id, name, reason: `would lose ${losing} of ${had} credits` }] : [];
+  });
+  const refused = new Set(setAside.map((p) => p.id));
+  const people = part.people.filter((p) => !refused.has(p.id));
+  // Nobody is left who needs these films.
+  const films = part.people.length && !people.length ? [] : part.films.map(({ id, title, year, fame, kind, tmdbId }) => ({ id, title, year, fame, kind, tmdb_id: tmdbId }));
+  const awards = people.flatMap((p) => p.awards.map((a) => ({ person_id: p.id, id: a.id, name: a.name, year: a.year, film_id: a.filmId })));
+  const facts = people.map((p) => ({ id: p.id, name: p.name, regions: p.regions, tmdb_id: p.tmdbId, imdb_id: p.imdbId, fame: p.fame, photo: p.photo, bio: p.bio }));
+
+  const newFilms = await differences(tx, "films", films);
+  const newPeople = await differences(tx, "people", facts);
+  const newCredits = await differences(tx, "credits", allCredits.filter((c) => !refused.has(c.person_id)));
+  const newAwards = await differences(tx, "awards", awards);
+  const oldCredits = allLost.filter((c) => !refused.has(c.person_id));
+  const oldAwards = people.length ? await gone(tx, "awards", "id", people.map((p) => p.id), awards) : [];
+  const added = new Set(newPeople.filter((p) => p.added).map((p) => p.row.id));
+  const touched = new Set([
+    ...newPeople.map((p) => p.row.id),
+    ...[...newCredits, ...newAwards].map((c) => c.row.person_id),
+    ...[...oldCredits, ...oldAwards].map((c) => c.person_id),
+  ]);
+
+  if (!dryRun) {
+    await write(tx, "films", newFilms.map((f) => f.row));
+    const writing = facts.filter((p) => touched.has(p.id));
+    const slugs = await slugsFor(tx, writing);
+    await write(tx, "people", writing.map((p) => ({ ...p, slug: slugs.get(p.id), imported_at: checkedAt })));
+    await remove(tx, "credits", "film_id", oldCredits);
+    await write(tx, "credits", newCredits.map((c) => c.row));
+    await remove(tx, "awards", "id", oldAwards);
+    await write(tx, "awards", newAwards.map((a) => a.row));
+  }
+  const tally = (rows: { added: boolean }[], removed: number) => {
+    const fresh = rows.filter((r) => r.added).length;
+    return { added: fresh, changed: rows.length - fresh, removed };
+  };
+  return {
+    changes: {
+      films: tally(newFilms, 0),
+      people: { added: added.size, changed: touched.size - added.size, removed: 0 },
+      credits: tally(newCredits, oldCredits.length),
+      awards: tally(newAwards, oldAwards.length),
+    },
+    setAside,
+  };
+}
+
+/** Rows saved together. Fewer than this are saved all or nothing. */
+const PART = 20_000;
+
+/** Films first, because credits and awards need theirs. Nobody is split between parts. */
+function partsOf({ films, people }: Catalogue, size: number): Catalogue[] {
+  const parts: Catalogue[] = [{ films: [], people: [] }];
+  let rows = 0;
+  const partFor = (more: number) => {
+    if (rows && rows + more > size) {
+      parts.push({ films: [], people: [] });
+      rows = 0;
+    }
+    rows += more;
+    return parts.at(-1)!;
+  };
+  for (const film of films) partFor(1).films.push(film);
+  for (const person of people) partFor(1 + person.credits.length + person.awards.length).people.push(person);
+  return parts;
+}
+
+type SaveOptions = {
+  /** The day the facts are from, shown on profiles. */
+  checkedAt?: Date;
+  /** Works out what would change, and changes nothing. */
+  dryRun?: boolean;
+  partSize?: number;
+  /** How many failures in a row to accept, and how long to wait after the first. */
+  attempts?: number;
+  retryDelay?: number;
+  onPart?: (done: number, of: number) => void;
+};
+
+/**
+ * The one way people, films, credits and awards are saved, for one person or a hundred thousand. Only what differs is
+ * written, a part at a time, and a part is saved whole or not at all. So it can stop anywhere, and running it again
+ * finishes the job. Nobody is deleted, and it never touches clips or anything a user saved.
+ */
+export async function saveCatalogue(
+  db: Db,
+  catalogue: Catalogue,
+  { checkedAt = new Date(), dryRun = false, partSize = PART, attempts = 1, retryDelay = 1000, onPart }: SaveOptions = {},
+): Promise<Saved> {
+  const none = () => ({ added: 0, changed: 0, removed: 0 });
+  const total: Saved = { changes: { people: none(), films: none(), credits: none(), awards: none() }, setAside: [] };
+  const save = async (part: Catalogue) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await db.transaction().execute(async (tx) => {
+          if (dryRun) await sql`set transaction read only`.execute(tx);
+          return savePart(tx, part, { checkedAt, dryRun });
+        });
+      } catch (error) {
+        if (attempt >= attempts) throw error;
+        await new Promise((r) => setTimeout(r, retryDelay * attempt));
+      }
+    }
+  };
+  const parts = partsOf(catalogue, partSize);
+  for (const [i, part] of parts.entries()) {
+    const { changes, setAside } = await save(part);
+    for (const table of Object.keys(changes) as TableName[]) {
+      for (const how of ["added", "changed", "removed"] as const) total.changes[table][how] += changes[table][how];
+    }
+    total.setAside.push(...setAside);
+    onPart?.(i + 1, parts.length);
+  }
+  return total;
+}
+
+/** Adds or refreshes one person, all or nothing. */
+export async function savePerson(db: Db, { films, ...person }: ImportedPerson): Promise<{ saved: true } | { saved: false; reason: string }> {
+  const credits = films.map((f) => ({ filmId: f.id, role: f.role }));
+  const { setAside } = await saveCatalogue(db, { films, people: [{ ...person, credits }] });
+  const [refused] = setAside;
+  return refused ? { saved: false, reason: refused.reason } : { saved: true };
+}
+
+/** Tells Postgres how much there is now, which its searches need to be quick, and frees the room of rows replaced. */
+export async function tidyCatalogue(db: Db): Promise<void> {
+  await sql`vacuum (analyze) ${sql.join((Object.keys(TABLES) as TableName[]).map((name) => sql.table(name)))}`.execute(db);
+}
+
+/** Everything in the database, in bytes: people's accounts and uploads too. */
+export async function databaseSize(db: Db): Promise<number> {
+  const { rows } = await sql<{ size: string }>`select pg_database_size(current_database())::text as size`.execute(db);
+  return Number(rows[0]!.size);
 }
 
 const filmColumns = ["films.id", "films.title", "films.year", "films.kind", "films.tmdb_id as tmdbId"] as const;

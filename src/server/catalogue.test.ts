@@ -3,7 +3,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchFilms, searchPeople } from "./catalogue";
+import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
@@ -237,10 +237,179 @@ describe("saving people", () => {
     expect((await findPerson(db, "mohanlal-2"))?.id).toBe("Q1");
     expect((await findPerson(db, "malcolm-x-2"))?.id).toBe("Q2");
   });
-  it("knows who was imported recently", async () => {
+  it("saves nothing about someone it refuses", async () => {
+    expect(await savePerson(db, person(1, "A", { films: [] }))).toEqual({ saved: false, reason: "no films found" });
     await savePerson(db, person(1, "A"));
-    expect(await importedSince(db, ["Q1", "Q2"], new Date(Date.now() - 60_000))).toEqual(new Set(["Q1"]));
-    expect(await importedSince(db, ["Q1"], new Date(Date.now() + 60_000))).toEqual(new Set());
+    expect(await savePerson(db, person(1, "A", { films: [film(7)] }))).toEqual({ saved: false, reason: "would lose 4 of 4 credits" });
+    expect(await findFilm(db, "Q97")).toBeNull();
+  });
+});
+
+describe("loading the catalogue", () => {
+  const TABLES = ["people", "films", "credits", "awards"];
+  /** Every row of these tables. With `versions`, also Postgres's mark of when each was last written. */
+  const contents = async (tables: string[], versions = false) => {
+    const all: Record<string, unknown[]> = {};
+    for (const name of tables) {
+      const { rows } = await sql<{ row: string }>`select ${versions ? sql`t.xmin::text || ' ' ||` : sql``} t::text as row from ${sql.table(name)} t order by 1`.execute(db);
+      all[name] = rows.map((r) => r.row);
+    }
+    return all;
+  };
+  const otherTables = async () => {
+    const { rows } = await sql<{ name: string }>`select tablename as name from pg_tables where schemaname = 'public' order by 1`.execute(db);
+    return rows.map((r) => r.name).filter((name) => !TABLES.includes(name));
+  };
+  const award = (id: string, over = {}) => ({ id, name: "Best Actor", year: 2003, filmId: "Q93", ...over });
+  const films = Array.from({ length: 12 }, (_, i) => film(12 - i));
+  const entry = (n: number, name: string, over: Partial<Catalogue["people"][number]> = {}): Catalogue["people"][number] => {
+    const { id, regions, bio, tmdbId, imdbId, photo } = person(n, name);
+    return { id, name, regions, bio, tmdbId, imdbId, photo, awards: [], fame: 100 - n, credits: [1, 2, 3, 4].map((k) => ({ filmId: `Q9${k + (n % 8)}`, role: k === 1 ? "Lead" : null })), ...over };
+  };
+  /** Ten people, two of them namesakes. */
+  const catalogue = (): Catalogue => ({
+    films,
+    people: Array.from({ length: 10 }, (_, i) => entry(i + 1, i === 4 || i === 7 ? "Kim Min-jae" : `Actor ${"ABCDEFGHIJ"[i]}`, { awards: i % 3 ? [] : [award(`a${i}`)] })),
+  });
+  const checkedAt = new Date("2026-12-25T00:00:00Z");
+  const none = { added: 0, changed: 0, removed: 0 };
+
+  it("writes nothing the second time", async () => {
+    const first = await saveCatalogue(db, catalogue(), { checkedAt });
+    expect(first.changes).toEqual({ people: { ...none, added: 10 }, films: { ...none, added: 12 }, credits: { ...none, added: 40 }, awards: { ...none, added: 4 } });
+    const before = await contents(TABLES, true);
+    const second = await saveCatalogue(db, catalogue(), { checkedAt: new Date("2027-01-25T00:00:00Z") });
+    expect(second).toEqual({ changes: { people: none, films: none, credits: none, awards: none }, setAside: [] });
+    expect(await contents(TABLES, true)).toEqual(before);
+  });
+
+  it("writes only what differs, as it said it would", async () => {
+    await saveCatalogue(db, catalogue(), { checkedAt });
+    const next = catalogue();
+    next.films = next.films.map((f) => (f.id === "Q95" ? { ...f, title: "Renamed" } : f));
+    next.people[1]!.name = "Actor Bee";
+    next.people[2]!.credits.pop();
+    next.people[3]!.credits[1]!.role = "Villain";
+    next.people[3]!.awards = [award("new", { filmId: null })];
+    next.people.push(entry(11, "Actor K"));
+    const later = new Date("2027-01-25T00:00:00Z");
+    const before = await contents(TABLES, true);
+    const expected = {
+      people: { added: 1, changed: 3, removed: 0 },
+      films: { ...none, changed: 1 },
+      credits: { added: 4, changed: 1, removed: 1 },
+      awards: { added: 1, changed: 0, removed: 1 },
+    };
+    expect((await saveCatalogue(db, next, { checkedAt: later, dryRun: true })).changes).toEqual(expected);
+    expect(await contents(TABLES, true)).toEqual(before);
+    expect((await saveCatalogue(db, next, { checkedAt: later })).changes).toEqual(expected);
+    const after = await contents(TABLES, true);
+    const same = Object.fromEntries(TABLES.map((name) => [name, after[name]!.filter((row) => before[name]!.includes(row)).length]));
+    expect(same).toEqual({ people: 7, films: 11, credits: 38, awards: 3 });
+    // Only those with something new were checked on the new day.
+    expect((await findPerson(db, "actor-c"))?.checkedOn).toBe("2027-01-25");
+    expect((await findPerson(db, "actor-a"))?.checkedOn).toBe("2026-12-25");
+  });
+
+  it("ends the same when it is stopped after any part and run again", async () => {
+    let parts = 0;
+    const options = { checkedAt, partSize: 9 };
+    await saveCatalogue(db, catalogue(), { ...options, onPart: (_, of) => (parts = of) });
+    expect(parts).toBeGreaterThan(5);
+    const whole = await contents(TABLES);
+    for (let stopAt = 1; stopAt <= parts; stopAt++) {
+      await db.deleteFrom("people").execute();
+      await db.deleteFrom("films").execute();
+      const stopped = saveCatalogue(db, catalogue(), {
+        ...options,
+        onPart: (done) => {
+          if (done === stopAt) throw new Error("stopped");
+        },
+      });
+      await expect(stopped).rejects.toThrow("stopped");
+      await saveCatalogue(db, catalogue(), options);
+      expect(await contents(TABLES)).toEqual(whole);
+    }
+  });
+
+  it("saves a part whole or not at all, and tries again as often as it is told", async () => {
+    const bad = catalogue();
+    // Its film isn't there, which Postgres notices only at the very end of the part.
+    bad.people[9]!.awards = [award("bad", { filmId: "Q1" })];
+    const before = await contents(TABLES);
+    await expect(saveCatalogue(db, bad, { attempts: 3, retryDelay: 0 })).rejects.toThrow("foreign key");
+    expect(await contents(TABLES)).toEqual(before);
+
+    let failures = 0;
+    const flaky = new Proxy(db, {
+      get(target, name) {
+        if (name === "transaction" && failures < 4) {
+          failures++;
+          throw new Error("connection lost");
+        }
+        const value: unknown = Reflect.get(target, name, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    expect((await saveCatalogue(flaky, catalogue(), { attempts: 5, retryDelay: 0 })).changes.people.added).toBe(10);
+  });
+
+  it("gives the better known the plain address, and never changes one", async () => {
+    await saveCatalogue(db, catalogue(), { checkedAt, partSize: 9 });
+    expect((await findPerson(db, "kim-min-jae"))?.id).toBe("Q5");
+    expect((await findPerson(db, "kim-min-jae-2"))?.id).toBe("Q8");
+    const swapped = catalogue();
+    swapped.people.reverse();
+    swapped.people.unshift(entry(20, "Kim Min-jae"), entry(21, "Kim Min-jae 2"));
+    swapped.people.find((p) => p.id === "Q5")!.name = "Someone Else";
+    await saveCatalogue(db, swapped, { checkedAt });
+    const slugs = await db.selectFrom("people").select(["id", "slug"]).where("id", "in", ["Q5", "Q8", "Q20", "Q21"]).orderBy("id").execute();
+    expect(slugs).toEqual([
+      { id: "Q20", slug: "kim-min-jae-3" },
+      { id: "Q21", slug: "kim-min-jae-2-2" },
+      { id: "Q5", slug: "kim-min-jae" },
+      { id: "Q8", slug: "kim-min-jae-2" },
+    ]);
+  });
+
+  it("sets aside someone who would lose over half their credits, and saves the rest", async () => {
+    await saveCatalogue(db, catalogue(), { checkedAt });
+    const next = catalogue();
+    next.people[0] = { ...next.people[0]!, name: "Wiped", credits: next.people[0]!.credits.slice(0, 1), awards: [] };
+    next.people[1]!.name = "Actor Bee";
+    const { changes, setAside } = await saveCatalogue(db, next, { checkedAt });
+    expect(setAside).toEqual([{ id: "Q1", name: "Wiped", reason: "would lose 3 of 4 credits" }]);
+    expect(changes.people).toEqual({ ...none, changed: 1 });
+    expect(await findPerson(db, "actor-a")).toMatchObject({ name: "Actor A", awards: [{ id: "a0" }] });
+    expect((await findPerson(db, "actor-a"))?.films).toHaveLength(4);
+  });
+
+  it("leaves clips, accounts and everything people saved exactly as they were", async () => {
+    await saveCatalogue(db, catalogue(), { checkedAt });
+    const clip = { youtubeId: "aaaaaaaaaaa", film: "Film 1", year: 2001, format: "horizontal" as const };
+    await saveClips(db, "actor-a", [clip]);
+    await sql`insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ('u', 'Una', 'una@example.com', true, now(), now())`.execute(db);
+    await db.insertInto("actors").values({ user_id: "u", id: "mine-x", name: "Mine", regions: ["Tamil"], hue: 1, tagline: "", tmdb_id: null, portrait_path: null, hidden: false, person_slug: "actor-a" }).execute();
+    await db.insertInto("logs").values({ user_id: "u", scene_id: "s", seen_at: new Date(), rating: 5, note: "Again" }).execute();
+    await db.insertInto("marks").values({ user_id: "u", kind: "follow", target_id: "actor-a", at: new Date() }).execute();
+    await db.insertInto("lookups").values({ source: "Wikidata", name: "Mine", outcome: "found", detail: "Q1" }).execute();
+    const others = await otherTables();
+    expect(others).toEqual(expect.arrayContaining(["user", "session", "account", "actors", "scenes", "logs", "marks", "photos", "files", "lookups"]));
+    const clipsOf = () => db.selectFrom("people").select(["id", "clips", "clips_at"]).where("id", "=", "Q1").execute();
+    const before = { others: await contents(others, true), clips: await clipsOf() };
+
+    // Everyone changes, the one with clips included.
+    const next = catalogue();
+    for (const p of next.people) p.fame++;
+    expect((await saveCatalogue(db, next, { checkedAt })).changes.people.changed).toBe(10);
+    // Someone who has left the lists stays.
+    await saveCatalogue(db, { films: [], people: [] });
+    await tidyCatalogue(db);
+    expect({ others: await contents(others, true), clips: await clipsOf() }).toEqual(before);
+    expect(before.clips[0]!.clips).toEqual([clip]);
+    expect(await db.selectFrom("people").select("id").execute()).toHaveLength(10);
+    await sql`delete from "user"`.execute(db);
+    await db.deleteFrom("lookups").execute();
   });
 });
 

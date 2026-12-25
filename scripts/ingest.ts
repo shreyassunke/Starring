@@ -1,28 +1,37 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { createInterface } from "node:readline/promises";
 import {
   type Built,
+  type Checked,
   type Choice,
+  MOST_ROOM,
   TABLE_NAMES,
   type TableName,
   WAVES,
   type Wave,
   build,
   check,
+  checkedSchema,
   choose,
   countsOf,
   downloadTables,
   extrasFor,
   hashOf,
+  outdated,
   photoAnswers,
   readAnswers,
   report,
+  roomNeeded,
   rulesSchema,
   summaryAnswers,
   updateAnswers,
+  whyNotLoad,
   writeWhole,
 } from "@/server/bulk";
+import { type Changes, databaseSize, saveCatalogue, tidyCatalogue } from "@/server/catalogue";
+import { getDb, usesLocalDatabase } from "@/server/db";
 import { createWikidata } from "@/server/wikidata";
 import rulesJson from "../data/ingest-rules.json";
 
@@ -32,8 +41,10 @@ import rulesJson from "../data/ingest-rules.json";
  *   npm run ingest -- download --wave 1   the tables, and photo credits and summaries for the people in this wave
  *   npm run ingest -- build --wave 1      who comes in, and everything about them
  *   npm run ingest -- check               a report to read, and pass or fail
+ *   npm run ingest -- load                puts what passed into the database, after a yes
  *
- * The waves are pilot, 1, 2 and 3. Everything goes into .data/ingest, and none of these steps opens the database.
+ * The waves are pilot, 1, 2 and 3. Everything goes into .data/ingest, and only load opens the database: the one in
+ * DATABASE_URL, or the local one. Check and load take the newest build, or an older one: --from 2026-12-25/1
  */
 
 const ROOT = path.join(process.cwd(), ".data", "ingest");
@@ -50,6 +61,8 @@ function stop(message: string): never {
   console.error(message);
   process.exit(1);
 }
+
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const args = process.argv.slice(2);
 const [step] = args;
@@ -87,7 +100,7 @@ async function download(wave: Wave) {
       updateAnswers(SUMMARIES, { schema: summaryAnswers, wanted: articles, atOnce: 20, ask: wikidata.loadSummaries, now: startedAt, log }),
     ]);
   } catch (error) {
-    stop(`${error instanceof Error ? error.message : String(error)}\nStopped after ${ATTEMPTS} failures in a row. What was finished is kept: run the same command again to carry on.`);
+    stop(`${reasonOf(error)}\nStopped after ${ATTEMPTS} failures in a row. What was finished is kept: run the same command again to carry on.`);
   }
   finished("Downloaded");
 }
@@ -121,10 +134,13 @@ async function readBuild(folder: string) {
   return { built: { films: parse(films!), people: parse(people!) }, hash: hashOf(films!, people!) };
 }
 
-/** What `check` decided, and about which files. */
-type Checked = { passed: boolean; hash: string };
+async function readChecked(folder: string): Promise<Checked | null> {
+  const file = path.join(folder, "check.json");
+  return existsSync(file) ? checkedSchema.parse(JSON.parse(await readFile(file, "utf8"))) : null;
+}
 
-async function checkNewest() {
+/** Every build there is, newest day first. */
+async function allBuilds() {
   const builds = [];
   for (const day of await days()) {
     for (const wave of WAVES) {
@@ -133,38 +149,106 @@ async function checkNewest() {
       if (existsSync(notes)) builds.push({ day, wave, folder, made: (await stat(notes)).mtimeMs });
     }
   }
-  const newest = builds.toSorted((a, b) => b.made - a.made)[0] ?? stop("There is nothing to check yet. Run the build first.");
-  const notes = JSON.parse(await readFile(path.join(newest.folder, "notes.json"), "utf8")) as Notes;
-  const { built, hash } = await readBuild(newest.folder);
+  return builds;
+}
+
+/** The build made last, or the one named by `--from`. */
+async function buildAsked() {
+  const builds = await allBuilds();
+  const from = args.includes("--from") ? (args[args.indexOf("--from") + 1] ?? "") : null;
+  const asked = from === null ? builds.toSorted((a, b) => b.made - a.made)[0] : builds.find((b) => `${b.day}/${b.wave}` === from);
+  if (!asked) stop(from === null ? "There are no files yet. Run the build first." : `There is no build "${from}". There are: ${builds.map((b) => `${b.day}/${b.wave}`).join(", ") || "none"}.`);
+  const notes = JSON.parse(await readFile(path.join(asked.folder, "notes.json"), "utf8")) as Notes;
+  return { ...asked, notes, title: `Wave ${asked.wave}, with the tables of ${asked.day}`, ...(await readBuild(asked.folder)) };
+}
+
+async function checkBuild() {
+  const { day, wave, folder, notes, title, built, hash } = await buildAsked();
   // The last run of this wave that passed.
   let last: Built | null = null;
-  for (const { day, wave, folder } of builds) {
-    const file = path.join(folder, "check.json");
-    if (wave !== newest.wave || day >= newest.day || !existsSync(file)) continue;
-    if (!(JSON.parse(await readFile(file, "utf8")) as Checked).passed) continue;
-    last = (await readBuild(folder)).built as Built;
+  for (const older of await allBuilds()) {
+    if (older.wave !== wave || older.day >= day || !(await readChecked(older.folder))?.passed) continue;
+    last = (await readBuild(older.folder)).built as Built;
     break;
   }
-  const problems = check(built, { rules, day: notes.day, adult: notes.adult, last: last && countsOf(last) });
-  const file = path.join(newest.folder, "report.md");
-  const title = `Wave ${notes.wave}, with the tables of ${notes.day}`;
+  const problems = check(built, { rules, day, adult: notes.adult, last: last && countsOf(last) });
+  const file = path.join(folder, "report.md");
   // Rows that failed the first check can't be described.
   const readable = problems.some((p) => p.check === "Shape") ? { people: [], films: [] } : (built as Built);
   await writeWhole(file, report({ built: readable, last, setAside: notes.setAside, problems, hash, title }));
-  await writeWhole(path.join(newest.folder, "check.json"), JSON.stringify({ passed: !problems.length, hash } satisfies Checked));
+  await writeWhole(path.join(folder, "check.json"), JSON.stringify({ passed: !problems.length, hash } satisfies Checked));
   for (const { check: name, detail } of problems.slice(0, 20)) console.error(`${name}: ${detail}`);
   console.log(`${title}: ${problems.length ? `FAILED, ${problems.length} problems` : "passed"}. Read ${path.relative(process.cwd(), file)}`);
   finished("Checked");
   if (!problems.length) return;
-  const tables = path.relative(process.cwd(), path.join(ROOT, notes.day, "tables"));
+  const tables = path.relative(process.cwd(), path.join(ROOT, day, "tables"));
   stop(`This build can't be loaded. Fix the cause, then build and check again. If Wikidata itself is wrong, wait until it is corrected there, delete ${tables} and start from the download.`);
+}
+
+const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
+const describe = (changes: Changes) =>
+  Object.entries(changes).map(([table, { added, changed, removed }]) => {
+    const [fresh, edited, gone] = [added, changed, removed].map((n) => n.toLocaleString("en"));
+    return `  ${table.padEnd(8)} ${fresh} new, ${edited} changed${removed ? `, ${gone} removed` : ""}`;
+  });
+
+/** Asks for a yes. No answer, as when nobody is at the keyboard, is a no. */
+async function agreed(question: string): Promise<boolean> {
+  const lines = createInterface({ input: process.stdin, output: process.stdout });
+  const closed = new Promise<string>((resolve) => lines.once("close", () => resolve("")));
+  const answer = await Promise.race([lines.question(question), closed]);
+  lines.close();
+  return answer.trim().toLowerCase() === "yes";
+}
+
+async function load() {
+  const { day, folder, title, built, hash } = await buildAsked();
+  const refusal = whyNotLoad(await readChecked(folder), hash);
+  if (refusal) stop(`${title}: ${refusal}`);
+  // The check read every row of these very files.
+  const catalogue = built as Built;
+  const { hostname, pathname } = new URL(process.env.DATABASE_URL || "local:");
+  const target = usesLocalDatabase() ? "the local database in .data/db" : `the database${pathname.replace("/", " ")} at ${hostname}`;
+  const db = await getDb();
+  try {
+    const options = { checkedAt: new Date(day), attempts: ATTEMPTS };
+    const { changes, setAside } = await saveCatalogue(db, catalogue, { ...options, dryRun: true });
+    const [size, room] = [await databaseSize(db), roomNeeded(changes)];
+    console.log(`${title}\nInto ${target}, which holds ${megabytes(size)} and would grow by about ${megabytes(room)}:`);
+    console.log(describe(changes).join("\n"));
+    if (setAside.length) console.log(`${setAside.length} set aside, and left as they are:\n${setAside.map((p) => `  ${p.name} (${p.id}): ${p.reason}`).join("\n")}`);
+    if (size + room > MOST_ROOM) return refuse(`That would pass ${megabytes(MOST_ROOM)}, so nothing was changed.`);
+    if (Object.values(changes).every((c) => c.added + c.changed + c.removed === 0)) return console.log("Nothing differs, so there is nothing to do.");
+    if (!(await agreed(`Change ${target}? Type yes to go on: `))) return refuse("Nothing was changed.");
+    const from = Date.now();
+    const saved = await saveCatalogue(db, catalogue, { ...options, onPart: (done, of) => console.log(`Saved part ${done} of ${of}`) });
+    await tidyCatalogue(db);
+    console.log(`Saved in ${Math.round((Date.now() - from) / 1000)} seconds:\n${describe(saved.changes).join("\n")}`);
+    console.log(`The database grew by ${megabytes((await databaseSize(db)) - size)}, to ${megabytes(await databaseSize(db))}.`);
+  } catch (error) {
+    return refuse(`${reasonOf(error)}\nStopped after ${ATTEMPTS} failures in a row. Parts already saved are kept: run the same command again to carry on.`);
+  } finally {
+    await db.destroy();
+  }
+  const runs = await Promise.all((await allBuilds()).map(async (b) => ({ day: b.day, passed: (await readChecked(b.folder))?.passed ?? false })));
+  const passed = new Set(runs.filter((run) => run.passed).map((run) => run.day));
+  for (const old of outdated((await days()).map((d) => ({ day: d, passed: passed.has(d) })))) {
+    await rm(path.join(ROOT, old), { recursive: true, force: true });
+    console.log(`Deleted the files of ${old}. The last three runs are kept.`);
+  }
+}
+/** Like `stop`, but lets the database close first. */
+function refuse(message: string) {
+  console.error(message);
+  process.exitCode = 1;
 }
 
 try {
   if (step === "download") await download(waveAsked());
   else if (step === "build") await buildWave(waveAsked());
-  else if (step === "check") await checkNewest();
-  else stop("Say what to do: download, build or check.");
+  else if (step === "check") await checkBuild();
+  else if (step === "load") await load();
+  else stop("Say what to do: download, build, check or load.");
 } catch (error) {
-  stop(error instanceof Error ? error.message : String(error));
+  stop(reasonOf(error));
 }
