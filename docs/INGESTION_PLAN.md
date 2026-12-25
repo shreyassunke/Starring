@@ -242,7 +242,9 @@ On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the
 - **An acting job on Wikidata lets politicians in:** Donald Trump was in the pilot, and Mussolini, Fidel Castro and Gorbachev would have been in wave 1. All four are now in `leaveOut` in `data/ingest-rules.json`, where a person can add more. `load` never deletes anyone, so someone already in a database has to be taken out by hand.
 - **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips were from `@filmigaane`, which posts songs. It is no longer trusted, and its clips are refused wherever they come from (`SONG_CHANNELS`). The local pilot now has 254 people and 941 clips for 83 of them.
 
-The local database first, then the live one. Preview releases on Vercel use the live database too, so don't push a branch to try something out. Update the live database before the code reaches `main`: the code from before `011-search.sql` works with it, but the new code doesn't work without it. **Carry on only if all of these hold:**
+**Rehearsed on `pilot-test`, a Neon copy of the live database, on 24 December 2026:** the update took 3 seconds, the load 7 (199 people new) and the clips 10. Repeating the load and the clips changed nothing. It grew 5 MB against a predicted 3, no row of the 13 tables of accounts and saved things was written, and no page address went.
+
+The local database first, then the live one. Neon says a preview release on Vercel gets its own copy of the database, but none has been made yet, so check that before pushing a branch to try something out. Update the live database before the code reaches `main`: the code from before `011-search.sql` works with it, but the new code doesn't work without it. **Carry on only if all of these hold:**
 
 | Check | Pass |
 |---|---|
