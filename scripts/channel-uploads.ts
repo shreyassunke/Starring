@@ -11,14 +11,17 @@ const PAGES_PER_CHANNEL = 100;
 
 const uploadsSchema = z.object({
   listedAt: z.number(),
+  /** Missing from lists made before channels could be told apart. */
+  handles: z.array(z.string()).default([]),
   uploads: z.array(z.object({ youtubeId: z.string(), title: z.string() })),
 });
 
-/** Every trusted channel's uploads. Listing them costs up to 2,800 of YouTube's 10,000 daily units, so the list is kept for a week. With `whole`, a list with gaps is refused. */
+/** Every trusted channel's uploads. Listing them costs up to 4,100 of YouTube's 10,000 daily units, so the list is kept for a week, or until the channels change. With `whole`, a list with gaps is refused. */
 export async function allUploads(key: string, { whole = false } = {}): Promise<Upload[]> {
   const kept = await readFile(uploadsFile(), "utf8").then((text) => uploadsSchema.parse(JSON.parse(text)), () => null);
-  if (kept && Date.now() - kept.listedAt < WEEK) return kept.uploads;
-  const handles = [...TRUSTED_HANDLES];
+  const channels = [...TRUSTED_HANDLES].sort();
+  if (kept && Date.now() - kept.listedAt < WEEK && kept.handles.join() === channels.join()) return kept.uploads;
+  const handles = [...channels];
   const uploads: Upload[] = [];
   const failed: string[] = [];
   console.log(`Listing ${handles.length} trusted channels…`);
@@ -40,7 +43,7 @@ export async function allUploads(key: string, { whole = false } = {}): Promise<U
   if (failed.length) console.log(`Couldn't list ${failed.join(", ")}.`);
   else {
     await mkdir(path.dirname(uploadsFile()), { recursive: true });
-    await writeFile(uploadsFile(), JSON.stringify({ listedAt: Date.now(), uploads }));
+    await writeFile(uploadsFile(), JSON.stringify({ listedAt: Date.now(), handles: channels, uploads }));
   }
   return uploads;
 }

@@ -326,10 +326,12 @@ const MOST_CLIPS = 24;
 const MOST_FROM_A_FILM = 4;
 /** Channels of songs or interviews, by the name YouTube shows. Their titles seldom say so, and TMDB or a saved clip may still lead to them. */
 const NOT_FILM_CHANNELS = new Set(["Shemaroo Filmi Gaane", "BFI"]);
+/** Mostly speeches and events. Their scenes say so. */
+const SAYS_SCENE = new Set(["Mythri Movie Makers"]);
 /** In seconds. Anything shorter is usually an advert. */
 const SHORTEST = 20;
 /** Titles that name a film and an actor without being from the film. */
-const ABOUT_A_FILM = /\b(talks?|appearances?|launch|event|watch now|streaming|coming soon|in (?:cinemas|theat(?:er|re)s)|lyric(?:s|al)?|stop motion|bts|poster|announcement|gets? candid|fans?|debates?|discuss(?:es)?|unfiltered|music video|bloopers|premiere|press (?:conference|meet)|featurette|podcast|recap|q ?& ?a|is now playing|tv spot|first look|in conversation|(?:cast|audio) commentary|cast of|film festival|get to know|inside the (?:episode|series)|inside episode|on (?:his|her|their|being|playing|working|using|bringing|becoming)|in (?:his|her|their) own words|quiz|who said it|guess (?:that|the) (?:line|scene)|meet\W{0,2}n\W{0,2}greet|from director|action star|behind-the-scenes|on the sets? of|reacts? to|recommends|message from|hand-?picked|reminisces?|screen test|photoshoot|red carpet|public reactions?|mashup|compilation|top \d+)\b|& more\b|(?:&|w\/)(?: the)? cast\b|\bcast\s*(?:\||$)|\(video\)|(?:^|[\s|,(])@\w/i;
+const ABOUT_A_FILM = /\b(talks?|appearances?|launch|event|watch now|streaming|coming soon|in (?:cinemas|theat(?:er|re)s)|lyric(?:s|al)?|stop motion|bts|poster|announcement|gets? candid|fans?|debates?|discuss(?:es)?|unfiltered|music video|bloopers|premiere|(?:press|success|thank you|thanksgiving|blockbuster|laughter)[\s-]*(?:conference|meet)|(?:success|blockbuster|mass) celebrations?|celebrations at|celebrating \d+|special (?:video|edit)|promos|promotional|team .* visit(?:s|ed)|hook step|tribute to|featurette|podcast|recap|q ?& ?a|is now playing|tv spot|first look|in conversation|(?:cast|audio) commentary|cast of|film festival|get to know|inside the (?:episode|series)|inside episode|on (?:his|her|their|being|playing|working|using|bringing|becoming)|in (?:his|her|their) own words|quiz|who said it|guess (?:that|the) (?:line|scene)|meet\W{0,2}n\W{0,2}greet|from director|action star|behind-the-scenes|on the sets? of|reacts? to|recommends|message from|hand-?picked|reminisces?|screen test|photoshoot|red carpet|public reactions?|mashup|compilation|top \d+)\b|\bspeech\b.*\b(?:meet|celebrations?|vijayotsavam|utsav|yuvagarjana|party|jathara)\b|\b(?:movie|film)\b(?: full| hd)*[\s|-]*part\s*\d|(?:^|\|)\s*\d+ years? of\b|& more\b|(?:&|w\/)(?: the)? cast\b|\bcast\s*(?:\||$)|\(video\)|(?:^|[\s|,(])@\w/i;
 
 /**
  * The clips good enough to show with nobody checking them: a few from each film, films taking turns, best-known film
@@ -340,7 +342,7 @@ export function clipsToTrust(candidates: Candidate[]): FoundClip[] {
   const fromFilm = new Map<string, number>();
   const usable = candidates.filter((c) => {
     if (!c.namesActor && !c.namesRole) return false;
-    if (c.isPromo || c.onlyIn || c.seconds < SHORTEST || ABOUT_A_FILM.test(c.videoTitle) || isSong(c.videoTitle) || NOT_FILM_CHANNELS.has(c.channel) || isBlocked(c.youtubeId)) return false;
+    if (c.isPromo || c.onlyIn || c.seconds < SHORTEST || ABOUT_A_FILM.test(c.videoTitle) || isSong(c.videoTitle) || NOT_FILM_CHANNELS.has(c.channel) || (SAYS_SCENE.has(c.channel) && !/\bscenes?\b/i.test(c.videoTitle)) || isBlocked(c.youtubeId)) return false;
     const before = fromFilm.get(c.filmId) ?? 0;
     fromFilm.set(c.filmId, before + 1);
     return before < MOST_FROM_A_FILM;

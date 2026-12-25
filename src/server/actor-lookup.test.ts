@@ -170,6 +170,14 @@ describe("finding clips for them", () => {
     ["is a promo", video("aaaaaaaaaaa", "Magadheera | Coming Soon | Kajal Aggarwal")],
     ["is a cinema spot", video("aaaaaaaaaaa", "Magadheera | In Cinemas Now | Kajal Aggarwal")],
     ["is a featurette", video("aaaaaaaaaaa", "Magadheera | Kajal Aggarwal Featurette")],
+    ["is a speech at an event", video("aaaaaaaaaaa", "Kajal Aggarwal Speech | Magadheera Vijayotsavam")],
+    ["is a success meet", video("aaaaaaaaaaa", "Magadheera Success Meet | Kajal Aggarwal")],
+    ["is a celebration", video("aaaaaaaaaaa", "Magadheera Blockbuster Celebrations | Kajal Aggarwal")],
+    ["is a birthday greeting", video("aaaaaaaaaaa", "Kajal Aggarwal Birthday Special Video | Magadheera")],
+    ["marks an anniversary", video("aaaaaaaaaaa", "5 Years of Magadheera | Kajal Aggarwal")],
+    ["is a promotional video", video("aaaaaaaaaaa", "Magadheera Promotional Video | Kajal Aggarwal")],
+    ["is a visit to a cinema", video("aaaaaaaaaaa", "Team Magadheera visits a theatre | Kajal Aggarwal")],
+    ["is a part of the whole film", video("aaaaaaaaaaa", "Magadheera Telugu Movie Full HD Part 11/12 | Kajal Aggarwal")],
     ["is a press meet", video("aaaaaaaaaaa", "Magadheera Press Meet with Kajal Aggarwal")],
     ["is the cast at play", video("aaaaaaaaaaa", "Kajal Aggarwal & The Cast of Magadheera Get To Know")],
     ["is a festival visit", video("aaaaaaaaaaa", "Kajal Aggarwal brings Magadheera to the London Film Festival")],
@@ -222,7 +230,7 @@ describe("finding clips for them", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })));
     expect(await lookUpActor(db, wanted)).toMatchObject({ person: { slug: "kajal-aggarwal" }, clips: [], clipsFailed: true });
     expect(await log()).toMatchObject([{ source: "YouTube", outcome: "failed", detail: "YouTube Data API search answered 403" }]);
-    youtube([video("aaaaaaaaaaa", "Magadheera Kajal Aggarwal")]);
+    youtube([video("aaaaaaaaaaa", "Magadheera | Kajal Aggarwal")]);
     expect(await clips()).toHaveLength(1);
   });
 });

@@ -62,7 +62,7 @@ On 24 December 2026, with real data. Nothing was saved to the app. Database figu
 |---|---|---|
 | Neon | 1 GB of storage, 5 GB of data out a month | 317 MB, plus up to 300 MB of people's uploads |
 | Wikidata | 60 seconds a query, and 60 seconds of work a minute | About 20 queries, one at a time |
-| YouTube | 10,000 units a day | At most 2,800 to list 27 channels, and 2,093 to check **every** listed video. Neither grows with the number of actors |
+| YouTube | 10,000 units a day | At most 4,100 to list 40 channels, and about 3,100 to check **every** listed video. Neither grows with the number of actors |
 | TMDB | About 40 requests a second; non-commercial use only | One for each wave 1 film, at 20 a second: 55 minutes |
 
 ## The pipeline
@@ -282,6 +282,8 @@ If only clips fail, facts can go ahead without them.
 
 Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. `robots.txt` is in place. Before wave 2, move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
 
+**13 more channels were added after wave 3,** and rehearsed on a local database. Their first clips showed three faults, now fixed with tests: speeches and success meets, numbered parts of a whole film, and short film titles that are also a name or an ordinary word. *Babu* counted for the actor Sobhan Babu, and *Thee* for the word "the". A one-word title of up to five letters must now stand where a film's name goes. Mythri Movie Makers is mostly events, so its clips must say "scene". In a fresh random sample of about 125, judged by title, 4 looked wrong, 3 of them anniversary videos that are refused since.
+
 ### Step 7: Keep it fresh
 
 Once a month, by hand, run the five commands. Put it on a schedule after three clean runs. This replaces step 6 of `CATALOGUE_PLAN.md`.
@@ -326,7 +328,7 @@ No test uses the internet. Database tests use the in-app Postgres.
 2. **A yes or no on the 45 people held,** before wave 1. `report.md` lists them. Answers go in `held` in `data/ingest-rules.json`.
 3. **An hour or so in the pilot,** to read 40 profiles and watch the clips.
 4. **A yes before each live load.**
-5. **A yes or no on 13 more YouTube channels,** whenever you like. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 40 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.
+5. ~~A yes or no on 13 more YouTube channels.~~ Yes to all, on 25 December 2026. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 40 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.
 
 ## What this doesn't solve
 

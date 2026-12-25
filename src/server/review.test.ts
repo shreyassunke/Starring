@@ -76,6 +76,29 @@ describe("telling films and people apart", () => {
     expect(names("The Peacock (2023) | Victoria | The Throne", "The Peacock", 2023, "Victoria Carling")).toBe(true);
     expect(names("The Peacock | Victoria Carling", "The Peacock", 2023, "Victoria Carling")).toBe(true);
   });
+  it.each([
+    // Titles where the word is somebody's name, or an ordinary word.
+    ["The Chase | Kabir | Attam Dinesh", "Attam", "Attam Dinesh", false],
+    ["Attam | The Audition | Attam Dinesh", "Attam", "Attam Dinesh", true],
+    ["Vennela Kishore Comedy | Rangam Movie Scenes", "Vennela", "Vennela Kishore", false],
+    ["The Chase | Rangam Movie Scene | Allu Arjun, Prakash Raj", "Arjun", "Prakash Raj", false],
+    ["The Mind Game Begins | Rangam | Shriya Saran", "Game", "Shriya Saran", false],
+    ["The Best Servant | Rangam Movie Scenes | Suman", "Thee", "Suman", false],
+    ["Rebel Star Prabhas at His Best", "Rebel", "Prabhas", false],
+    ["Comedy King Brahmanandam", "King", "Brahmanandam", false],
+    ["Naran Climax Scene | Mohanlal | Sidhique", "Mohanlal", "Sidhique", false],
+    // Titles where it is the film.
+    ["The Chase - Miruthan | Lakshmi Menon", "Miruthan", "Lakshmi Menon", true],
+    ["Naayak Best Action Scene | Ram Charan", "Naayak", "Ram Charan", true],
+    ["Funny scene from Bharosa | Asha Parekh", "Bharosa", "Asha Parekh", true],
+    ["Chori Chori | The Train | Raj Kapoor", "Chori Chori", "Raj Kapoor", true],
+    ["Mirzapur S1 Finale | Ali Fazal", "Mirzapur", "Ali Fazal", true],
+    ["Climax Scene Of LUCK | Imran Khan", "Luck", "Imran Khan", true],
+    ["Rambha Entry Scene From Ganesh Telugu Movie HD || Rambha", "Ganesh", "Rambha", true],
+    ["Rebel - Movie CLIP - The Fight", "Rebel", "Prabhas", false],
+    ["Rebel - Movie CLIP - Prabhas Fights", "Rebel", "Prabhas", true],
+    ["Asha at Work #Charulatha #shorts | Priyamani", "Charulatha", "Priyamani", true],
+  ])("reads \"%s\" for the film %s, with %s: %s", (title, film, actor, expected) => expect(found(title, film, 1999, actor)).toBe(expected));
   it("wants more than one word said twice", () => {
     expect(found("Investigation Scene | Joseph Movie | Joju George", "Movie Movie", 1978, "George Burns")).toBe(false);
   });

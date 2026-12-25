@@ -17,23 +17,36 @@ export const TRUSTED_HANDLES: ReadonlySet<string> = new Set([
   "@ayngaraninternational",
   "@bhavanastudios",
   "@britishfilminstitute",
+  "@cjenmmovie",
   "@dcofficial",
   "@focusfeatures",
+  "@geethaarts",
+  "@goldminestelefilms",
   "@hbo",
   "@hbomax",
+  "@lycaproductions",
   "@madmanfilms",
+  "@matineenow",
   "@millenniumcinemas",
   "@millenniummovieclips",
   "@miramax",
   "@mubi",
   "@mxbyprimevideo",
+  "@mythrimoviemakers",
   "@netflixindiaofficial",
+  "@netflixjp",
+  "@netflixkorea",
   "@paramountmovies",
   "@primevideoin",
   "@pyramidtalkies",
   "@rajshritamil",
   "@redchilliesentertainment",
+  "@saregamamovies",
   "@shemaroo",
+  "@showboxmovie",
+  "@sribalajimovies",
+  "@sunnxt",
+  "@sureshproductions",
   "@utvmotionpictures",
   "@yrf",
 ]);
@@ -43,10 +56,16 @@ const NOT_A_SCENE =
 
 const FILLER = new Set(["the", "and", "his", "her", "with", "you", "your", "scene", "from", "into"]);
 
-/** Films are called these too, but channels write them in the title of any clip. */
-const IN_ANY_TITLE = new Set(["scene", "scenes", "climax", "comedy", "action", "love", "romance", "super", "mass", "movie", "film", "clip", "fight", "family"]);
+/** Films are called these too, but channels write them in the title of any clip. One is named after a star. */
+const IN_ANY_TITLE = new Set(["scene", "scenes", "climax", "comedy", "action", "love", "romance", "super", "mass", "movie", "film", "clip", "fight", "family", "mohanlal"]);
 
 const ARTICLES = new Set(["the", "a", "an"]);
+
+/** A shorter title is likelier to be an ordinary word, such as "Game", or a name, such as "Raja". */
+const TELLING = 6;
+/** What channels write beside a film's name, as in "Best scene from Jeet Hindi Movie". */
+const BESIDE_A_FILM = new Set(words("movie film clip clips scene scenes iconic classic climax comedy action emotional romantic fight best full official dubbed hd 4k telugu tamil hindi malayalam kannada korean japanese फिल्म"));
+const BEFORE_A_FILM = new Set(["from", "in", "of"]);
 
 /** Whether an upload's title rules it out, such as a trailer. */
 export const isNotAScene = (title: string) => NOT_A_SCENE.test(title);
@@ -63,8 +82,8 @@ export type FilmNames = { film: string; year: number; actorName: string };
 
 /**
  * Reads an upload's title. The answer says whether it names a film, and whether it names the actor.
- * A film with a one-word title, such as "Black", also needs the actor or the year: that word alone
- * is in too many titles. "Drishyam 3" doesn't name "Drishyam", and "(2005)" doesn't name a film from 1980.
+ * A film with a one-word title, such as "Black", also needs the year, or the actor and, if it is short, a place in the
+ * title where a film's name goes: that word alone is in too many titles. "Drishyam 3" doesn't name "Drishyam", and "(2005)" doesn't name a film from 1980.
  *
  * `isAnother` is true when it has the film's words but can't be taken to mean that film.
  *
@@ -76,6 +95,7 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
   const found = new Set(inOrder);
   const untagged = title.replace(/#\S+/g, " ");
   const outsideTags = new Set(words(untagged));
+  const parts = title.split(/[|#:;,!?()[\]"“”•–—]|\s-+|-+\s/).map(words);
   const years = [...title.matchAll(/\(((?:19|20)\d\d)\b[^)]*\)/g)].map((m) => Number(m[1]));
   return ({ film, year, actorName }) => {
     const wanted = knownWords(film);
@@ -91,7 +111,17 @@ export function readClipTitle(title: string): (names: FilmNames) => { namesFilm:
     );
     // Channels often give the year a film reached them, but a remake is further away than that.
     const isRemake = years.length > 0 && !years.some((y) => Math.abs(y - year) <= 2);
-    const namesFilm = !isSequel && !isRemake && (new Set(wanted).size > 1 || (isNamed && !IN_ANY_TITLE.has(wanted[0] ?? "")) || found.has(String(year)));
+    const [word = ""] = wanted;
+    // "Rebel" is a part of the title or stands beside "Movie" or the like. In "Rebel Star Prabhas" it is only a word. When
+    // the actor is called that too, only a part of the title that says nothing else is the film.
+    const isFilm = parts.some((part) => {
+      const at = part.indexOf(word);
+      if (at < 0 || part.every((w) => w === word)) return at === 0;
+      if (name.includes(word)) return false;
+      const [before, after] = [part[at - 1], part[at + 1]];
+      return word.length >= TELLING || ((!before || BEFORE_A_FILM.has(before)) && (!after || BESIDE_A_FILM.has(after)));
+    });
+    const namesFilm = !isSequel && !isRemake && (new Set(wanted).size > 1 || (isNamed && isFilm && !IN_ANY_TITLE.has(word) && !ARTICLES.has(word)) || found.has(String(year)));
     // "The Peacock" and a Victoria can both be in a title about something else.
     const isClear = wanted.filter((w) => !ARTICLES.has(w)).length > 1 || found.has(String(year));
     const fullName = !isInTitle && name.every((w) => outsideTags.has(w));
