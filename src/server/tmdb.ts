@@ -25,12 +25,22 @@ const creditsSchema = z.object({
 
 type Listed = z.infer<typeof creditsSchema>["cast"][number];
 const kindOf = (c: Listed) => (c.media_type === "tv" ? "tv" : "film");
+const keyOf = (kind: Film["kind"], tmdbId: number) => `${kind}${tmdbId}`;
+const sameYear = (c: Listed, film: Film) => {
+  const year = Number((c.release_date || c.first_air_date || "").slice(0, 4));
+  return !!year && !!film.year && Math.abs(year - film.year) <= 1;
+};
 /** A film among someone's, by its title and year. */
 const byTitle = (cast: Listed[], film: Film) =>
-  cast.find((c) => {
-    const year = Number((c.release_date || c.first_air_date || "").slice(0, 4));
-    return kindOf(c) === film.kind && !!year && !!film.year && Math.abs(year - film.year) <= 1 && plain(c.title ?? c.name ?? "") === plain(film.title);
-  });
+  cast.find((c) => kindOf(c) === film.kind && sameYear(c, film) && plain(c.title ?? c.name ?? "") === plain(film.title));
+/** Whether they act in it. Guests on a series are often listed without a role. */
+const isPart = (c: Listed) =>
+  !/\b(self|himself|herself|themselves|uncredited|archive)\b/i.test(c.character ?? "") && (kindOf(c) === "film" || !!c.character);
+
+const couldNotAdd = (error: unknown): Film[] => {
+  console.error("Films only TMDB lists are missing:", error instanceof Error ? error.message : "unknown error");
+  return [];
+};
 
 const posterSchema = z.object({ poster_path: z.string().nullish() });
 /** Films to ask about one by one, when TMDB doesn't list the actor in them. */
@@ -52,18 +62,30 @@ async function ask<T>(path: string, schema: z.ZodType<T>, key: string, params: R
   return schema.parse(await res.json());
 }
 
-/** The same films, with whatever TMDB adds to them. Never throws. */
-export async function withTmdb(films: FilmCredit[], personTmdbId: number | null): Promise<FilmCredit[]> {
+/**
+ * The same films, with whatever TMDB adds to them. Never throws.
+ *
+ * Wikidata's cast lists are thin outside Hollywood. With `inCatalogue`, which finds the catalogue's films by TMDB's ids,
+ * those TMDB says this person is in are added, unless it agrees on none of the films we know them for: then it may mean
+ * someone else.
+ */
+export async function withTmdb(
+  films: FilmCredit[],
+  personTmdbId: number | null,
+  inCatalogue: (tmdbIds: number[]) => Promise<Film[]> = async () => [],
+): Promise<FilmCredit[]> {
   const key = process.env.TMDB_API_KEY;
   if (!key || !personTmdbId) return films;
   try {
     const { cast } = await ask(`/person/${personTmdbId}/combined_credits`, creditsSchema, key);
-    const known = new Map(cast.map((c) => [`${kindOf(c)}${c.id}`, c]));
+    const known = new Map(cast.map((c) => [keyOf(kindOf(c), c.id), c]));
+    const matched = new Set<Listed>();
     const joined = films.map((film) => {
-      const found = film.tmdbId ? known.get(`${film.kind}${film.tmdbId}`) : byTitle(cast, film);
+      const found = film.tmdbId ? known.get(keyOf(film.kind, film.tmdbId)) : byTitle(cast, film);
+      if (found) matched.add(found);
       return found ? { ...film, role: found.character || film.role, posterPath: found.poster_path ?? null } : film;
     });
-    const unlisted = joined.filter((f) => f.tmdbId && !known.has(`${f.kind}${f.tmdbId}`)).slice(0, MOST_ASKED);
+    const unlisted = joined.filter((f) => f.tmdbId && !known.has(keyOf(f.kind, f.tmdbId))).slice(0, MOST_ASKED);
     const posters = new Map(
       await Promise.all(
         unlisted.map(async (f) => {
@@ -72,7 +94,17 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
         }),
       ),
     );
-    return joined.map((f) => (posters.has(f.id) ? { ...f, posterPath: posters.get(f.id) ?? null } : f));
+    const missing = new Map(matched.size ? [...known].filter(([, c]) => !matched.has(c) && isPart(c)) : []);
+    const more = missing.size ? await inCatalogue([...new Set([...missing.values()].map((c) => c.id))]).catch(couldNotAdd) : [];
+    const added = more.flatMap((film): FilmCredit[] => {
+      const key = film.tmdbId && keyOf(film.kind, film.tmdbId);
+      const listed = key && missing.get(key);
+      if (!listed || !sameYear(listed, film) || films.some((f) => f.id === film.id)) return [];
+      // The catalogue can have two films with one TMDB id.
+      missing.delete(key);
+      return [{ ...film, role: listed.character || null, posterPath: listed.poster_path ?? null }];
+    });
+    return [...joined.map((f) => (posters.has(f.id) ? { ...f, posterPath: posters.get(f.id) ?? null } : f)), ...added];
   } catch (error) {
     console.error("TMDB details are missing:", error instanceof Error ? error.message : "unknown error");
     return films;

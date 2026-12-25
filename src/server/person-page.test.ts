@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FilmCredit } from "@/lib/catalogue";
+import type { Film, FilmCredit } from "@/lib/catalogue";
 import { findFilmDetails, findPictures, withTmdb } from "./tmdb";
 import { findPhotosOf } from "./wikidata";
 
@@ -42,6 +42,46 @@ describe("posters", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     answer({});
     expect(await posters(film({ tmdbId: 7 }))).toEqual([null]);
+  });
+});
+
+describe("films of theirs that Wikidata leaves out", () => {
+  const listed = (id: number, over: object = {}) => ({ id, media_type: "movie", title: `Film ${id}`, release_date: "2008-12-19", poster_path: `/${id}.jpg`, character: "Sai", ...over });
+  const inCatalogue = (id: number, over: Partial<Film> = {}): Film => ({ id: `Q${id}`, title: `Film ${id}`, year: 2008, kind: "film", tmdbId: id, ...over });
+  const idsWith = async (cast: object[], catalogue: Film[], own = [film({ tmdbId: 7 })]) => {
+    answer({ "/person/1/combined_credits": { cast }, "/movie/7": {} });
+    return (await withTmdb(own, 1, async () => catalogue)).map((f) => f.id);
+  };
+
+  it("are added when TMDB lists them and the catalogue has the film", async () => {
+    answer({ "/person/1/combined_credits": { cast: [listed(7), listed(8), listed(9)] } });
+    const find = vi.fn(async () => [inCatalogue(8)]);
+    const films = await withTmdb([film({ tmdbId: 7 })], 1, find);
+    expect(films.map((f) => f.id)).toEqual(["Q1", "Q8"]);
+    expect(films[1]).toEqual({ ...inCatalogue(8), role: "Sai", posterPath: "/8.jpg" });
+    // Only about the ones that are missing.
+    expect(find).toHaveBeenCalledWith([8, 9]);
+  });
+  it("aren't added when they are there already, or are another kind or year", async () => {
+    // Found by title, because the catalogue has no TMDB id for it.
+    expect(await idsWith([listed(7), listed(8, { title: "Devi", release_date: "2016-10-07" })], [inCatalogue(8)], [film({ tmdbId: 7 }), film({ id: "Q2" })])).toEqual(["Q1", "Q2"]);
+    expect(await idsWith([listed(7), listed(8)], [inCatalogue(8, { kind: "tv" })])).toEqual(["Q1"]);
+    expect(await idsWith([listed(7), listed(8)], [inCatalogue(8, { year: 1990 })])).toEqual(["Q1"]);
+    // Two films in the catalogue with one TMDB id.
+    expect(await idsWith([listed(7), listed(8)], [inCatalogue(8), inCatalogue(8, { id: "Q80" })])).toEqual(["Q1", "Q8"]);
+  });
+  it("aren't added when they appear as themselves, uncredited or in old footage", async () => {
+    const cast = [listed(7), ...["Self", "Himself - Host", "Cop (uncredited)", "Self (archive footage)"].map((character, i) => listed(20 + i, { character })), listed(30, { media_type: "tv", first_air_date: "2008-01-01", character: "" })];
+    expect(await idsWith(cast, [...[20, 21, 22, 23].map((id) => inCatalogue(id)), inCatalogue(30, { kind: "tv" })])).toEqual(["Q1"]);
+  });
+  it("aren't added when TMDB agrees on none of their films, because it may mean someone else", async () => {
+    expect(await idsWith([listed(8)], [inCatalogue(8)])).toEqual(["Q1"]);
+  });
+  it("leave the rest as they are when the catalogue can't be asked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    answer({ "/person/1/combined_credits": { cast: [listed(7), listed(8)] } });
+    const films = await withTmdb([film({ tmdbId: 7 })], 1, async () => Promise.reject(new Error("down")));
+    expect(films).toEqual([film({ tmdbId: 7, role: "Sai", posterPath: "/7.jpg" })]);
   });
 });
 

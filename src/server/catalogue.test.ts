@@ -3,7 +3,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, clipTargets, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
+import { type Catalogue, type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findFilmsByTmdbIds, findPerson, clipTargets, saveCatalogue, saveClips, savePerson, searchFilms, searchPeople, tidyCatalogue } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
@@ -546,6 +546,12 @@ describe("films", () => {
       { slug: null, name: "Stranger", role: "Cop", portraitPath: null },
     ]);
     expect((await findFilmChoices(db, "a")).map((f) => f.title)).toEqual(["Film 4", "Film 3", "Film 2", "Film 1"]);
+  });
+
+  it("finds films by TMDB's ids", async () => {
+    await savePerson(db, person(1, "A", { films: [film(1, { tmdbId: 501 }), film(2, { tmdbId: 502 }), film(3)] }));
+    expect(await findFilmsByTmdbIds(db, [])).toEqual([]);
+    expect(await findFilmsByTmdbIds(db, [502, 999])).toEqual([{ id: "Q92", title: "Film 2", year: 2002, kind: "film", tmdbId: 502 }]);
   });
 });
 

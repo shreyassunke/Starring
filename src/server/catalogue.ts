@@ -446,6 +446,12 @@ export async function findByTmdbIds(db: Db, tmdbIds: number[]): Promise<PersonSu
   return db.selectFrom("people").select(summaryColumns).where("tmdb_id", "in", tmdbIds).execute();
 }
 
+/** The catalogue's films among these. TMDB uses the same numbers for films and series, so both can come back. */
+export async function findFilmsByTmdbIds(db: Db, tmdbIds: number[]): Promise<Film[]> {
+  if (!tmdbIds.length) return [];
+  return db.selectFrom("films").select(filmColumns).where("tmdb_id", "in", tmdbIds).orderBy("fame", "desc").orderBy("id").execute();
+}
+
 const summaryColumns = [
   "people.slug",
   "people.name",

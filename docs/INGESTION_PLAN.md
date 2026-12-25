@@ -260,7 +260,9 @@ If only clips fail, facts can go ahead without them.
 
 ### Step 6: The waves
 
-**Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its clips and a person's review are still to come: `.data/ingest/wave-1-review.md` lists 50 profiles.
+**Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its clips are still to come.
+
+**A person read 50 of its profiles and found one thing wrong:** Sairam Shankar lacked *Neninthe*, because Wikidata's cast list for it leaves him out. That is common outside Hollywood: of the films TMDB credits 12 Telugu actors with, we had 22%, and 17% for 12 Korean ones. Most were in the catalogue but not linked to them. Profiles now add those when shown, which took the 12 Telugu actors from 230 films to 541. Clips still can't be found through those films, because nothing from TMDB is stored.
 
 Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. `robots.txt` is in place. Before wave 2, move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
 
