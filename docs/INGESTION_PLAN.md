@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) is live. So are wave 1's people, without their clips yet. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot (step 5) and waves 1 and 2 are live, with their clips. Wave 3 is built and checked, but not loaded. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -269,6 +269,8 @@ If only clips fail, facts can go ahead without them.
 **Its clips showed four faults in how titles are read,** all fixed with tests: a remake counted for the original, II for III, a first name for a character or someone's surname, and films called "Scene" or "Climax" for any clip with those words. Left alone: about 15 of 1,444 clips of actors with one name show someone else with it, such as Ramya Krishnan for Ramya. Telling them apart would need everyone's names.
 
 **A saved clip's film is now checked again too,** not only its actor. Until then a clip saved for the wrong version of a film would have stayed for good. A film's title no longer counts as naming an actor of the same name. In a random sample of 120 clips of wave 2's new people, judged by title before this fix, about 4 were wrong and about 5 more were promotional.
+
+**Wave 2's clips are live since 25 December 2026:** 12,611 clips for 2,793 people, up from 9,968. The run took 112 seconds and also removed the wrong clips it found among wave 1's. No account table or address changed. 77 clips are shared by more than 3 actors, and a person still has to watch them and read 50 profiles.
 
 **Its clips were filtered once more before going live.** Among 7,774 different videos were the BFI's 91, nearly all interviews and galas, and about 70 featurettes, press meets, cast games and commentaries. The BFI's channel and those words are now refused. Of 110 others picked at random, about 5 looked doubtful by title.
 
