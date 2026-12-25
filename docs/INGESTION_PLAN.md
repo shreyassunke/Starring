@@ -1,6 +1,6 @@
 # Plan: the ingest pipeline, from 55 actors to about 147,000
 
-Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot is in the local database and waits for a person's review. Nobody has been imported into the live one. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
+Status: agreed on 24 December 2026. Steps 1 to 4 are built. The pilot is in the local database and has passed a person's review. Nobody has been imported into the live one. It replaces the plan of 23 December ("The big run, from 55 actors to about 6,800"), which is in the Git history. `CATALOGUE_PLAN.md` still holds for the tables, sources and rules.
 
 ## Goal
 
@@ -234,7 +234,7 @@ Built, and tried only on a throwaway copy of the local database, which has 50 pe
 
 ### Step 5: Pilot, 200 people
 
-On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the pilot passed its check and was loaded into the local database: 255 people (205 new), 7,669 films and 968 clips for 84 people. A second load changed nothing. The review below hasn't been done, and nothing is live.
+On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the pilot passed its check and was loaded into the local database: 255 people (205 new), 7,669 films and 968 clips for 84 people. A second load changed nothing. A person then read the 40 profiles and the clips and found nothing wrong. Nothing is live yet.
 
 - **To read:** `.data/ingest/pilot-review.md` lists 40 profiles, and `.data/ingest/clips.md` every clip.
 - **Times:** download 78 seconds, build 17, load 1. Clips took 8 minutes, nearly all of it waiting for TMDB and YouTube, and 6 seconds when repeated.
@@ -242,7 +242,7 @@ On 24 December 2026, once Alia Bhatt's birth year was corrected on Wikidata, the
 - **An acting job on Wikidata lets politicians in:** Donald Trump was in the pilot, and Mussolini, Fidel Castro and Gorbachev would have been in wave 1. All four are now in `leaveOut` in `data/ingest-rules.json`, where a person can add more. `load` never deletes anyone, so someone already in a database has to be taken out by hand.
 - **Songs get past `clipsToTrust`** when the title doesn't say so: 46 of the 968 clips were from `@filmigaane`, which posts songs. It is no longer trusted, and its clips are refused wherever they come from (`SONG_CHANNELS`). The local pilot now has 254 people and 941 clips for 83 of them.
 
-The local database first, then the live one. **Carry on only if all of these hold:**
+The local database first, then the live one. Preview releases on Vercel use the live database too, so don't push a branch to try something out. Update the live database before the code reaches `main`: the code from before `011-search.sql` works with it, but the new code doesn't work without it. **Carry on only if all of these hold:**
 
 | Check | Pass |
 |---|---|
