@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import { ReelsFeed } from "@/components/reels-feed";
+import { newShuffle } from "@/lib/collection";
 
 /** Black on phones, like the feed there. The rest is as in the layout. */
 export const viewport: Viewport = {
@@ -16,6 +17,8 @@ export default async function ReelsPage({ searchParams }: PageProps<"/">) {
     <ReelsFeed
       actorId={typeof actor === "string" ? actor : undefined}
       startId={typeof scene === "string" ? scene : undefined}
+      // Chosen on the server, so the browser starts with the order it was sent. This runs again on every click on Reels.
+      shuffle={newShuffle()}
     />
   );
 }

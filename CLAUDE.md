@@ -77,6 +77,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
    - Laptop: the video fills the window between the top bar and a slim strip below it, which holds the caption, sound button, action rail and ↑/↓ buttons. (This replaces the prototype's 9:16 stage.) Support the ArrowUp/ArrowDown and j/k keys.
    - Every scene has a **format**. Vertical fills a phone screen and stands at full height, centred, on a laptop; horizontal fills a laptop window and is 16:9 on a phone. Only a viewer's own file may have the caption over it.
    - **Nothing may sit in front of the YouTube player, or another site's**, on any screen size: no overlays, covers or invisible layers. YouTube's terms forbid it.
+   - **Each click on Reels shuffles the feed** and starts it from the top, even from Reels itself, on laptops and phones alike. Scenes with a clip still come first, and a chosen cinema stays chosen. Going back keeps the order. The page picks the shuffle's number on the server (`newShuffle`), and `buildFeed` turns it into an order that scenes loading late don't disturb.
    - Filter by cinema/region, in the header (`.feed-bar`, which counts on the header's widths). From 1520px every cinema shows; below that a button puts them in the place of the search box. On phones the filter icon swaps the views for the cinemas, in the same row. It can't be a sheet or menu, which would lie over the player. You can also open a feed scoped to one actor, ordered by year, and start at a given scene. Saved scenes and found clips load after the first reel is up, so the feed goes back to its first reel once they are in, unless the viewer has moved on.
    - The video plays **inside the reel** (YouTube embed, see below). It autoplays muted when ≥60% visible, even with reduced motion on, and pauses when scrolled away.
 2. **Actors (`/actors`)**: a grid of posters (3:4) with portrait, name, cinemas · reel count · logged count. Region chips and search across actor name and film title. It is one list without duplicates: the collection, then the catalogue, best known first. The rest loads as you scroll, with no button unless loading fails. Its catalogue search forgives spelling. On laptops its field is worded differently from the header's search, because it only narrows this list.
@@ -96,7 +97,7 @@ Think: Instagram Reels × Letterboxd, at the level of individual scenes and perf
 ### Likes and follows
 - Both are private, like the logbook, and are kept in the `marks` table. The buttons are on phones only for now.
 - Following an actor puts their scenes, and every clip found for them, in the first third of the main feed. The Following view shows only those. The Liked view shows liked scenes, newest like first.
-- A feed keeps the likes and follows it opened with, so tapping a button never moves the reels. Laptops ignore follows, so their feed is in the same order for everyone.
+- A feed keeps the likes and follows it opened with, so tapping a button never moves the reels. Laptops ignore follows.
 
 ### Logbook rules
 - Logging a scene stores `{ seen: true, at: timestamp }`. Rating (1–5) is available only after logging. Notes are free text.

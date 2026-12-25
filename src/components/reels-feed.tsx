@@ -13,8 +13,8 @@ import { CinemaTabs, FeedTop } from "./feed-top";
 import { Icon } from "./icons";
 import { Reel, phoneRoom } from "./reel";
 
-/** `actorId` limits the feed to one actor; `startId` opens it at that scene. */
-export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: string }) {
+/** `actorId` limits the feed to one actor; `startId` opens it at that scene. A new `shuffle` mixes it again, from the top. */
+export function ReelsFeed({ actorId, startId, shuffle }: { actorId?: string; startId?: string; shuffle: number }) {
   const { collection: saved, additions } = useCollection();
   const kept = useKept();
   const { likes, follows } = useMarks();
@@ -24,7 +24,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   const [chosenView, setView] = useState<FeedView>("all");
   // Only phones have the views, and only there does following someone change the feed.
   const view = isPhone && !actorId ? chosenView : "all";
-  const thisFeed = JSON.stringify([actorId, region, startId, view]);
+  const thisFeed = JSON.stringify([actorId, region, startId, view, shuffle]);
 
   // The likes and follows a feed is built from stay as they were when it opened. Otherwise tapping Follow would shuffle
   // the reels under the viewer's finger, and unliking a liked reel would take it off the screen.
@@ -53,8 +53,8 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
 
   const actorById = useMemo(() => new Map(collection.actors.map((a) => [a.id, a])), [collection]);
   const feed = useMemo(
-    () => buildFeed(collection, { actorId, region: actorId ? undefined : region, view, likes: marks.likes, follows: followed }),
-    [collection, actorId, region, view, marks.likes, followed],
+    () => buildFeed(collection, { actorId, region: actorId ? undefined : region, view, likes: marks.likes, follows: followed, shuffle }),
+    [collection, actorId, region, view, marks.likes, followed, shuffle],
   );
   const hasStart = feed.some((s) => s.id === startId);
   const firstId = hasStart ? startId : feed[0]?.id;

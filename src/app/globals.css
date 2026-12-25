@@ -834,9 +834,6 @@
   .feed-top {
     display: none;
   }
-  .strip-button {
-    display: none;
-  }
   /*
    * On a phone the reels have the whole screen, and the row above them lies over the black at the top of a wide one, or
    * over the viewer's own video. An upright clip has no such row: it opens in the clip's strip, and scrolls with it.
@@ -1322,9 +1319,9 @@
     .feed {
       --edge: 24px;
     }
-    body:has(.feed) .site-header-row {
-      max-width: none;
-      padding-inline: 24px;
+    /* It opens the phone's row of views. */
+    .strip-button {
+      display: none;
     }
     .feed .reel-media {
       flex: 1;

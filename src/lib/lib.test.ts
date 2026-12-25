@@ -409,8 +409,19 @@ describe("feed", () => {
     expect(new Set(feed)).toEqual(new Set(seed.scenes));
     expect(buildFeed(seed, {})).toEqual(feed);
   });
+  it("comes in a new order for each shuffle, and keeps it while scenes load", () => {
+    const ids = (shuffle: number, scenes = seed.scenes) => buildFeed({ ...seed, scenes }, { shuffle }).map((s) => s.id);
+    expect(ids(7)).toEqual(ids(7));
+    const half = new Set(seed.scenes.filter((_, i) => i % 2).map((s) => s.id));
+    expect(ids(7, seed.scenes.filter((s) => half.has(s.id)))).toEqual(ids(7).filter((id) => half.has(id)));
+    // Every clip gets its turn at the front, and none has it much more often than another.
+    const clips = seed.scenes.filter((s) => s.youtubeId).length;
+    const firsts = Map.groupBy(Array.from({ length: 2600 }, (_, i) => ids(i)[0]), (id) => id);
+    expect(firsts.size).toBe(clips);
+    expect(Math.max(...[...firsts.values()].map((times) => times.length))).toBeLessThan((2600 / clips) * 1.6);
+  });
   it("puts scenes that have a clip first", () => {
-    const feed = buildFeed(seed, {});
+    const feed = buildFeed(seed, { shuffle: 7 });
     const clips = feed.filter((s) => s.youtubeId);
     expect(clips.length).toBeGreaterThan(0);
     expect(feed.slice(0, clips.length)).toEqual(clips);

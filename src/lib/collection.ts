@@ -45,28 +45,40 @@ export function regionsOf(actors: Actor[]): Region[] {
   return [...new Set(actors.flatMap((a) => a.regions))];
 }
 
-/** A stable shuffle: the main feed mixes actors, but keeps its order between visits. */
-function shuffleKey(id: string): number {
-  return [...id].reduce((h, c) => (h * 131 + c.charCodeAt(0)) % 9973, 3);
+/**
+ * A scene's place in one shuffle, from 0 to 1. It depends on nothing but the scene and the shuffle's number, so scenes
+ * that load late slot in without moving the others.
+ */
+function shuffleKey(id: string, shuffle: number): number {
+  let h = Math.imul(shuffle ^ 0x9e3779b9, 0x85ebca6b);
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  // Without this mixing, ids that are alike would stay together in every shuffle.
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
 }
+
+/** A number that gives `buildFeed` another order. */
+export const newShuffle = () => Math.floor(Math.random() * 2 ** 31);
 
 /** Everything, or only the actors someone follows, or only the scenes they like. */
 export type FeedView = "all" | "following" | "liked";
 
 /**
  * An actor's feed runs by year, and liked scenes newest like first. The others are shuffled, with scenes that have a
- * clip first. In the main feed, the scenes of followed actors all fall in its first third.
+ * clip first: each number for `shuffle` gives another order. In the main feed, the scenes of followed actors all fall in
+ * its first third.
  */
 export function buildFeed(
   { actors, scenes }: Collection,
-  scope: { actorId?: string; region?: Region; view?: FeedView; likes?: Marks; follows?: Marks },
+  scope: { actorId?: string; region?: Region; view?: FeedView; likes?: Marks; follows?: Marks; shuffle?: number },
 ): Scene[] {
   if (scope.actorId) return scenesOf(scenes, scope.actorId);
-  const { region, view = "all", likes = {}, follows = {} } = scope;
+  const { region, view = "all", likes = {}, follows = {}, shuffle = 0 } = scope;
   const inRegion = new Set(actors.filter((a) => !region || a.regions.includes(region)).map((a) => a.id));
   const shown = scenes.filter((s) => inRegion.has(s.actorId));
   if (view === "liked") return shown.filter((s) => likes[s.id]).sort((a, b) => likes[b.id]! - likes[a.id]!);
-  const place = (s: Scene) => shuffleKey(s.id) / (follows[s.actorId] ? 3 : 1);
+  const place = (s: Scene) => shuffleKey(s.id, shuffle) / (follows[s.actorId] ? 3 : 1);
   return shown
     .filter((s) => view === "all" || follows[s.actorId])
     .sort((a, b) => Number(!hasContent(a)) - Number(!hasContent(b)) || place(a) - place(b));
