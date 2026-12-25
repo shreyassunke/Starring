@@ -32,7 +32,7 @@ An actor must have an acting job on Wikidata, a name, a Wikipedia article in som
 
 - **Why not 280,000?** That is everyone in any cast. 192,280 of them are actors with a usable film. About 44,000 of those have no Wikipedia article in any language, so they are left out: many are private people, and we could say almost nothing about them.
 - **Wave 1 was 6,848 in the old plan.** The new count takes only real films and series with a title we can show.
-- **Under 18:** left out (4 would be in wave 1). **Listed as adult-film performers:** held until a person decides (49 would be in wave 1, and aren't counted above), because some are mainstream actors too.
+- **Under 18:** left out (4 would be in wave 1). **Listed as adult-film performers:** held until a person decides (49 would be in wave 1, and aren't counted above), because some are mainstream actors too. **They never bring a film in:** they get only the films somebody else brings, because Wikidata seldom marks an adult film as one.
 - The 55 people already in the catalogue stay and are refreshed, whatever the rules say.
 
 ## What I measured
@@ -116,7 +116,7 @@ Pure code: files in, files out. It has no internet or database, so tests can cov
 | Duplicates | The same person, film, credit or award appears twice after cleaning |
 | Known answers | Any of 20 well-known actors has the wrong name, cinema or birth year, or lacks a named film |
 | Shrinkage | People, films or credits fall over 5% from the last run of the same wave |
-| People | Anyone under 18, or held without a decision, is in the output |
+| People | Anyone under 18, or held without a decision, is in the output, or a listed person brings in a film nobody else is in |
 
 It also prints who is new, changed and set aside, with 20 random people to read.
 
@@ -284,6 +284,8 @@ Wave 1, then 2, then 3, with a day or more between them. After each, read the re
 
 **13 more channels were added after wave 3,** and rehearsed on a local database. Their first clips showed three faults, now fixed with tests: speeches and success meets, numbered parts of a whole film, and short film titles that are also a name or an ordinary word. *Babu* counted for the actor Sobhan Babu, and *Thee* for the word "the". A one-word title of up to five letters must now stand where a film's name goes. Mythri Movie Makers is mostly events, so its clips must say "scene". In a fresh random sample of about 125, judged by title, 4 looked wrong, 3 of them anniversary videos that are refused since.
 
+**The people held were let in after wave 3,** and rehearsed on a local database: 568 of 571 come in, with no new films. The other three were only in films ruled out. `data/left-out-films.json` lists films that may never come in, whichever way someone is added: 12 adult films made before one of the cast was 18, and 3 erotic films with the same problem. Five of the 15 were in wave 3 already, through other people in their casts. Loads never delete, so those five have to be removed by hand. Profiles of the people let in don't use Commons for their gallery, because it keeps explicit photos too.
+
 ### Step 7: Keep it fresh
 
 Once a month, by hand, run the five commands. Put it on a schedule after three clean runs. This replaces step 6 of `CATALOGUE_PLAN.md`.
@@ -325,7 +327,7 @@ No test uses the internet. Database tests use the in-app Postgres.
 ## What I need from you
 
 1. ~~A public contact for Wikimedia.~~ Done: the project's GitHub Issues page. Keep notifications on. The live site needs the same setting.
-2. **A yes or no on the 45 people held,** before wave 1. `report.md` lists them. Answers go in `held` in `data/ingest-rules.json`.
+2. ~~A yes or no on the people held.~~ Yes to the 571 who are in the cast of a film on the site, on 25 December 2026. The other 318 stay out, because they would have no films to show. Answers go in `held` in `data/ingest-rules.json`.
 3. **An hour or so in the pilot,** to read 40 profiles and watch the clips.
 4. **A yes before each live load.**
 5. ~~A yes or no on 13 more YouTube channels.~~ Yes to all, on 25 December 2026. A person must confirm that each owns what it posts. More channels help more than more code: `@goldminestelefilms`, `@sribalajimovies`, `@saregamamovies`, `@sunnxt`, `@sureshproductions`, `@matineenow`, `@geethaarts`, `@lycaproductions`, `@mythrimoviemakers`, `@netflixkorea`, `@showboxmovie`, `@netflixjp`, `@cjenmmovie`. All 40 would take up to 4,100 units to list and about 3,100 to check, still inside a day's limit.

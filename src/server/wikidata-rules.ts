@@ -1,3 +1,4 @@
+import leftOutFilms from "../../data/left-out-films.json";
 import { z } from "zod";
 import type { Bio, Fact, Photo } from "@/lib/catalogue";
 import { REGIONS, type Region } from "@/lib/schema";
@@ -46,12 +47,12 @@ export function kindsFrom(rows: Iterable<Row>): Map<string, "film" | "tv"> {
 
 type FilmFacts = Omit<ImportedPerson["films"][number], "role">;
 
-/** A film from its row and Wikidata types, or why it can't be shown. */
+/** A film from its row and Wikidata types, or why it can't be shown. `data/left-out-films.json` lists those that may never come in. */
 export function filmFrom(row: Row, types: string[], kindOf: Map<string, "film" | "tv">): FilmFacts | "not a film" | "no title" {
   const id = idOf(row.film);
   const found = types.map((t) => kindOf.get(t));
   const kind = found.includes("film") ? "film" : found.includes("tv") ? "tv" : null;
-  if (!id || !kind) return "not a film";
+  if (!id || !kind || id in leftOutFilms) return "not a film";
   const title = row.title ?? row.titleAny;
   if (!title) return "no title";
   return {

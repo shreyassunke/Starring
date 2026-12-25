@@ -1,5 +1,6 @@
 import type { Person } from "@/lib/catalogue";
 import { findFilmsByTmdbIds, findPerson } from "./catalogue";
+import rules from "../../data/ingest-rules.json";
 import type { Db } from "./db";
 import { findPictures, withPortraits, withTmdb } from "./tmdb";
 import { findPhotosOf } from "./wikidata";
@@ -14,7 +15,8 @@ export async function loadPersonPage(db: Db, slug: string): Promise<Person | nul
     withPortraits([found]),
     withTmdb(found.films, found.tmdbId, (tmdbIds) => findFilmsByTmdbIds(db, tmdbIds)),
     findPictures(found.tmdbId),
-    findPhotosOf(found.id),
+    // Commons keeps explicit photos too, and nothing tells them apart.
+    found.id in rules.held ? [] : findPhotosOf(found.id),
   ]);
   return { ...person, films, pictures: [...fromTmdb, ...fromCommons].slice(0, MOST_PICTURES) };
 }

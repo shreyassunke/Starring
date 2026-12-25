@@ -35,7 +35,7 @@ export const rulesSchema = z.strictObject({
   always: z.record(idSchema, z.string()),
   /** Facts about well-known actors, which every build must get right. */
   known: z.array(z.strictObject({ id: idSchema, name: z.string(), cinema: regionSchema, born: z.number().int(), film: z.string() })).min(1),
-  /** People Wikidata lists as adult-film performers. Nobody else on that list comes in until a person has decided. */
+  /** People Wikidata lists as adult-film performers. Nobody else on that list comes in until a person has decided, and those who do bring no films. */
   held: z.record(idSchema, z.enum(["yes", "no"])),
   /** People a person ruled out, though Wikidata lists acting among their jobs. This wins over everything else. */
   leaveOut: z.record(idSchema, z.string()),
@@ -294,6 +294,15 @@ export function choose(read: (table: TableName) => string, { wave, rules, day }:
   // After the pilot is picked, so that ruling one person out doesn't swap the others.
   for (const { id, row } of chosen) if (rules.leaveOut[id]) setAside.push({ reason: "left out by a person", id, name: row.name ?? row.nameAny ?? null });
   chosen = chosen.filter((p) => !rules.leaveOut[p.id]);
+  // Wikidata seldom marks an adult film as one, so someone on its list of adult-film performers never brings a film in.
+  const brought = new Set(chosen.filter((p) => !isAdult.has(p.id)).flatMap((p) => p.credits.map((c) => c.film.id)));
+  chosen = chosen.flatMap((p): Chosen[] => {
+    if (!isAdult.has(p.id)) return [p];
+    const credits = p.credits.filter((c) => brought.has(c.film.id));
+    if (credits.length) return [{ ...p, credits }];
+    setAside.push({ reason: "listed as an adult-film performer, and only in films that nobody else brings", id: p.id, name: p.row.name ?? p.row.nameAny ?? null });
+    return [];
+  });
 
   const byPerson = new Map(chosen.map((p) => [p.id, p]));
   for (const { film, person, role, roleAny } of rows("roles")) {
@@ -417,6 +426,7 @@ export function check(
   const filmIds = repeated(films.map((f) => f.id), "film");
   repeated(people.map((p) => p.id), "person");
   const listed = new Set(adult);
+  const brought = new Set(people.filter((p) => !listed.has(p.id)).flatMap((p) => p.credits.map((c) => c.filmId)));
   for (const person of people) {
     const who = `${person.name} (${person.id})`;
     const own = repeated(person.credits.map((c) => c.filmId), `${who}: credit`);
@@ -426,6 +436,7 @@ export function check(
     const born = person.bio.born?.value;
     if (born && mayBeUnder18(born, day)) problems.push({ check: "People", detail: `${who} may be under 18` });
     if (listed.has(person.id) && rules.held[person.id] !== "yes") problems.push({ check: "People", detail: `${who} is held, and nobody has said yes` });
+    if (listed.has(person.id) && !person.credits.every((c) => brought.has(c.filmId))) problems.push({ check: "People", detail: `${who} brings in a film that nobody else is in` });
     if (rules.leaveOut[person.id]) problems.push({ check: "People", detail: `${who} was left out by a person` });
   }
 

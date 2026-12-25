@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import rulesJson from "../../data/ingest-rules.json";
+import leftOutFilms from "../../data/left-out-films.json";
 import fixture from "./bulk.fixture.json";
 import {
   type Built,
@@ -147,7 +148,33 @@ describe("choosing who comes in", () => {
     expect(idsOf(waiting)).not.toContain(AMANDA);
     expect(waiting.setAside).toContainEqual(expect.objectContaining({ id: AMANDA, reason: expect.stringContaining("waiting for a person to decide") }));
     expect(idsOf(choice({ change, over: { held: { [AMANDA]: "no" } } }))).not.toContain(AMANDA);
-    expect(idsOf(choice({ change, over: { held: { [AMANDA]: "yes" } } }))).toContain(AMANDA);
+  });
+
+  it("gives a listed person only the films that somebody else brings", () => {
+    const yes = { held: { [AMANDA]: "yes" as const } };
+    const own = choice().people.find((p) => p.id === AMANDA)!.credits.map((c) => c.film.id);
+    const [shared] = own;
+    // Alone in all of their films, there is nothing to show.
+    const alone = choice({ change: (tables) => tables.adult.push(entity(AMANDA)), over: yes });
+    expect(idsOf(alone)).not.toContain(AMANDA);
+    expect(alone.setAside).toContainEqual(expect.objectContaining({ id: AMANDA, reason: expect.stringContaining("only in films that nobody else brings") }));
+    const change = (tables: Lines) => {
+      tables.adult.push(entity(AMANDA));
+      tables.credits.push(`${entity(shared!)}\t${entity(SONG)}`);
+    };
+    const made = build(choice({ change, over: yes }), answers);
+    expect(made.people.find((p) => p.id === AMANDA)!.credits.map((c) => c.filmId)).toEqual([shared]);
+    for (const id of own.slice(1)) expect(made.films.map((f) => f.id)).not.toContain(id);
+    expect(check(made, { rules: rules(yes), day: DAY, adult: [AMANDA], last: null })).toEqual([]);
+  });
+
+  it("never brings in a film that was ruled out, whoever is in it", () => {
+    const [ruledOut] = Object.keys(leftOutFilms);
+    const film = choice().people.find((p) => p.id === SONG)!.credits[0]!.film.id;
+    const change = (tables: Lines) => TABLE_NAMES.forEach((name) => (tables[name] = tables[name].map((line) => line.replaceAll(`${film}>`, `${ruledOut}>`))));
+    const made = build(choice({ change }), answers);
+    expect(made.people.map((p) => p.id)).toContain(SONG);
+    expect(made.films.map((f) => f.id)).not.toContain(ruledOut);
   });
 
   it("leaves out whoever a person ruled out, even if they are in the catalogue already", () => {
@@ -217,7 +244,8 @@ describe("checking a build", () => {
   it("fails someone who may be under 18, or is held", () => {
     expect(checksThatFail((b) => (b.people.find((p) => p.id === AMANDA)!.bio.born!.value = "2010"))).toEqual(["People"]);
     expect(checksThatFail(() => {}, { adult: [AMANDA] })).toEqual(["People"]);
-    expect(checksThatFail(() => {}, { adult: [AMANDA], rules: rules({ held: { [AMANDA]: "yes" } }) })).toEqual([]);
+    // A film that only a listed person is in may be one nobody should find here.
+    expect(checksThatFail(() => {}, { adult: [AMANDA], rules: rules({ held: { [AMANDA]: "yes" } }) })).toEqual(["People"]);
   });
 
   it("fails someone a person left out", () => {
