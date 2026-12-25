@@ -7,10 +7,17 @@ import { Icon } from "./icons";
 import { LogoMark } from "./logo";
 
 const LINKS = [
+  { href: "/", label: "Reels" },
+  { href: "/actors", label: "Actors" },
+  { href: "/logbook", label: "Logbook" },
+  { href: "/add", label: "Add" },
+];
+/** On phones the feed's top row leads to Add. */
+const TABS = [
   { href: "/", label: "Reels", icon: "reels" },
   { href: "/actors", label: "Actors", icon: "people" },
   { href: "/logbook", label: "Logbook", icon: "bookmark" },
-  { href: "/add", label: "Add", icon: "add" },
+  { href: "/search", label: "Search", icon: "search" },
 ] as const;
 
 /** The way around the app: a bar along the top of wide screens, and floating icons at the foot of a phone. */
@@ -63,7 +70,7 @@ export function Header() {
       </header>
 
       <nav aria-label="Main" className="tab-bar">
-        {LINKS.map(({ href, label, icon }) => (
+        {TABS.map(({ href, label, icon }) => (
           <Link key={href} href={href} aria-label={label} aria-current={isCurrent(href) ? "page" : undefined} className="tab">
             <Icon name={icon} size={25} filled={isCurrent(href)} />
           </Link>

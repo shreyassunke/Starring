@@ -11,7 +11,7 @@ import { NOTHING_SAVED } from "@/lib/saved-data";
 import type { Region } from "@/lib/schema";
 import { CinemaTabs, FeedTop } from "./feed-top";
 import { Icon } from "./icons";
-import { Reel } from "./reel";
+import { Reel, phoneRoom } from "./reel";
 
 /** `actorId` limits the feed to one actor; `startId` opens it at that scene. */
 export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: string }) {
@@ -47,6 +47,7 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   const [activeId, setActiveId] = useState<string>();
   const [muted, setMuted] = useState(true);
   const [moving, setMoving] = useState(false);
+  const [stripOpen, setStripOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   const actorById = useMemo(() => new Map(collection.actors.map((a) => [a.id, a])), [collection]);
@@ -105,21 +106,17 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
   }, []);
 
   const regions = regionsOf(collection.actors);
-  const shown = feed[activeIndex];
-  // On a phone, another site's upright player leaves little room to swipe, so show the arrows.
-  const needsArrows = shown?.format === "vertical" && (!shown.media || shown.media.kind === "embed");
+  // Until the browser says which reel is on screen, it is the one the feed opens at.
+  const shown = feed[activeIndex] ?? feed.find((s) => s.id === firstId);
+  const room = shown && phoneRoom(shown);
+  const top = { view, onView: setView, region, regions, onRegion: setRegion };
+  const isNarrowed = view !== "all" || !!region;
 
   return (
-    <main className="feed" data-arrows={needsArrows || undefined} data-moving={moving || undefined}>
+    <main className="feed" data-room={room} data-moving={moving || undefined}>
       <h1 className="sr-only">{scopedActor ? `${scopedActor.name} reels` : "Reels"}</h1>
-      <FeedTop
-        only={actorId && (scopedActor?.name ?? "Reels")}
-        view={view}
-        onView={setView}
-        region={region}
-        regions={regions}
-        onRegion={setRegion}
-      />
+      {/* An upright clip starts where this would be, so its own strip leads to it instead. */}
+      {room !== "upright" && <FeedTop only={actorId && (scopedActor?.name ?? "Reels")} {...top} />}
       <div className="feed-bar">
         {actorId ? (
           <Link
@@ -138,8 +135,11 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
       <div
         ref={scroller}
         tabIndex={-1}
-        onScroll={(e) => setMoving(isBetweenReels(e.currentTarget))}
-        className="no-scrollbar relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none"
+        onScroll={(e) => {
+          setMoving(isBetweenReels(e.currentTarget));
+          setStripOpen(false);
+        }}
+        className="feed-reels no-scrollbar relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none"
       >
         {feed.map((scene, i) => {
           const actor = actorById.get(scene.actorId);
@@ -154,6 +154,30 @@ export function ReelsFeed({ actorId, startId }: { actorId?: string; startId?: st
                 near={activeIndex >= 0 && Math.abs(i - activeIndex) <= 1}
                 muted={muted}
                 onMutedChange={setMuted}
+                stripButton={
+                  actorId ? (
+                    <Link href="/" aria-label="Show reels from all actors" className="rail-item strip-button">
+                      <span className="rail-icon">
+                        <Icon name="close" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label="Choose reels: all, following, liked or by cinema"
+                      aria-expanded={stripOpen}
+                      onClick={() => setStripOpen(true)}
+                      className={`rail-item strip-button ${isNarrowed ? "text-acc" : ""}`}
+                    >
+                      <span className="rail-icon">
+                        <Icon name="filter" />
+                      </span>
+                    </button>
+                  )
+                }
+                stripRow={
+                  stripOpen && i === activeIndex && <FeedTop {...top} onClose={() => setStripOpen(false)} />
+                }
               />
             )
           );
@@ -244,11 +268,15 @@ function NoReels({
   );
 }
 
-/** Mid-swipe, players pass the foot of the screen, where a phone has its icon bar. Nothing may cover them, so it hides. */
+/**
+ * Mid-swipe, players pass the head and foot of a phone's screen, where it has a row of views and its icon bar. Nothing may
+ * cover them, so both hide until the reel is at rest. On a phone turned sideways, an upright clip's last pixels are still
+ * at the head of the screen then.
+ */
 function isBetweenReels(el: HTMLElement) {
   const height = el.getBoundingClientRect().height;
   const past = Math.abs(el.scrollTop % height);
-  return Math.min(past, height - past) > 40;
+  return Math.min(past, height - past) > 1;
 }
 
 function step(el: HTMLElement | null, direction: 1 | -1) {

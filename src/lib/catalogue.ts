@@ -104,6 +104,8 @@ export function dateInWords(date: string): string {
 export type Film = { id: string; title: string; year: number | null; kind: "film" | "tv"; tmdbId: number | null };
 /** `posterPath` is from TMDB, and null when TMDB is off or doesn't know the film. */
 export type FilmCredit = Film & { role: string | null; posterPath: string | null };
+/** A film as a search shows it. */
+export type FoundFilm = Omit<FilmCredit, "role">;
 export type Award = { id: string; name: string; year: number | null; film: { id: string; title: string } | null };
 
 /** What TMDB knows about a film or series. A field is null or empty when it doesn't say. */
@@ -211,6 +213,10 @@ const summarySchema = z.object({
 /** The body of `GET /api/actors`. `after` asks for the next page, and is null on the last. */
 export const actorsPageSchema = z.object({ people: z.array(summarySchema), after: z.string().nullable() });
 export type ActorsPage = z.infer<typeof actorsPageSchema>;
+
+/** The body of `GET /api/films`. */
+export const filmsPageSchema = z.object({ films: z.array(filmSchema.omit({ role: true })) });
+export type FilmsPage = z.infer<typeof filmsPageSchema>;
 
 /** The body of `GET /api/actors/clips`. */
 export const followedPeopleSchema = z.object({ people: z.array(summarySchema.extend({ clips: z.array(foundClipSchema) })) });

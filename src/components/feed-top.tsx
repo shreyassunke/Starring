@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { FeedView } from "@/lib/collection";
 import type { Region } from "@/lib/schema";
 import { Icon } from "./icons";
-import { LogoMark } from "./logo";
 
 const VIEWS: { view: FeedView; label: string }[] = [
   { view: "all", label: "Reels" },
@@ -16,6 +15,7 @@ const VIEWS: { view: FeedView; label: string }[] = [
 /**
  * The row above the reels on a phone. The filter takes the place of the views while it is open, because a sheet or menu
  * would lie over a player, which YouTube's terms forbid. `only` is the actor's name when the feed is all theirs.
+ * With `onClose` it is the row an upright clip opens in its own strip.
  */
 export function FeedTop({
   only,
@@ -24,6 +24,7 @@ export function FeedTop({
   region,
   regions,
   onRegion,
+  onClose,
 }: {
   only?: string;
   view: FeedView;
@@ -31,6 +32,7 @@ export function FeedTop({
   region?: Region;
   regions: Region[];
   onRegion: (region?: Region) => void;
+  onClose?: () => void;
 }) {
   const [filtering, setFiltering] = useState(false);
   if (only) {
@@ -49,10 +51,10 @@ export function FeedTop({
         <CinemaTabs region={region} regions={regions} onRegion={onRegion} />
       ) : (
         <>
-          <Link href="/about" aria-label="About Starring" className="feed-top-button">
-            <LogoMark className="size-7" />
+          <Link href="/add" aria-label="Add an actor or a scene" className="feed-top-button">
+            <Icon name="add" size={26} />
           </Link>
-          <div role="group" aria-label="Which reels to show" className="flex min-w-0 flex-1 justify-center">
+          <div role="group" aria-label="Which reels to show" className="feed-views">
             {VIEWS.map((v) => (
               <button key={v.view} type="button" aria-pressed={view === v.view} onClick={() => onView(v.view)} className="feed-view">
                 {v.label}
@@ -71,6 +73,11 @@ export function FeedTop({
       >
         <Icon name={filtering ? "close" : "filter"} size={24} />
       </button>
+      {onClose && !filtering && (
+        <button type="button" aria-label="Back to this reel" onClick={onClose} className="feed-top-button">
+          <Icon name="close" size={24} />
+        </button>
+      )}
     </div>
   );
 }

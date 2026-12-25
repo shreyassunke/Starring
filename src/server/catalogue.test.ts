@@ -3,7 +3,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { Kysely, PGliteDialect } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type ImportedPerson, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchPeople } from "./catalogue";
+import { type ImportedPerson, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchFilms, searchPeople } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
@@ -286,6 +286,31 @@ describe("searching people", () => {
       expect(new Set(seen).size).toBe(100);
     }
   }, 20_000);
+});
+
+describe("searching films", () => {
+  const titles = async (query: string) => (await searchFilms(db, query)).map((f) => f.title);
+
+  it("puts the very title first, then those that start with the text or contain it", async () => {
+    const named = ["Another Drishyam", "Drishyam 2", "Drishyam", "Parasite"].map((title, n) => film(n, { title, fame: 90 - n }));
+    await savePerson(db, person(1, "A", { films: named }));
+    expect(await titles("drishyam")).toEqual(["Drishyam", "Drishyam 2", "Another Drishyam"]);
+    expect(await titles("para site")).toEqual(["Parasite"]);
+    for (const query of ["%", "_", "\\"]) expect(await titles(query)).toEqual([]);
+  });
+  it("falls back on titles spelled like the text, only when none contain it", async () => {
+    const named = ["Drishyam", "Drishti", "Parasite"].map((title, n) => film(n, { title }));
+    await savePerson(db, person(1, "A", { films: named }));
+    expect(await titles("drishiam")).toContain("Drishyam");
+    expect(await titles("drishyam")).toEqual(["Drishyam"]);
+    expect(await titles("paris")).toEqual([]);
+  });
+  it("offers the best known when nothing is typed, a page of them at most", async () => {
+    await savePerson(db, person(1, "A", { films: Array.from({ length: 40 }, (_, n) => film(n)) }));
+    const found = await titles(" ");
+    expect(found).toHaveLength(24);
+    expect(found.slice(0, 2)).toEqual(["Film 39", "Film 38"]);
+  });
 });
 
 describe("films", () => {

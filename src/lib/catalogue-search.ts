@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type ActorsPage, type FollowedPeople, MAX_QUERY, type Person, type PersonSummary, actorsPageSchema, followedPeopleSchema, personSchema } from "./catalogue";
+import { type ActorsPage, type FollowedPeople, type FoundFilm, MAX_QUERY, type Person, type PersonSummary, actorsPageSchema, filmsPageSchema, followedPeopleSchema, personSchema } from "./catalogue";
 import type { Region } from "./schema";
 
 type Search = { query: string; region?: Region };
@@ -57,6 +57,35 @@ export function useCatalogueSearch(typed: string, region: Region | undefined) {
   }
 
   return { ...results, query, loadMore };
+}
+
+async function loadFilms(query: string, signal: AbortSignal): Promise<FoundFilm[]> {
+  const res = await fetch(`/api/films?${new URLSearchParams(query ? { q: query } : {})}`, { signal });
+  if (!res.ok) throw new Error(`Film search answered ${res.status}`);
+  return filmsPageSchema.parse(await res.json()).films;
+}
+
+/**
+ * The actors and films that match a search, or the best-known films without one. The last answer stays until the next is
+ * in, so the page doesn't jump while someone types. `answer.query` says which search it belongs to.
+ */
+export function useSearch(typed: string) {
+  const query = useSettled(typed.trim().slice(0, MAX_QUERY));
+  const [attempt, setAttempt] = useState(0);
+  const [answer, setAnswer] = useState<{ query: string; people: PersonSummary[]; films: FoundFilm[]; failed: boolean }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([query ? loadPage({ query }, null, signal) : { people: [] }, loadFilms(query, signal)])
+      .then(([{ people }, films]) => {
+        if (!signal.aborted) setAnswer({ query, people, films, failed: false });
+      })
+      .catch(() => {
+        if (!signal.aborted) setAnswer({ query, people: [], films: [], failed: true });
+      });
+    return () => controller.abort();
+  }, [query, attempt]);
+  return { query, answer, retry: () => setAttempt((n) => n + 1) };
 }
 
 const NOBODY: FollowedPeople["people"] = [];

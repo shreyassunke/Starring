@@ -61,7 +61,7 @@ There is no exception for small, private or unfinished apps. YouTube can suspend
 Keep this up to date.
 
 **Follows the rules**
-- Reels: nothing in front of the player, and it plays only when at least 60% visible. The phone's floating icon bar stands clear of it, and hides during a swipe, when players pass behind it. The row along a phone's top is part of the layout: the reels scroll under its lower edge, never behind it. Its cinema filter swaps places with the views in that row, because a sheet or menu would lie over the player.
+- Reels: nothing in front of the player, and it plays only when at least 60% visible. The phone's floating icon bar and the row at the top stand clear of it, and both hide from the first pixels of a swipe until the reel is at rest. Only on a phone turned sideways does a player begin right below the row at the top, so a fast swipe can reach it in the moment (under 0.15 seconds in development) that the row takes to hide. The cinema filter swaps places with the views in that row, because a sheet or menu would lie over the player. Every reel has its actor and buttons in one strip above the icon bar, clear of the player. An upright clip fills the screen from the clock down to that strip, so it has no row at the top: the views open inside its strip, and scroll with it. The larger touch areas around Follow stop at the strip's top edge, so no invisible part of one reaches the player. Only a viewer's own video has controls over it.
 - Scene cards on film pages show only YouTube's thumbnail and never start its player, so our title and edit button can sit on the picture. The line under the Scenes heading always says the clips are from YouTube, and each card names it under a pointer. Actor profiles show film posters, not thumbnails.
 - The logbook shows only thumbnails, never a player, and always names YouTube beside them.
 - Finding clips (`npm run scenes:find`, then `/review` in development):
@@ -76,7 +76,7 @@ Keep this up to date.
 - `npm run scenes:check` reports clips in the collection that were removed, are blocked somewhere or are made for kids. Run it at least every 30 days.
 
 **Known breaches**
-- The feed's up and down arrows stay in place during a swipe, so a player passes behind them for a moment. This affects laptops, and phones only on another site's or YouTube's upright clips.
+- On laptops, the feed's up and down arrows stay in place during a swipe, so a player passes behind them for a moment. Phones have no arrows.
 - The list below still has to be done.
 
 **Missing before a public launch**

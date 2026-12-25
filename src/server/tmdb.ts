@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Film, type FilmCredit, type FilmDetails, type PersonSummary, type Picture, plain } from "@/lib/catalogue";
+import { type Film, type FilmCredit, type FilmDetails, type FoundFilm, type PersonSummary, type Picture, plain } from "@/lib/catalogue";
 
 /**
  * Posters, character names, pictures, clips and missing headshots from TMDB. Optional: without a key, or when
@@ -77,6 +77,19 @@ export async function withTmdb(films: FilmCredit[], personTmdbId: number | null)
     console.error("TMDB details are missing:", error instanceof Error ? error.message : "unknown error");
     return films;
   }
+}
+
+/** The same films, with their posters. Never throws. */
+export async function withPosters(films: FoundFilm[]): Promise<FoundFilm[]> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return films;
+  return Promise.all(
+    films.map(async (film) => {
+      if (!film.tmdbId) return film;
+      const found = await ask(`/${film.kind === "tv" ? "tv" : "movie"}/${film.tmdbId}`, posterSchema, key).catch(() => null);
+      return { ...film, posterPath: found?.poster_path ?? null };
+    }),
+  );
 }
 
 const text = z.string().nullish();

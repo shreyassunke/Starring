@@ -53,7 +53,7 @@ function FilmList({ title, noun, films, thisYear }: { title: string; noun: strin
 }
 
 /** Only the poster. What it is fades in under a pointer or keyboard focus, and is always there for screen readers. */
-function PosterLink({ film }: { film: FilmWithScenes }) {
+export function PosterLink({ film }: { film: FilmWithScenes }) {
   const { id, title, year, role, scenes } = film;
   const details = [year, role, scenes.length > 0 && plural(scenes.length, "scene")].filter(Boolean);
   return (

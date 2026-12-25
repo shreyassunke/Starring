@@ -6,6 +6,7 @@ import {
   type Film,
   type FilmChoices,
   type FilmPerson,
+  type FoundFilm,
   NO_BIO,
   type Person,
   type PersonSummary,
@@ -280,6 +281,28 @@ const PAGE_SIZE = 48;
 const cursorPattern = /^([0-2])\.(\d{1,6})\.(Q\d{1,12})$/;
 export const isCursor = (text: string) => cursorPattern.test(text);
 
+/** Stops Postgres reading symbols in a search as wildcards. */
+const asText = (search: string) => search.replace(/[\\%_]/g, "\\$&");
+
+/** How many films a search shows. */
+const MOST_FILMS = 24;
+
+/**
+ * Films and series by title: the very title first, then those that start with the text, then those that contain it, spaces
+ * aside. Only when there are none come titles spelled like it. The best known come first in each, and are all there is
+ * without a search.
+ */
+export async function searchFilms(db: Db, query: string): Promise<FoundFilm[]> {
+  const q = query.trim();
+  const rank = sql<number>`case when lower(films.title) = lower(${q}) then 4 when films.title ilike ${`${asText(q)}%`} then 3
+    when replace(films.title, ' ', '') ilike ${`%${asText(q.replaceAll(" ", ""))}%`} then 2 when word_similarity(${q}, films.title) > 0.5 then 1 else 0 end`;
+  let matches = db.selectFrom("films").select([...filmColumns, rank.as("rank")]);
+  if (q) matches = matches.where(sql<boolean>`${rank} > 0`).orderBy(rank, "desc");
+  const films = await matches.orderBy("films.fame", "desc").orderBy("films.id").limit(MOST_FILMS).execute();
+  const isClose = films.some((f) => f.rank > 1);
+  return films.flatMap(({ rank, ...film }) => (isClose && rank === 1 ? [] : [{ ...film, posterPath: null }]));
+}
+
 /**
  * People outside the seed, best known first, 48 at a time. A search puts names that contain the
  * text first, then names spelled like it, then people in films of that title.
@@ -289,7 +312,7 @@ export async function searchPeople(
   { query, region, after }: { query: string; region?: Region; after?: string },
 ): Promise<ActorsPage> {
   const q = query.trim();
-  const contains = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const contains = `%${asText(q)}%`;
   // Half is loose enough for "mamooty" to find Mammootty. Postgres's own limit of 0.6 isn't.
   const similar = sql<boolean>`word_similarity(${q}, people.name) >= 0.5`;
   const rank = q

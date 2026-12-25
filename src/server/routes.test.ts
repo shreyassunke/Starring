@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as clipsOfActors } from "@/app/api/actors/clips/route";
 import { GET as searchActors } from "@/app/api/actors/route";
+import { GET as searchFilms } from "@/app/api/films/route";
 import { POST as review } from "@/app/api/review/route";
 import ReviewPage from "@/app/review/page";
 import type { FilmCredit } from "@/lib/catalogue";
-import { findOfficialClips, withPortraits, withTmdb } from "./tmdb";
+import { findOfficialClips, withPortraits, withPosters, withTmdb } from "./tmdb";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -35,6 +36,12 @@ describe("GET /api/actors", () => {
   });
 });
 
+describe("GET /api/films", () => {
+  it("refuses a search that is too long", async () => {
+    expect((await searchFilms(new Request(`http://localhost/api/films?q=${"a".repeat(101)}`))).status).toBe(400);
+  });
+});
+
 describe("GET /api/actors/clips", () => {
   it.each(["", `slug=${"a".repeat(101)}`, Array.from({ length: 101 }, (_, i) => `slug=a${i}`).join("&")])("refuses %.20s before searching", async (query) => {
     expect((await clipsOfActors(new Request(`http://localhost/api/actors/clips?${query}`))).status).toBe(400);
@@ -50,6 +57,15 @@ describe("TMDB", () => {
     const cast = [{ id: 5, media_type: "movie", poster_path: "/a.jpg", character: "Hero" }];
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ cast })));
     expect(await withTmdb([film, series], 7)).toEqual([{ ...film, role: "Hero", posterPath: "/a.jpg" }, series]);
+  });
+  it("adds posters to the films a search finds, and keeps the rest when one is missing", async () => {
+    vi.stubEnv("TMDB_API_KEY", "k");
+    const answer = vi.fn(async (url: URL) =>
+      url.pathname === "/3/tv/5" ? Response.json({ poster_path: "/tv.jpg" }) : new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", answer);
+    const unknown = { ...film, id: "Q3", tmdbId: null };
+    expect(await withPosters([film, series, unknown])).toEqual([film, { ...series, posterPath: "/tv.jpg" }, unknown]);
+    expect(answer).toHaveBeenCalledTimes(2);
   });
   it("leaves the filmography as it is with no key", async () => {
     vi.stubEnv("TMDB_API_KEY", "");

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { isFoundScene } from "@/lib/found";
 import { useClip, useCollection, useLogbook, useMarks } from "@/lib/hooks";
 import type { Actor, Scene } from "@/lib/schema";
 import { FollowButton } from "./follow-button";
@@ -9,6 +10,15 @@ import { Icon } from "./icons";
 import { Avatar } from "./portrait";
 import { ReelMedia } from "./reel-media";
 import { ReelPlayer } from "./reel-player";
+
+/**
+ * How a phone makes room for a scene. A viewer's own upright video fills the screen, behind everything else. Nothing may
+ * be in front of another site's player, so an upright one gets all but a strip at the foot. The rest is `wide`.
+ */
+export function phoneRoom({ format, media }: Scene): "wide" | "full" | "upright" {
+  if (format === "horizontal") return "wide";
+  return media && media.kind !== "embed" ? "full" : "upright";
+}
 
 type Props = {
   scene: Scene;
@@ -19,11 +29,17 @@ type Props = {
   near: boolean;
   muted: boolean;
   onMutedChange: (muted: boolean) => void;
+  /** On a phone, the last button in an upright clip's strip, and what that button opens in the strip's place. */
+  stripButton: React.ReactNode;
+  stripRow?: React.ReactNode;
 };
 
-export function Reel({ scene, actor, position, active, near, muted, onMutedChange }: Props) {
+export function Reel({ scene, actor, position, active, near, muted, onMutedChange, stripButton, stripRow }: Props) {
   const { clip, searching, reportUnavailable } = useClip(scene, near && !scene.media);
   const { media, format } = scene;
+  const upright = phoneRoom(scene) === "upright";
+  // A found clip has no title of its own. Phones show only its film.
+  const untitled = isFoundScene(scene.id);
   const canMute = media ? media.kind === "video" || (media.kind === "upload" && media.type === "video") : !!clip;
 
   return (
@@ -107,7 +123,7 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
                   <FollowButton actor={actor} className="follow" />
                 </div>
                 <div className="reel-title">
-                  <h2 className="md:my-1 md:text-[clamp(28px,4.2vh,40px)]">{scene.title}</h2>
+                  <h2 className={`${untitled ? "max-md:hidden" : ""} md:my-1 md:text-[clamp(28px,4.2vh,40px)]`}>{scene.title}</h2>
                   <p className="font-display text-white/75 italic md:text-[17px]">
                     {scene.film}, {scene.year}
                   </p>
@@ -117,7 +133,10 @@ export function Reel({ scene, actor, position, active, near, muted, onMutedChang
             </div>
           </div>
         </div>
-        <Rail scene={scene} actor={actor} />
+        <Rail scene={scene} actor={actor}>
+          {upright && stripButton}
+        </Rail>
+        {upright && stripRow}
       </div>
     </section>
   );
@@ -163,7 +182,7 @@ function Cover({ year, status }: { year: number; status?: string }) {
   );
 }
 
-function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
+function Rail({ scene, actor, children }: { scene: Scene; actor: Actor; children: React.ReactNode }) {
   const { log, toggleSeen, cycleRating } = useLogbook();
   const { likes, toggleLike } = useMarks();
   const { keepScene } = useCollection();
@@ -223,6 +242,7 @@ function Rail({ scene, actor }: { scene: Scene; actor: Actor }) {
           {entry.rating && <span className="tabular-nums md:hidden">{entry.rating}</span>}
         </button>
       )}
+      {children}
     </div>
   );
 }
