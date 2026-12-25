@@ -260,7 +260,7 @@ If only clips fail, facts can go ahead without them.
 
 ### Step 6: The waves
 
-**Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its clips are still to come.
+**Wave 1 is live since 25 December 2026, less than a day after the pilot because the user said to go on:** 6,398 people, 66,018 films and 183,236 credits. The load took 40 seconds and grew the database by 55 MB, against a predicted 60. No account table changed, no address went, and pages and searches are as fast as before. The 45 people held are left out for now. Its 9,968 clips, for 1,557 people, followed the same day in 89 seconds, with no account table or address changed.
 
 **Waves 2 and 3 are built and passed their checks on 25 December 2026,** with 75,586 and 146,705 people. Neither is loaded anywhere.
 
