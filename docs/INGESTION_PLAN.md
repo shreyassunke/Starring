@@ -164,7 +164,7 @@ A monthly run of an hour or two doesn't justify a queue.
 | 4 | High | The live database also holds accounts. | Load can write to the four catalogue tables only. Tested. |
 | 5 | High | Nobody rechecks found clips. | Done. `clips` checks every saved one in each run. |
 | 6 | Medium | Two ways to save a person would drift apart: `savePerson` and the new load. | Done. `saveCatalogue` is the one writer, and `savePerson` calls it with one person. |
-| 7 | Medium | Search engines and bots could open 350,000 actor and film pages. Each asks TMDB and Commons, and is kept by Vercel. | Before wave 2, add `robots.txt` that keeps them out of actor and film pages. Open it up later on purpose. |
+| 7 | Medium | Search engines and bots could open 350,000 actor and film pages. Each asks TMDB and Commons, and is kept by Vercel. | Done. `src/app/robots.txt` keeps well-behaved ones out of actor and film pages. Open it up later on purpose. |
 | 8 | Medium | 27,535 films have no English title, so their credits are left out. | Listed in the report. 10,816 have an original title we could show later. |
 | 9 | Low | Episodes credited on their own (about 65,000 credits) aren't counted towards their series. | Not now. |
 
@@ -234,6 +234,8 @@ Built, and tried only on a throwaway copy of the local database, which has 50 pe
 
 ### Step 5: Pilot, 200 people
 
+Not started. On 24 December 2026 the pilot's files were built (255 people, 7,660 films) and failed their check on one thing: Alia Bhatt's birth year, which is still wrong on Wikidata.
+
 The local database first, then the live one. **Carry on only if all of these hold:**
 
 | Check | Pass |
@@ -248,7 +250,7 @@ If only clips fail, facts can go ahead without them.
 
 ### Step 6: The waves
 
-Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. Before wave 2, add `robots.txt`, and move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
+Wave 1, then 2, then 3, with a day or more between them. After each, read the report, 50 random profiles, and every clip that more than 3 actors share. Stop at 800 MB. `robots.txt` is in place. Before wave 2, move uploads to Neon's free file storage (5 GB) if they have passed 200 MB.
 
 ### Step 7: Keep it fresh
 

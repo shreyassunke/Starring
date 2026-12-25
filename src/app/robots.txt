@@ -1,0 +1,6 @@
+# Each actor and film page asks TMDB and Wikimedia Commons when it is first opened, and there can be 350,000 of them.
+# Open these up on purpose, not by accident: docs/INGESTION_PLAN.md, finding 7.
+User-Agent: *
+Allow: /
+Disallow: /actors/
+Disallow: /films/
