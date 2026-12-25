@@ -1,6 +1,6 @@
 # Plan: a film catalogue that supports thousands of actors
 
-Status: steps 1 to 5 are built (23 December 2026). Still to do: import more than a small sample, which needs `WIKIMEDIA_CONTACT`; review the clips; and step 6, which waits until the import has run cleanly by hand a few times. `CLAUDE.md` describes the result. The plan for importing thousands of actors is in `INGESTION_PLAN.md`.
+Status: steps 1 to 5 are built (23 December 2026). Still to do: import more than a small sample, which needs `WIKIMEDIA_CONTACT`; review the clips; and step 6, which waits until the import has run cleanly by hand a few times. `CLAUDE.md` describes the result. The plan for importing many more actors is in `INGESTION_PLAN.md`, which also replaces step 6.
 
 ## Goal
 

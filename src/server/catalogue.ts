@@ -1,4 +1,4 @@
-import { type SelectQueryBuilder, sql } from "kysely";
+import { type RawBuilder, sql } from "kysely";
 import {
   type ActorsPage,
   type Award,
@@ -21,7 +21,7 @@ import type { FoundClip, Region } from "@/lib/schema";
 import handFactsJson from "../../data/bio-facts.json";
 import seedPeople from "../../data/seed-people.json";
 import { isBlocked } from "./clip-finder";
-import type { Database, Db } from "./db";
+import type { Db } from "./db";
 
 /** Every query for the catalogue: people, films, credits and awards. It never touches a user's data. */
 
@@ -181,7 +181,8 @@ export async function findByName(db: Db, { name, regions }: { name: string; regi
   const likely = await db
     .selectFrom("people")
     .select(["slug", "name", "regions", "fame"])
-    .where(sql<boolean>`similarity(${name}, name) >= 0.3`)
+    // At least 0.3 alike, which is Postgres's own limit for "%". Unlike similarity(), it can use an index.
+    .where(sql<boolean>`people.search % ${name}`)
     .orderBy(sql`similarity(${name}, name)`, "desc")
     .limit(20)
     .execute();
@@ -284,6 +285,21 @@ export const isCursor = (text: string) => cursorPattern.test(text);
 /** Stops Postgres reading symbols in a search as wildcards. */
 const asText = (search: string) => search.replace(/[\\%_]/g, "\\$&");
 
+/**
+ * Runs a query that uses `<%`, which finds text spelled like a search and, unlike word_similarity(), can use an index.
+ * Half is loose enough for "mamooty" to find Mammootty. Postgres's own limit of 0.6 isn't. Postgres also expects far too
+ * many matches, and would read everyone in order of fame instead of using the index. Connections are shared, so both
+ * settings are changed for one transaction only.
+ */
+async function spelledLike<T>(db: Db, q: string, find: (tx: Db) => Promise<T[]>): Promise<T[]> {
+  // Nothing is spelled like a symbol.
+  if (!/[\p{L}\p{M}\p{N}]/u.test(q)) return [];
+  return db.transaction().execute(async (tx) => {
+    await sql`select set_config('pg_trgm.word_similarity_threshold', '0.5', true), set_config('enable_indexscan', 'off', true)`.execute(tx);
+    return find(tx);
+  });
+}
+
 /** How many films a search shows. */
 const MOST_FILMS = 24;
 
@@ -294,13 +310,25 @@ const MOST_FILMS = 24;
  */
 export async function searchFilms(db: Db, query: string): Promise<FoundFilm[]> {
   const q = query.trim();
-  const rank = sql<number>`case when lower(films.title) = lower(${q}) then 4 when films.title ilike ${`${asText(q)}%`} then 3
-    when replace(films.title, ' ', '') ilike ${`%${asText(q.replaceAll(" ", ""))}%`} then 2 when word_similarity(${q}, films.title) > 0.5 then 1 else 0 end`;
-  let matches = db.selectFrom("films").select([...filmColumns, rank.as("rank")]);
-  if (q) matches = matches.where(sql<boolean>`${rank} > 0`).orderBy(rank, "desc");
-  const films = await matches.orderBy("films.fame", "desc").orderBy("films.id").limit(MOST_FILMS).execute();
-  const isClose = films.some((f) => f.rank > 1);
-  return films.flatMap(({ rank, ...film }) => (isClose && rank === 1 ? [] : [{ ...film, posterPath: null }]));
+  const bestKnown = (from: Db, matches: RawBuilder<boolean>) =>
+    from.selectFrom("films").select(filmColumns).where(matches).orderBy("films.fame", "desc").orderBy("films.id").limit(MOST_FILMS);
+  const found = async () => {
+    if (!q) return bestKnown(db, sql`true`).execute();
+    const packed = asText(q.replaceAll(" ", ""));
+    // The first half of each is for the index, and the second for the spaces.
+    const isTitle = sql<boolean>`films.search like lower(${packed}) and films.title ilike ${asText(q)}`;
+    const starts = sql<boolean>`films.search like lower(${`${packed}%`}) and films.title ilike ${`${asText(q)}%`}`;
+    const contains = sql<boolean>`films.search like lower(${`%${packed}%`})`;
+    // One group at a time, so that each can stop at the best known.
+    const films = [];
+    for (const group of [isTitle, sql<boolean>`${starts} and not (${isTitle})`, sql<boolean>`${contains} and not (${starts})`]) {
+      films.push(...(await bestKnown(db, group).execute()));
+      if (films.length >= MOST_FILMS) return films.slice(0, MOST_FILMS);
+    }
+    if (films.length) return films;
+    return spelledLike(db, q, (tx) => bestKnown(tx, sql`${q} <% films.title and word_similarity(${q}, films.title) > 0.5`).execute());
+  };
+  return (await found()).map((film) => ({ ...film, posterPath: null }));
 }
 
 /**
@@ -313,41 +341,40 @@ export async function searchPeople(
 ): Promise<ActorsPage> {
   const q = query.trim();
   const contains = `%${asText(q)}%`;
-  // Half is loose enough for "mamooty" to find Mammootty. Postgres's own limit of 0.6 isn't.
-  const similar = sql<boolean>`word_similarity(${q}, people.name) >= 0.5`;
-  const rank = q
-    ? sql<number>`case when people.name ilike ${contains} then 2 when ${similar} then 1 else 0 end`
-    : sql<number>`0`;
-  let matches: SelectQueryBuilder<Database, "people", object> = db
-    .selectFrom("people")
-    .where("people.slug", "not in", [...seedSlugs.values()]);
-  if (region) matches = matches.where(sql<boolean>`${region} = any(people.regions)`);
-  if (q) {
-    const inFilm = sql<boolean>`people.id in (
-      select credits.person_id from credits join films on films.id = credits.film_id where films.title ilike ${contains})`;
-    matches = matches.where((eb) =>
-      eb.or([
-        eb("people.name", "ilike", contains),
-        similar,
+  const named = sql<boolean>`people.search like lower(${contains})`;
+  const [, lastRank, lastFame, lastId] = after?.match(cursorPattern) ?? [];
+
+  /** The next best-known people in one group. */
+  const next = (from: Db, rank: number, matches: RawBuilder<boolean>, limit: number) => {
+    let people = from.selectFrom("people").where("people.slug", "not in", [...seedSlugs.values()]).where(matches);
+    if (region) people = people.where(sql<boolean>`${region} = any(people.regions)`);
+    if (Number(lastRank) === rank) people = people.where(sql<boolean>`(people.fame, people.id) < (${Number(lastFame)}::int, ${lastId}::text)`);
+    return people
+      .select([...summaryColumns, "people.id", "people.fame", sql<number>`${rank}::int`.as("rank")])
+      .orderBy("people.fame", "desc")
+      .orderBy("people.id", "desc")
+      .limit(limit)
+      .execute();
+  };
+  const inFilm = sql<boolean>`people.id in (
+    select credits.person_id from credits join films on films.id = credits.film_id where films.title ilike ${contains})`;
+  // Best first. Each is asked only when those before it didn't fill the page.
+  const groups = q
+    ? [
+        { rank: 2, find: (limit: number) => next(db, 2, named, limit) },
+        { rank: 1, find: (limit: number) => spelledLike(db, q, (tx) => next(tx, 1, sql`${q} <% people.search and not ${named}`, limit)) },
         // One or two letters are in nearly every title.
-        ...(q.length > 2 ? [inFilm] : []),
-      ]),
-    );
+        ...(q.length > 2
+          ? [{ rank: 0, find: (limit: number) => next(db, 0, sql`${inFilm} and not ${named} and word_similarity(${q}, people.search) < 0.5`, limit) }]
+          : []),
+      ]
+    : [{ rank: 0, find: (limit: number) => next(db, 0, sql`true`, limit) }];
+  const rows = [];
+  for (const { rank, find } of groups) {
+    if (lastRank !== undefined && rank > Number(lastRank)) continue;
+    rows.push(...(await find(PAGE_SIZE + 1 - rows.length)));
+    if (rows.length > PAGE_SIZE) break;
   }
-  const from = after?.match(cursorPattern);
-  if (from) {
-    const [, lastRank, fame, id] = from;
-    matches = matches.where(
-      sql<boolean>`(${rank}, people.fame, people.id) < (${Number(lastRank)}::int, ${Number(fame)}::int, ${id}::text)`,
-    );
-  }
-  const rows = await matches
-    .select([...summaryColumns, "people.id", "people.fame", rank.as("rank")])
-    .orderBy("rank", "desc")
-    .orderBy("people.fame", "desc")
-    .orderBy("people.id", "desc")
-    .limit(PAGE_SIZE + 1)
-    .execute();
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   return {

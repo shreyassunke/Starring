@@ -1,9 +1,9 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
-import { Kysely, PGliteDialect } from "kysely";
+import { Kysely, PGliteDialect, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_BIO } from "@/lib/catalogue";
-import { type ImportedPerson, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchFilms, searchPeople } from "./catalogue";
+import { type ImportedPerson, findByName, findByTmdbIds, findClipsOf, findFilm, findFilmChoices, findPerson, importedSince, saveClips, savePerson, searchFilms, searchPeople } from "./catalogue";
 import blockedClips from "../../data/blocked-clips.json";
 import type { Database, Db } from "./db";
 import { withDetails } from "./film-page";
@@ -286,6 +286,47 @@ describe("searching people", () => {
       expect(new Set(seen).size).toBe(100);
     }
   }, 20_000);
+  it("pages from names, through names spelled like the text, to people in films of that title", async () => {
+    const other = [film(1)];
+    const expected: string[] = [];
+    // Enough of each that pages end in the middle of one and run into the next. Later groups are better known.
+    for (const [group, name] of ["Mammootty", "Mamooty", "Someone"].entries()) {
+      for (let n = 1; n <= 30; n++) {
+        const id = group * 100 + n;
+        const films = name === "Someone" ? [film(8, { title: "Being Mammootty" }), film(9, { title: "Mammootty Again" })] : other;
+        await savePerson(db, person(id, `${name} ${id}`, { fame: id, films }));
+      }
+      expected.push(...Array.from({ length: 30 }, (_, n) => `${name} ${group * 100 + 30 - n}`));
+    }
+    await savePerson(db, person(999, "Meryl Streep", { fame: 999 }));
+    const seen: string[] = [];
+    let after: string | undefined;
+    do {
+      const page = await searchPeople(db, { query: "mammootty", after });
+      seen.push(...page.people.map((p) => p.name));
+      after = page.after ?? undefined;
+    } while (after);
+    expect(seen).toEqual(expected);
+  }, 20_000);
+  it("leaves the database's own limit for near names as it was, for whoever uses the connection next", async () => {
+    await savePerson(db, person(1, "Mammootty", { films: [film(1, { title: "Drishyam" })] }));
+    expect(await names({ query: "mamooty" })).toEqual(["Mammootty"]);
+    expect((await searchFilms(db, "drishiam")).map((f) => f.title)).toEqual(["Drishyam"]);
+    const { rows } = await sql`show pg_trgm.word_similarity_threshold`.execute(db);
+    expect(rows).toEqual([{ "pg_trgm.word_similarity_threshold": "0.6" }]);
+  });
+});
+
+describe("finding someone by the name a person typed", () => {
+  it("takes the closest name in a shared cinema, then the best known", async () => {
+    await savePerson(db, person(1, "Kajal Aggarwal", { fame: 5 }));
+    await savePerson(db, person(2, "Kajal Agarwal", { fame: 50, regions: ["Korean"] }));
+    await savePerson(db, person(3, "Kajal Aggarwal", { fame: 40 }));
+    await savePerson(db, person(4, "Kajol", { fame: 90 }));
+    expect(await findByName(db, { name: "Kajal Agrawal", regions: ["Malayalam", "Hindi"] })).toBe("kajal-aggarwal-2");
+    expect(await findByName(db, { name: "Kajal Agrawal", regions: ["Tamil"] })).toBeNull();
+    expect(await findByName(db, { name: "Meryl Streep", regions: ["Malayalam"] })).toBeNull();
+  });
 });
 
 describe("searching films", () => {

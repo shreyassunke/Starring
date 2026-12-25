@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Bio, Photo } from "@/lib/catalogue";
 import type { FoundClip, Media, Region } from "@/lib/schema";
-import { type Generated, Kysely, PGliteDialect, PostgresDialect } from "kysely";
+import { type Generated, type GeneratedAlways, Kysely, PGliteDialect, PostgresDialect } from "kysely";
 import pg from "pg";
 import { migrate } from "./migrate";
 
@@ -58,6 +58,8 @@ export type Database = {
     imported_at: Date;
     clips: Generated<FoundClip[]>;
     clips_at: Date | null;
+    /** The name in small letters, for searching. */
+    search: GeneratedAlways<string>;
   };
   /** Each time the app asked another site about an actor someone added. Only `actor-lookup.ts` uses this. */
   lookups: {
@@ -68,7 +70,16 @@ export type Database = {
     outcome: "found" | "none" | "failed";
     detail: string | null;
   };
-  films: { id: string; title: string; year: number | null; fame: number; kind: "film" | "tv"; tmdb_id: number | null };
+  films: {
+    id: string;
+    title: string;
+    year: number | null;
+    fame: number;
+    kind: "film" | "tv";
+    tmdb_id: number | null;
+    /** The title in small letters and without spaces, for searching. */
+    search: GeneratedAlways<string>;
+  };
   credits: { person_id: string; film_id: string; role: string | null };
   awards: { person_id: string; id: string; name: string; year: number | null; film_id: string | null };
 };

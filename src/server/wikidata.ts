@@ -5,7 +5,7 @@ import type { ImportedPerson } from "./catalogue";
 
 /** The only file that knows how Wikidata, Wikimedia Commons and Wikipedia answer. */
 
-const SPARQL = "https://query.wikidata.org/sparql";
+const SPARQL = "https://query-next.wikidata.org/sparql";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 const SEARCH = "https://www.wikidata.org/w/api.php";
@@ -111,23 +111,28 @@ WHERE {
   OPTIONAL { ?person wdt:P4985 ?tmdbId } OPTIONAL { ?person wdt:P345 ?imdbId }
 } GROUP BY ?person`;
 
-const dateFact = (property: string, fact: string) => `{
-  ?person p:${property} ?s . ?s a wikibase:BestRank ; psv:${property} ?v .
+const dateFact = (people: string, property: string, fact: string) => `{
+  ${people} ?person p:${property} ?s . ?s a wikibase:BestRank ; psv:${property} ?v .
   ?v wikibase:timeValue ?value ; wikibase:timePrecision ?precision . BIND("${fact}" AS ?fact) }`;
 /** `psn` gives metres and kilograms, whatever unit the fact was written in. */
-const sizeFact = (property: string, fact: string) => `{
-  ?person p:${property} ?s . ?s a wikibase:BestRank ; psn:${property} ?v . ?v wikibase:quantityAmount ?value .
+const sizeFact = (people: string, property: string, fact: string) => `{
+  ${people} ?person p:${property} ?s . ?s a wikibase:BestRank ; psn:${property} ?v . ?v wikibase:quantityAmount ?value .
   BIND("${fact}" AS ?fact) OPTIONAL { ?s pq:P585 ?when } }`;
 
-/** One row per fact. Each property is spelled out because Wikidata times out when it is a variable. */
-const bioQuery = (ids: string[]) => `SELECT ?person ?fact ?value (LANG(?value) AS ?language) ?precision ?when ?country WHERE {
-  VALUES ?person { ${values(ids)} }
-  ${dateFact("P569", "born")} UNION ${dateFact("P570", "died")}
-  UNION ${sizeFact("P2048", "height")} UNION ${sizeFact("P2067", "weight")}
-  UNION { ?person wdt:P19 ?place . BIND("birthplace" AS ?fact) ?place rdfs:label ?value FILTER(LANG(?value) IN ("en", "mul"))
-    OPTIONAL { ?place wdt:P17 ?land . ?land rdfs:label ?country FILTER(LANG(?country) = "en") } }
-  UNION { ?value schema:about ?person ; schema:isPartOf <https://en.wikipedia.org/> . BIND("article" AS ?fact) }
+/**
+ * One row per fact. Every part names the people itself: Wikidata works out each part before joining them, so
+ * a part that doesn't is worked out for everyone it knows, which takes seconds. The same goes for the country.
+ */
+const bioQuery = (ids: string[]) => {
+  const people = `VALUES ?person { ${values(ids)} }`;
+  return `SELECT ?person ?fact ?value (LANG(?value) AS ?language) ?precision ?when ?country WHERE {
+  ${dateFact(people, "P569", "born")} UNION ${dateFact(people, "P570", "died")}
+  UNION ${sizeFact(people, "P2048", "height")} UNION ${sizeFact(people, "P2067", "weight")}
+  UNION { ${people} ?person wdt:P19 ?place . BIND("birthplace" AS ?fact) ?place rdfs:label ?value FILTER(LANG(?value) IN ("en", "mul"))
+    OPTIONAL { ${people} ?person wdt:P19 ?place . ?place wdt:P17 ?land . ?land rdfs:label ?country FILTER(LANG(?country) = "en") } }
+  UNION { ${people} ?value schema:about ?person ; schema:isPartOf <https://en.wikipedia.org/> . BIND("article" AS ?fact) }
 }`;
+};
 
 const creditsQuery = (ids: string[]) => `SELECT ?person ?film (SAMPLE(?titleEn) AS ?title) (SAMPLE(?titleMul) AS ?titleAny)
   (MIN(?date) AS ?released) (MIN(?start) AS ?began) (GROUP_CONCAT(DISTINCT ?code; separator=" ") AS ?languages)
