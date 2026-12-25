@@ -432,9 +432,11 @@ describe("searching people", () => {
     expect(await names({ query: "dileep" })).toEqual(["Dileep", "In The Film"]);
     for (const query of ["%", "_", "\\", "'"]) expect(await names({ query })).toEqual([]);
   });
-  it("leaves out the seed, which the page already shows", async () => {
+  it("leaves the seed out of the whole list, which the page starts with, but finds it however it is spelled", async () => {
     await savePerson(db, person(2050534, "Mohanlal"));
     expect(await names({})).toEqual([]);
+    expect(await names({ query: "mohanlaal" })).toEqual(["Mohanlal"]);
+    expect(await names({ query: "mohanlal" })).toEqual(["Mohanlal"]);
   });
   it("filters by cinema, and pages without repeating or skipping anyone", async () => {
     for (let n = 1; n <= 120; n++) {

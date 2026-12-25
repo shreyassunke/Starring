@@ -69,6 +69,12 @@ describe("catalogue", () => {
       // The search matched only the catalogue's spelling.
       expect(oneList([], [mine], [found(name, "a")])).toEqual([mine]);
     });
+    it("shows a built-in actor once, as the collection has them, when only the catalogue forgives the spelling", () => {
+      const [actor] = seed.actors;
+      const same = { ...person, name: "Another spelling", slug: actor!.id };
+      expect(oneList([], seed.actors, [same])).toEqual([actor]);
+      expect(oneList([actor!], seed.actors, [same])).toEqual([actor]);
+    });
     it("keeps different people apart", () => {
       const mine = own("Pooja Bhatt");
       expect(names(oneList([mine], [mine], [found("Pooja Hegde", "a")]))).toEqual(["Pooja Bhatt", "Pooja Hegde"]);

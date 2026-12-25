@@ -514,8 +514,8 @@ export async function searchFilms(db: Db, query: string): Promise<FoundFilm[]> {
 }
 
 /**
- * People outside the seed, best known first, 48 at a time. A search puts names that contain the
- * text first, then names spelled like it, then people in films of that title.
+ * People, best known first, 48 at a time. A search puts names that contain the text first, then names spelled like it,
+ * then people in films of that title. Without one the seed is left out, because the page starts with it.
  */
 export async function searchPeople(
   db: Db,
@@ -528,7 +528,8 @@ export async function searchPeople(
 
   /** The next best-known people in one group. */
   const next = (from: Db, rank: number, matches: RawBuilder<boolean>, limit: number) => {
-    let people = from.selectFrom("people").where("people.slug", "not in", [...seedSlugs.values()]).where(matches);
+    let people = from.selectFrom("people").where(matches);
+    if (!q) people = people.where("people.slug", "not in", [...seedSlugs.values()]);
     if (region) people = people.where(sql<boolean>`${region} = any(people.regions)`);
     if (Number(lastRank) === rank) people = people.where(sql<boolean>`(people.fame, people.id) < (${Number(lastFame)}::int, ${lastId}::text)`);
     return people
